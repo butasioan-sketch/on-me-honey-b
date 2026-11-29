@@ -8,7 +8,7 @@ const close = (a: number, b: number) =>
 
 test.describe("Druckblatt-Koordinaten 051", () => {
   test("Standardmotiv füllt das A4-Blatt vollständig @smoke", () => {
-    const r = getSheetRect("front", { scale: 1, x: 0, y: 0 }, "3");
+    const r = getSheetRect("front", { scale: 1, x: 0, y: 0 }, "051");
     close(r.left, 0);
     close(r.top, 0);
     close(r.width, 100);
@@ -16,7 +16,7 @@ test.describe("Druckblatt-Koordinaten 051", () => {
   });
 
   test("verkleinertes Motiv bleibt mittig auf dem Blatt @smoke", () => {
-    const r = getSheetRect("front", { scale: 0.5, x: 0, y: 0 }, "3");
+    const r = getSheetRect("front", { scale: 0.5, x: 0, y: 0 }, "051");
     close(r.left, 25);
     close(r.top, 25);
     close(r.width, 50);
@@ -25,13 +25,13 @@ test.describe("Druckblatt-Koordinaten 051", () => {
 
   test("verschobenes Motiv: Versatz relativ zur Standardfläche @smoke", () => {
     // x = 20 % der Placement-Breite (80 %) = 16 % Foto = 16 / 52,5 Blattbreite
-    const r = getSheetRect("front", { scale: 0.5, x: 20, y: -10 }, "3");
+    const r = getSheetRect("front", { scale: 0.5, x: 20, y: -10 }, "051");
     close(r.left, 25 + (16 / 52.5) * 100);
     close(r.top, 25 - (8 / 74.25) * 100);
   });
 
   test("Motiv über den Rand hinaus ragt über 100 % (wird beim Zeichnen abgeschnitten) @smoke", () => {
-    const r = getSheetRect("back", { scale: 1, x: 50, y: 0 }, "3");
+    const r = getSheetRect("back", { scale: 1, x: 50, y: 0 }, "051");
     expect(r.left).toBeGreaterThan(0);
     expect(r.left).toBeLessThan(100);
     expect(r.left + r.width).toBeGreaterThan(100);
