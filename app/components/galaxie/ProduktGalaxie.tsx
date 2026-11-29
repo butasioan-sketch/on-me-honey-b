@@ -53,6 +53,19 @@ export default function ProduktGalaxie({
     ),
   );
   const [vorne, setVorne] = useState<number[]>(() => ringe.map(() => 0));
+  // Eigendrehung nur, solange die Galaxie im Bild ist
+  const sektion = useRef<HTMLElement>(null);
+  const [sichtbar, setSichtbar] = useState(false);
+  useEffect(() => {
+    const el = sektion.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      ([e]) => setSichtbar(e.isIntersecting),
+      { threshold: 0.15 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const zieht = useRef<{ x: number; d: number; bewegt: boolean } | null>(null);
   const anim = useRef<number | null>(null);
 
@@ -172,13 +185,17 @@ export default function ProduktGalaxie({
     ? einzeln
       ? {
           href: produkt.href,
-          text: produkt.kaufbar ? "Gestalten →" : "Ansehen →",
+          text: produkt.kaufbar ? "Jetzt gestalten" : "Ansehen",
         }
-      : { href: `/categories/${ringe[aktiv].id}`, text: "Kategorie öffnen →" }
+      : { href: `/categories/${ringe[aktiv].id}`, text: "Kategorie entdecken" }
     : null;
+
+  const produkteText = (z: number) =>
+    `${z} ${z === 1 ? "Produkt" : "Produkte"}`;
 
   return (
     <section
+      ref={sektion}
       className={`galaxie${einzeln ? " galaxie-einzeln" : ""}`}
       aria-roledescription="Produkt-Galaxie"
       aria-label={titel}
@@ -194,25 +211,8 @@ export default function ProduktGalaxie({
         }
       }}
     >
-      <div
-        className="galaxie-buehne"
-        onPointerDown={runter}
-        onPointerMove={bewegen}
-        onPointerUp={hoch}
-        onPointerCancel={hoch}
-        onPointerLeave={() => zieht.current && hoch()}
-      >
-        <GalaxieSzene
-          ringe={ringe}
-          aktiv={aktiv}
-          drehung={drehung}
-          einzeln={einzeln}
-          maxProRing={maxProRing}
-          onWaehle={waehle}
-        />
-      </div>
-
-      <div className="galaxie-kopf">
+      {/* Zone 1: Titel */}
+      <header className="galaxie-kopf">
         <p className="galaxie-kicker">{kicker}</p>
         {ebene === "h1" ? (
           <h1 className="galaxie-titel">{titel}</h1>
@@ -220,92 +220,126 @@ export default function ProduktGalaxie({
           <h2 className="galaxie-titel">{titel}</h2>
         )}
         <p className="galaxie-unter">{untertitel}</p>
+      </header>
+
+      {/* Zone 2: 3D-Bühne (Kamera passt sich der Größe an, nichts überlappt) */}
+      <div className="galaxie-mitte">
+        <div
+          className="galaxie-buehne"
+          onPointerDown={runter}
+          onPointerMove={bewegen}
+          onPointerUp={hoch}
+          onPointerCancel={hoch}
+          onPointerLeave={() => zieht.current && hoch()}
+        >
+          <GalaxieSzene
+            ringe={ringe}
+            aktiv={aktiv}
+            drehung={drehung}
+            einzeln={einzeln}
+            maxProRing={maxProRing}
+            sichtbar={sichtbar}
+            onWaehle={waehle}
+          />
+        </div>
+        <button
+          type="button"
+          className="galaxie-pfeil galaxie-pfeil-links"
+          aria-label="Vorheriges Produkt"
+          onClick={() => weiter(-1)}
+        >
+          <span aria-hidden="true">‹</span>
+        </button>
+        <button
+          type="button"
+          className="galaxie-pfeil galaxie-pfeil-rechts"
+          aria-label="Nächstes Produkt"
+          onClick={() => weiter(1)}
+        >
+          <span aria-hidden="true">›</span>
+        </button>
       </div>
 
-      <button
-        type="button"
-        className="galaxie-pfeil galaxie-pfeil-links"
-        aria-label="Vorheriges Produkt"
-        onClick={() => weiter(-1)}
-      >
-        ‹
-      </button>
-      <button
-        type="button"
-        className="galaxie-pfeil galaxie-pfeil-rechts"
-        aria-label="Nächstes Produkt"
-        onClick={() => weiter(1)}
-      >
-        ›
-      </button>
-
-      {produkt && ziel && (
-        <div
-          className="galaxie-karte"
-          data-testid="galaxie-karte"
-          aria-live="polite"
-        >
-          {!einzeln && (
-            <p className="galaxie-karte-kat">
-              {ringe[aktiv].name} · {ringe[aktiv].anzahl} Produkte
-            </p>
-          )}
-          <p className="galaxie-karte-name">{produkt.name}</p>
-          <p className="galaxie-karte-preis">
-            {formatEuro(produkt.preis, "de")}{" "}
-            <span>inkl. MwSt., zzgl. Versand</span>
-          </p>
-          <div className="galaxie-karte-fuss">
-            <span className="galaxie-farben">
-              {produkt.farben.map((f) => (
-                <i
-                  key={f}
-                  className={`galaxie-farbe galaxie-farbe-${f}`}
-                  aria-hidden="true"
-                />
-              ))}
-              {produkt.farben.map((f) => FARBE[f]).join(" · ")}
-              {!produkt.kaufbar && <em> · Bald verfügbar</em>}
-            </span>
+      {/* Zone 3: Produktkarte, Kategorien, Hinweis */}
+      <div className="galaxie-fuss">
+        {produkt && ziel && (
+          <div
+            className="galaxie-karte"
+            data-testid="galaxie-karte"
+            aria-live="polite"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              className="galaxie-karte-bild"
+              src={produkt.medaillon}
+              alt=""
+              width={88}
+              height={88}
+            />
+            <div className="galaxie-karte-text">
+              {!einzeln && (
+                <p className="galaxie-karte-kat">
+                  {ringe[aktiv].name} · {produkteText(ringe[aktiv].anzahl)}
+                </p>
+              )}
+              <p className="galaxie-karte-name">{produkt.name}</p>
+              <p className="galaxie-karte-preis">
+                {formatEuro(produkt.preis, "de")}
+              </p>
+              <p className="galaxie-karte-pangv">
+                inkl. MwSt., zzgl. <Link href="/versand">Versandkosten</Link>
+              </p>
+              <p className="galaxie-farben">
+                {produkt.farben.map((f) => (
+                  <i
+                    key={f}
+                    className={`galaxie-farbe galaxie-farbe-${f}`}
+                    aria-hidden="true"
+                  />
+                ))}
+                {produkt.farben.map((f) => FARBE[f]).join(" · ")}
+                {!produkt.kaufbar && <em>Bald verfügbar</em>}
+              </p>
+            </div>
             <Link href={ziel.href} className="galaxie-knopf">
               {ziel.text}
             </Link>
           </div>
-        </div>
-      )}
-
-      <nav className="galaxie-kategorien" aria-label="Kategorien">
-        {ringe.map((r, i) =>
-          einzeln ? (
-            <Link
-              key={r.id}
-              href={`/categories/${r.id}`}
-              className={`galaxie-pille${i === aktiv ? " aktiv" : ""}`}
-              aria-current={i === aktiv ? "page" : undefined}
-            >
-              {r.name}
-            </Link>
-          ) : (
-            <button
-              key={r.id}
-              type="button"
-              className={`galaxie-pille${i === aktiv ? " aktiv" : ""}`}
-              aria-pressed={i === aktiv}
-              onClick={() => {
-                setAktiv(i);
-                // nächstes Produkt dieses Rings nach vorne holen
-                einrasten(i, drehungRef.current[i]);
-              }}
-            >
-              {r.name}
-            </button>
-          ),
         )}
-      </nav>
 
-      <p className="galaxie-hinweis" aria-hidden="true">
-        ← Ziehen zum Drehen → <span>·</span> {n} Produkte auf der Bahn
-      </p>
+        <nav className="galaxie-kategorien" aria-label="Kategorien">
+          {ringe.map((r, i) =>
+            einzeln ? (
+              <Link
+                key={r.id}
+                href={`/categories/${r.id}`}
+                className={`galaxie-pille${i === aktiv ? " aktiv" : ""}`}
+                aria-current={i === aktiv ? "page" : undefined}
+              >
+                {r.name}
+              </Link>
+            ) : (
+              <button
+                key={r.id}
+                type="button"
+                className={`galaxie-pille${i === aktiv ? " aktiv" : ""}`}
+                aria-pressed={i === aktiv}
+                onClick={() => {
+                  setAktiv(i);
+                  // nächstes Produkt dieses Rings nach vorne holen
+                  einrasten(i, drehungRef.current[i]);
+                }}
+              >
+                {r.name}
+              </button>
+            ),
+          )}
+        </nav>
+
+        <p className="galaxie-hinweis" aria-hidden="true">
+          Zum Drehen ziehen oder wischen
+        </p>
+      </div>
     </section>
   );
 }

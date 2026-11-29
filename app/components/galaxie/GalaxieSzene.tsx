@@ -1,62 +1,100 @@
 "use client";
 
 // 3D-Teil der Produkt-Galaxie: Logo als Sonne, Kategorien als goldene Umlaufbahnen,
-// Produkte als Medaillons auf Podesten. Rendert nur bei Bedarf (frameloop "demand").
-import { Suspense, useEffect, useMemo, useRef } from "react";
-import { Canvas, useThree } from "@react-three/fiber";
+// Produkte als Medaillons auf Podesten. Positionen werden pro Bild in useFrame gesetzt
+// (keine React-Updates je Frame). Inaktive Bahnen kreisen langsam von selbst, außer bei
+// „Bewegung reduzieren“, schwacher Grafik oder wenn die Galaxie nicht sichtbar ist.
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Billboard, Line, Stars, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import type { GalaxieRing } from "@/lib/catalog/galaxie";
 
 /** Ellipsen-Stauchung (Blick schräg von oben) */
-const E = 0.42;
+const E = 0.4;
+/** Eigendrehung inaktiver Bahnen (rad/s), abwechselnde Richtung */
+const AUTO = 0.06;
 
 export interface SzeneProps {
   ringe: GalaxieRing[];
-  /** Index des hervorgehobenen Rings */
   aktiv: number;
-  /** Drehwinkel je Ring (Bogenmaß) */
   drehung: number[];
-  /** Nur ein Ring (Kategorieseite) */
   einzeln: boolean;
-  /** Produkte je Ring in der Übersicht (Kategorieseite: alle) */
   maxProRing: number;
+  /** Galaxie im sichtbaren Bereich (sonst keine Eigendrehung) */
+  sichtbar: boolean;
   onWaehle: (ring: number, produkt: number) => void;
 }
 
 /** Bahnradius je Ring */
 export function radius(i: number, einzeln: boolean): number {
-  return einzeln ? 5.4 : 2.3 + i * 0.62;
+  return einzeln ? 5 : 2.2 + i * 0.58;
+}
+
+function weicheTextur(stops: [number, string][]) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d")!;
+  const r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  for (const [p, col] of stops) r.addColorStop(p, col);
+  g.fillStyle = r;
+  g.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** Kamera so weit zurück, dass die äußerste Bahn samt Logo die Bühne möglichst groß füllt. */
+function KameraPassung({ rMax, einzeln }: { rMax: number; einzeln: boolean }) {
+  const { camera, size, invalidate } = useThree();
+  useEffect(() => {
+    const cam = camera as THREE.PerspectiveCamera;
+    const aspect = size.width / Math.max(1, size.height);
+    const vFov = THREE.MathUtils.degToRad(cam.fov);
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
+    const breite = rMax * 1.16; // halbe Breite inkl. Medaillons
+    const hoehe = einzeln ? rMax * 0.95 : rMax * 1.05; // Bahn + Logo darüber
+    const dBreite = breite / Math.tan(hFov / 2);
+    const dHoehe = hoehe / Math.tan(vFov / 2);
+    const d = Math.max(dBreite, dHoehe);
+    // schräg von oben (≈ 26°)
+    cam.position.set(0, d * 0.44, d * 0.9);
+    cam.lookAt(0, einzeln ? 0.55 : 0.75, 0);
+    cam.updateProjectionMatrix();
+    invalidate();
+  }, [camera, size.width, size.height, rMax, einzeln, invalidate]);
+  return null;
 }
 
 function Sonne({ gross }: { gross: boolean }) {
-  const logo = useTexture("/logo-galaxie.webp");
-  const glow = useMemo(() => {
-    const c = document.createElement("canvas");
-    c.width = c.height = 256;
-    const g = c.getContext("2d")!;
-    const r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-    r.addColorStop(0, "rgba(255,214,120,1)");
-    r.addColorStop(0.35, "rgba(255,170,40,0.85)");
-    r.addColorStop(0.7, "rgba(255,120,0,0.25)");
-    r.addColorStop(1, "rgba(255,100,0,0)");
-    g.fillStyle = r;
-    g.fillRect(0, 0, 256, 256);
-    return new THREE.CanvasTexture(c);
-  }, []);
-  const s = gross ? 0.72 : 0.6;
+  // Farbraum im Lade-Callback setzen (Texturen beim Rendern nicht verändern)
+  const logo = useTexture("/logo-galaxie.webp", (t) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+  });
+  const glow = useMemo(
+    () =>
+      weicheTextur([
+        [0, "rgba(255,226,150,1)"],
+        [0.28, "rgba(255,180,60,0.9)"],
+        [0.6, "rgba(255,130,10,0.28)"],
+        [1, "rgba(255,110,0,0)"],
+      ]),
+    [],
+  );
+  const s = gross ? 0.78 : 0.62;
   return (
-    <Billboard position={[0, gross ? 1.7 : 2.6, 0]}>
-      <mesh scale={[5.2 * s, 5.2 * s, 1]}>
+    <Billboard position={[0, gross ? 1.55 : 1.35, 0]}>
+      <mesh scale={[5 * s, 5 * s, 1]}>
         <planeGeometry />
         <meshBasicMaterial
           map={glow}
           transparent
           depthWrite={false}
           blending={THREE.AdditiveBlending}
+          toneMapped={false}
         />
       </mesh>
-      <mesh position={[0, 0, 0.01]} scale={[2.7 * s, 2.7 * s, 1]}>
+      <mesh position={[0, 0, 0.01]} scale={[2.6 * s, 2.6 * s, 1]}>
         <planeGeometry />
         <meshBasicMaterial
           map={logo}
@@ -72,8 +110,8 @@ function Sonne({ gross }: { gross: boolean }) {
 function Bahn({ r, hell }: { r: number; hell: boolean }) {
   const punkte = useMemo(() => {
     const p: [number, number, number][] = [];
-    for (let k = 0; k <= 128; k++) {
-      const a = (k / 128) * Math.PI * 2;
+    for (let k = 0; k <= 160; k++) {
+      const a = (k / 160) * Math.PI * 2;
       p.push([Math.cos(a) * r, 0, Math.sin(a) * r * E]);
     }
     return p;
@@ -81,45 +119,43 @@ function Bahn({ r, hell }: { r: number; hell: boolean }) {
   return (
     <Line
       points={punkte}
-      color={hell ? "#ffd27a" : "#b8862e"}
-      lineWidth={hell ? 2.4 : 1.2}
+      color={hell ? "#ffd98a" : "#a9822f"}
+      lineWidth={hell ? 2.2 : 1}
       transparent
-      opacity={hell ? 0.95 : 0.45}
+      opacity={hell ? 0.95 : 0.38}
     />
   );
 }
 
 function Medaillon({
   url,
-  pos,
-  groesse,
   hell,
   onClick,
+  gruppe,
 }: {
   url: string;
-  pos: [number, number, number];
-  groesse: number;
   hell: boolean;
   onClick: () => void;
+  gruppe: (g: THREE.Group | null) => void;
 }) {
-  const tex = useTexture(url);
+  const tex = useTexture(url, (t) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+  });
   return (
-    <group position={pos}>
+    <group ref={gruppe}>
       {/* goldenes Podest */}
-      <mesh
-        position={[0, -0.04, 0]}
-        scale={[groesse * 0.62, 1, groesse * 0.62 * E * 1.6]}
-      >
-        <cylinderGeometry args={[1, 1, 0.06, 40]} />
+      <mesh position={[0, -0.03, 0]} scale={[0.62, 1, 0.62 * E * 1.7]}>
+        <cylinderGeometry args={[1, 1, 0.05, 48]} />
         <meshBasicMaterial
-          color={hell ? "#e9b949" : "#8a6420"}
+          color={hell ? "#e6b54a" : "#6f5220"}
           transparent
-          opacity={hell ? 0.9 : 0.6}
+          opacity={hell ? 0.92 : 0.75}
+          toneMapped={false}
         />
       </mesh>
-      <Billboard position={[0, groesse * 0.55, 0]}>
+      <Billboard position={[0, 0.56, 0]}>
         <mesh
-          scale={[groesse, groesse, 1]}
           onClick={(e) => {
             e.stopPropagation();
             onClick();
@@ -129,8 +165,8 @@ function Medaillon({
           <meshBasicMaterial
             map={tex}
             transparent
-            opacity={hell ? 1 : 0.55}
             toneMapped={false}
+            color={hell ? "#ffffff" : "#b9b2a4"}
           />
         </mesh>
       </Billboard>
@@ -138,95 +174,180 @@ function Medaillon({
   );
 }
 
-/** Löst bei jeder Zustandsänderung ein neues Bild aus (frameloop "demand"). */
-function Neuzeichnen({ dep }: { dep: unknown }) {
+/** Lichtkranz unter dem Produkt vorne auf der aktiven Bahn */
+function Kranz({ r, einzeln }: { r: number; einzeln: boolean }) {
+  const tex = useMemo(
+    () =>
+      weicheTextur([
+        [0, "rgba(255,220,130,0.95)"],
+        [0.45, "rgba(255,190,70,0.45)"],
+        [1, "rgba(255,170,40,0)"],
+      ]),
+    [],
+  );
+  const g = einzeln ? 2.4 : 1.6;
+  return (
+    <mesh
+      position={[0, -0.02, r * E]}
+      rotation={[-Math.PI / 2, 0, 0]}
+      scale={[g, g * 0.55, 1]}
+    >
+      <planeGeometry />
+      <meshBasicMaterial
+        map={tex}
+        transparent
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+        toneMapped={false}
+      />
+    </mesh>
+  );
+}
+
+function Ring({
+  ring,
+  index,
+  hell,
+  einzeln,
+  drehung,
+  maxProRing,
+  bewegt,
+  onWaehle,
+}: {
+  ring: GalaxieRing;
+  index: number;
+  hell: boolean;
+  einzeln: boolean;
+  drehung: number;
+  maxProRing: number;
+  bewegt: boolean;
+  onWaehle: (ring: number, produkt: number) => void;
+}) {
+  const r = radius(einzeln ? 0 : index, einzeln);
+  const liste = ring.produkte.slice(0, maxProRing);
+  const n = liste.length;
+  const gruppen = useRef<(THREE.Group | null)[]>([]);
+  const auto = useRef(0);
+  const richtung = index % 2 ? -1 : 1;
+
+  useFrame((_, dt) => {
+    if (bewegt && !hell) auto.current += Math.min(dt, 0.05) * AUTO * richtung;
+    const dichte = Math.min(1, 16 / n);
+    for (let k = 0; k < n; k++) {
+      const g = gruppen.current[k];
+      if (!g) continue;
+      const a = (k / n) * Math.PI * 2 + drehung + auto.current;
+      const z = Math.sin(a) * r * E;
+      g.position.set(Math.cos(a) * r, 0, z);
+      const vorne = (z / (r * E) + 1) / 2; // 0 hinten … 1 vorne
+      const s = einzeln
+        ? (0.58 + vorne * 0.72) * dichte
+        : hell
+          ? 0.5 + vorne * 0.42
+          : 0.3 + vorne * 0.18;
+      g.scale.setScalar(s);
+    }
+  });
+
+  return (
+    <group>
+      <Bahn r={r} hell={hell} />
+      {hell && <Kranz r={r} einzeln={einzeln} />}
+      {liste.map((p, k) => (
+        <Medaillon
+          key={p.sku}
+          url={p.medaillon}
+          hell={hell}
+          gruppe={(g) => {
+            gruppen.current[k] = g;
+          }}
+          onClick={() => onWaehle(index, k)}
+        />
+      ))}
+    </group>
+  );
+}
+
+/** Löst bei Zustandsänderungen ein neues Bild aus (frameloop "demand"). */
+function Neuzeichnen({ dep }: { dep: unknown[] }) {
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => invalidate(), [dep, invalidate]);
   return null;
 }
 
-function Ringe({
-  ringe,
-  aktiv,
-  drehung,
-  einzeln,
-  maxProRing,
-  onWaehle,
-}: SzeneProps) {
-  return (
-    <>
-      {ringe.map((ring, i) => {
-        if (einzeln && i !== aktiv) return null;
-        const r = radius(einzeln ? 0 : i, einzeln);
-        const hell = einzeln || i === aktiv;
-        const liste = ring.produkte.slice(0, maxProRing);
-        const n = liste.length;
-        return (
-          <group key={ring.id}>
-            <Bahn r={r} hell={hell} />
-            {liste.map((p, k) => {
-              const a = (k / n) * Math.PI * 2 + (drehung[i] ?? 0);
-              const x = Math.cos(a) * r;
-              const z = Math.sin(a) * r * E;
-              // vorne (z groß) größer, hinten kleiner
-              const vorne = (z / (r * E) + 1) / 2;
-              const dichte = Math.min(1, 16 / n);
-              const g = einzeln
-                ? (0.6 + vorne * 0.65) * dichte
-                : hell
-                  ? 0.5 + vorne * 0.35
-                  : 0.3 + vorne * 0.16;
-              return (
-                <Medaillon
-                  key={p.sku}
-                  url={p.medaillon}
-                  pos={[x, 0, z]}
-                  groesse={g}
-                  hell={hell}
-                  onClick={() => onWaehle(i, k)}
-                />
-              );
-            })}
-          </group>
-        );
-      })}
-    </>
-  );
-}
-
 export default function GalaxieSzene(props: SzeneProps) {
-  const ref = useRef<HTMLDivElement>(null);
+  const { ringe, aktiv, drehung, einzeln, maxProRing, sichtbar, onWaehle } =
+    props;
+  const [schwach, setSchwach] = useState(false);
+  const [ruhig, setRuhig] = useState(false);
+  useEffect(() => {
+    const m = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const set = () => setRuhig(m.matches);
+    set();
+    m.addEventListener?.("change", set);
+    return () => m.removeEventListener?.("change", set);
+  }, []);
+  const bewegt = sichtbar && !schwach && !ruhig && !einzeln;
+  const anzahl = einzeln ? 1 : ringe.length;
+  const rMax = radius(einzeln ? 0 : anzahl - 1, einzeln);
+
   return (
-    <div
-      ref={ref}
-      style={{ position: "absolute", inset: 0 }}
-      aria-hidden="true"
-    >
+    <div style={{ position: "absolute", inset: 0 }} aria-hidden="true">
       <Canvas
-        frameloop="demand"
-        dpr={[1, 1.5]}
-        camera={{ position: [0, 5.6, props.einzeln ? 10 : 11.5], fov: 45 }}
-        gl={{ antialias: true, alpha: true }}
-        onCreated={({ camera }) =>
-          // tiefer anvisieren → Ringe weiter oben, die Karte verdeckt die vorderen Produkte nicht
-          camera.lookAt(0, props.einzeln ? -1.4 : -0.9, 0)
-        }
+        frameloop={bewegt ? "always" : "demand"}
+        dpr={schwach ? 1 : [1, 1.75]}
+        camera={{ position: [0, 5, 11], fov: 40 }}
+        gl={{
+          antialias: true,
+          alpha: true,
+          powerPreference: "high-performance",
+        }}
+        onCreated={({ gl }) => {
+          gl.outputColorSpace = THREE.SRGBColorSpace;
+          try {
+            const ctx = gl.getContext();
+            const ext = ctx.getExtension("WEBGL_debug_renderer_info");
+            const name = String(
+              ext
+                ? ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL)
+                : ctx.getParameter(ctx.RENDERER),
+            );
+            setSchwach(/swiftshader|llvmpipe|software|softpipe/i.test(name));
+          } catch {
+            /* unbekannt → normal */
+          }
+        }}
         style={{ background: "transparent" }}
       >
+        <KameraPassung rMax={rMax} einzeln={einzeln} />
         <Stars
-          radius={60}
-          depth={35}
-          count={1800}
+          radius={70}
+          depth={40}
+          count={schwach ? 900 : 2200}
           factor={3}
           saturation={0}
           fade
           speed={0}
         />
         <Suspense fallback={null}>
-          <Sonne gross={!props.einzeln} />
-          <Ringe {...props} />
+          <Sonne gross={!einzeln} />
+          {ringe.map((ring, i) =>
+            einzeln && i !== aktiv ? null : (
+              <Ring
+                key={ring.id}
+                ring={ring}
+                index={einzeln ? 0 : i}
+                hell={einzeln || i === aktiv}
+                einzeln={einzeln}
+                drehung={drehung[i] ?? 0}
+                maxProRing={maxProRing}
+                bewegt={bewegt}
+                onWaehle={(_, k) => onWaehle(i, k)}
+              />
+            ),
+          )}
         </Suspense>
-        <Neuzeichnen dep={[props.aktiv, props.drehung]} />
+        <Neuzeichnen dep={[aktiv, drehung]} />
       </Canvas>
     </div>
   );

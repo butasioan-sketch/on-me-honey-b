@@ -92,7 +92,7 @@ export default function HomeView({ locale }: { locale: Locale }) {
         ebene="h2"
         kicker="Entdecke unsere Produkt-Galaxie"
         titel={`${totalProducts} Produkte`}
-        untertitel={`${categories.length} Kategorien · Dreh die Bahnen und wähle dein Produkt – in Weiß oder Schwarz.`}
+        untertitel={`${categories.length} Kategorien, eine Galaxie: Dreh die Bahnen und entdecke dein Lieblingsstück – gestaltet mit deinem eigenen Motiv.`}
       />
 
       <ProductHeroSection locale={locale} />

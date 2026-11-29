@@ -32,7 +32,7 @@ export default function CategoriesPage() {
           ringe={ringe}
           kicker="Entdecke unsere Produkt-Galaxie"
           titel={`${ANZAHL} Produkte`}
-          untertitel={`${KATEGORIEN} Kategorien · Dreh die Bahnen und wähle dein Produkt – jedes Teil mit deinem Motiv, in Weiß oder Schwarz.`}
+          untertitel={`${KATEGORIEN} Kategorien, eine Galaxie: Dreh die Bahnen und entdecke dein Lieblingsstück – gestaltet mit deinem eigenen Motiv.`}
         />
         <section className="galaxie-info">
           <h2>ON ME HONEY B — Dein Design, deine Wahl</h2>
