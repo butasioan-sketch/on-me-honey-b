@@ -49,10 +49,13 @@ export async function generateMetadata({
   const { category } = await params;
   const categoryUpper = category.toUpperCase() as Category;
 
-  if (!CATEGORY_INFO[categoryUpper]) {
-    return {
-      title: "Kategorie nicht gefunden",
-    };
+  // Unbekannte oder leere Kategorie (z. B. Schuhe seit 29.11.2026): echter 404-Status.
+  // notFound() muss schon hier greifen – in der Seite selbst ist der Status bereits gesendet.
+  if (
+    !CATEGORY_INFO[categoryUpper] ||
+    getProductsByCategory(categoryUpper).length === 0
+  ) {
+    notFound();
   }
 
   const info = CATEGORY_INFO[categoryUpper];
