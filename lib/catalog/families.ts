@@ -834,20 +834,6 @@ export const CATALOG: Record<string, ProductRecord> = {
     name: "Mauspads",
     shop_live: false,
   },
-  "079": {
-    sku: "079",
-    shopId: null,
-    familyId: "mousepad",
-    name: "Gaming-Mauspads",
-    shop_live: false,
-  },
-  "080": {
-    sku: "080",
-    shopId: null,
-    familyId: "mousepad",
-    name: "Schreibtischunterlagen",
-    shop_live: false,
-  },
   "081": {
     sku: "081",
     shopId: null,

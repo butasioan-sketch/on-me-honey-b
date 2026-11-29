@@ -76,8 +76,6 @@ sku,name,category,family,blank,preis_vk,status,printShape,machbarkeit,hasGLB,has
 076,Wimpel,C,flag,"Wimpel Subli",22.90,offen,panel,bedingt,true,true,80,front
 077,Kleine Stoffbanner,C,flag,"Stoffbanner (offen)",,offen,a4_flat,bedingt,true,true,120,front
 078,Mauspads,D,mousepad,"Textil-Mousepad 230x190  schwarze Gummirückseite",17.90,offen,a4_flat,bedingt,true,true,80,front
-079,Gaming-Mauspads,D,mousepad,"Gaming-Mauspad (offen)",,offen,a4_partial,eingeschraenkt,true,true,100,front
-080,Schreibtischunterlagen,D,mousepad,"Schreibtischunterlage (offen)",,offen,a4_partial,eingeschraenkt,true,true,120,front
 081,Handyhüllen,D,phone,"Sublimations-Handyhüllen-Rohlinge für iPhone  glänzend  6er-Set",20.90,offen,panel,bedingt,true,true,40,front
 082,Schlüsselanhänger Metall,D,hard-small,"Sublimation Schlüsselanhänger – Metall",18.90,offen,panel,bedingt,true,true,30,front
 083,Schlüsselanhänger MDF,D,hard-small,"Sublistar MDF-Schlüsselanhänger 40x60 beidseitig",18.90,offen,panel,bedingt,true,true,20,front
