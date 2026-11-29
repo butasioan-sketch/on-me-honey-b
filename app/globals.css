@@ -1413,3 +1413,17 @@ textarea {
     text-align: center;
   }
 }
+@media (max-width: 700px) {
+  /* linke Spalte unten gehört dem schwebenden Chat-Knopf: Karte und Kategorien rücken ein */
+  .galaxie-fuss {
+    padding-left: 4.6rem;
+    padding-right: 0.75rem;
+  }
+  .galaxie-kategorien {
+    padding-left: 0;
+  }
+  .galaxie-knopf {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
+}
