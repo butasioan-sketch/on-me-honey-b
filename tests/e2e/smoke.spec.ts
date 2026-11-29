@@ -172,20 +172,23 @@ test.describe("Smoke Tests", () => {
       // Schuhe (I) seit 29.11.2026 ohne Produkte → entfällt
     ];
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.locator(".category-card-link")).toHaveCount(
-      categories.length,
-    );
-    // entfernte Kategorie ist weder verlinkt noch erreichbar
-    await expect(
-      page.locator('.category-card-link[href="/categories/schuhe"]'),
-    ).toHaveCount(0);
+    // Produkt-Galaxie (29.11.2026): je Kategorie ein Knopf, die Karte verlinkt die Kategorie
+    const galaxie = page.getByTestId("produkt-galaxie");
+    const pillen = galaxie
+      .getByRole("navigation", { name: "Kategorien" })
+      .getByRole("button");
+    await expect(pillen).toHaveCount(categories.length);
+    for (const [, id] of categories) {
+      await pillen.nth(categories.findIndex(([, x]) => x === id)).click();
+      await expect(
+        galaxie.getByTestId("galaxie-karte").getByRole("link"),
+      ).toHaveAttribute("href", `/categories/${id}`);
+    }
+    // Schuhe (seit 29.11.2026 ohne Produkte) gibt es nicht mehr
     expect((await request.get("/categories/I")).status()).toBe(404);
     await Promise.all(
       categories.map(async ([slug, id]) => {
         const path = `/categories/${slug}`;
-        await expect(
-          page.locator(`.category-card-link[href="${path}"]`),
-        ).toBeVisible();
         const response = await request.get(path, { maxRetries: 1 });
         expect(response.status(), slug).toBe(200);
         expect(new URL(response.url()).pathname, slug).toBe(
