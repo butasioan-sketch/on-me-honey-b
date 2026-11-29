@@ -103,10 +103,8 @@ sku,name,category,family,blank,preis_vk,status,printShape,machbarkeit,hasGLB,has
 108,Emaillebecher,E,tumbler,"Emailletasse weiß  schwarzer Rand  12 oz",24.90,pruefen,wrap_cylinder,pruefen,true,false,300,wrap
 109,Metallbecher,E,tumbler,"Edelstahl-Thermobecher 12 oz  H 205 Ø 73",25.90,pruefen,wrap_cylinder,pruefen,true,false,320,wrap
 110,Edelstahl-Trinkbecher,E,tumbler,"Edelstahl-Thermobecher 12 oz",29.90,pruefen,wrap_cylinder,pruefen,true,false,340,wrap
-111,Thermobecher,E,tumbler,"Edelstahl-Thermobecher mit Deckel  H 180 Ø 85",32.90,pruefen,wrap_cylinder,pruefen,true,false,400,wrap
 112,Trinkflaschen,E,bottle,"Edelstahl-Trinkflasche 400–600 ml mit Trinkhalm",26.90,pruefen,wrap_cylinder,pruefen,true,false,350,wrap
 113,Aluminium-Trinkflaschen,E,bottle,"Aluminium-Trinkflasche 400–600 ml mit Karabiner",26.90,pruefen,wrap_cylinder,pruefen,true,false,320,wrap
-114,Campingbecher,E,mug,"Emailletasse 18 oz weiß  schwarzer Rand  H 90 Ø 90",21.90,pruefen,wrap_cylinder,pruefen,true,false,300,wrap
 115,Kinderbecher,E,mug,"Kunststofftasse 6 oz  H 73 Ø 72",22.99,pruefen,wrap_cylinder,pruefen,true,false,280,wrap
 116,Stiftehalter in Becherform,E,mug,"Stiftebecher aus Keramik",21.90,pruefen,wrap_cylinder,pruefen,true,false,320,wrap
 117,Basecaps,F,cap,"Beechfield Ultimate 6 Panel Cap",23.90,pruefen,cap_front,pruefen,true,false,120,front

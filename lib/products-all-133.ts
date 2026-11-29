@@ -1690,22 +1690,6 @@ export const PRODUCTS_133: Product133[] = [
     sides: 'wrap'
   },
   {
-    sku: '111',
-    id: '',
-    name: { de: 'Thermobecher', ro: 'Thermobecher', en: 'Thermobecher' },
-    category: 'E' as Category,
-    family: 'tumbler',
-    blank: 'Edelstahl-Thermobecher mit Deckel  H 180 Ø 85',
-    price: 32.9,
-    status: 'pruefen' as ProductStatus,
-    printShape: 'wrap_cylinder',
-    machbarkeit: 'pruefen',
-    hasGLB: true,
-    hasPhoto: false,
-    weightGsm: 400,
-    sides: 'wrap'
-  },
-  {
     sku: '112',
     id: '',
     name: { de: 'Trinkflaschen', ro: 'Trinkflaschen', en: 'Trinkflaschen' },
@@ -1735,22 +1719,6 @@ export const PRODUCTS_133: Product133[] = [
     hasGLB: true,
     hasPhoto: false,
     weightGsm: 320,
-    sides: 'wrap'
-  },
-  {
-    sku: '114',
-    id: '',
-    name: { de: 'Campingbecher', ro: 'Campingbecher', en: 'Campingbecher' },
-    category: 'E' as Category,
-    family: 'mug',
-    blank: 'Emailletasse 18 oz weiß  schwarzer Rand  H 90 Ø 90',
-    price: 21.9,
-    status: 'pruefen' as ProductStatus,
-    printShape: 'wrap_cylinder',
-    machbarkeit: 'pruefen',
-    hasGLB: true,
-    hasPhoto: false,
-    weightGsm: 300,
     sides: 'wrap'
   },
   {
