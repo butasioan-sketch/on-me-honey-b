@@ -1,3 +1,7 @@
+import { PRODUCTS_133 } from "@/lib/products-all-133";
+import printProfilesDraft from "@/lib/catalog/print-profiles-draft.json";
+import { SORTIMENT } from "@/lib/catalog/sortiment";
+import { PRODUCTION_EVIDENCE } from "@/lib/catalog/freigaben";
 // Einzige Wahrheit: Druckfläche, Maße, Viewer-Drehgeschwindigkeit
 // Overlay/Placement/mmReferenceHeight sind auf den BESTEHENDEN Foto-Satz kalibriert
 // (ehem. B&C TM062, 1024×1536 px) — der Blank-Bezug (TEE_PROFILE.blank) wurde am
@@ -40,8 +44,26 @@ const NO_PRINT_NOTE_BY_PRODUCT: Record<string, string> = {
   "2": "Kordelbund, Seitennaht-Paspel, Schritt und Saum sind bewusst ausgespart.",
 };
 
+/** Sortiment-Artikel nach Druckform (lib/products-all-133 printShape). */
+const NO_PRINT_NOTE_BY_SHAPE: Record<string, string> = {
+  a4_flat: "Nähte, Bündchen und Ränder sind bewusst ausgespart.",
+  a4_partial:
+    "Das Motiv sitzt auf einer Teilfläche; Nähte, Reißverschlüsse und Ränder sind ausgespart.",
+  panel: "Ein schmaler Rand des Artikels bleibt unbedruckt.",
+  wrap_cylinder: "Henkel, Rand und Boden werden nicht bedruckt.",
+  cap_front:
+    "Bedruckt wird die Frontfläche; Schirm und Rückseite bleiben frei.",
+  circle: "Bedruckt wird der Tellerspiegel; der Rand bleibt frei.",
+  shoe: "Sohle, Schnürung und Nähte werden nicht bedruckt.",
+};
+
 export function getNoPrintNote(productId: string = "1"): string {
-  return NO_PRINT_NOTE_BY_PRODUCT[productId] || NO_PRINT_NOTE_BY_PRODUCT["1"];
+  if (NO_PRINT_NOTE_BY_PRODUCT[productId])
+    return NO_PRINT_NOTE_BY_PRODUCT[productId];
+  const shape = PRODUCTS_133.find((p) => p.sku === productId)?.printShape;
+  return (
+    (shape && NO_PRINT_NOTE_BY_SHAPE[shape]) || NO_PRINT_NOTE_BY_PRODUCT["1"]
+  );
 }
 
 // === PRODUKT-PROFILE (Garment-Kalibrierung pro productId) ===
@@ -107,31 +129,81 @@ const SHORTS_PROFILE: GarmentProfile = {
   mmReferenceHeight: null, // keine Referenzmessung vorhanden — nicht erfinden
 };
 
-// WAVE 6.2: Pillow profile (Phase 6 - after Jonny price + gate)
-// Overlay Start values - NOT verified by physical test print yet
-// A4-Clamp: 52.5% × 400mm = 210mm ✓, 74.25% × 400mm = 297mm ✓
-const PILLOW_OVERLAY = { top: 12.875, left: 23.75, width: 52.5, height: 74.25 };
-const PILLOW_PLACEMENT = { top: 10, left: 10, width: 80, height: 80 };
-
-const PILLOW_PROFILE: GarmentProfile = {
-  productId: "3",
-  photoWidth: 1024,
-  photoHeight: 1024, // Square aspect for pillow
-  overlay: { front: PILLOW_OVERLAY, back: PILLOW_OVERLAY },
-  placement: { front: PILLOW_PLACEMENT, back: PILLOW_PLACEMENT },
-  blank: "BRILDOR Kissenbezug 40×40cm",
-  weightGsm: 180,
-  frontSrc: "/products/051/glb.webp",
-  backSrc: "/products/051/glb.webp", // Pillow uses same image for both sides
-  mmReferenceHeight: null, // keine Foto-Messung — 40 cm Blank nicht als mm-Referenz erfinden
-  overlayVerified: false, // NOT verified - awaiting physical test print
-  sheetFromOverlay: true, // A4-Blatt = Standard-Motivfläche (52,5 × 74,25 % des 40-cm-Bezugs)
+/** Vorläufige Druckprofile Bekleidung (Blender-Renderings, max. A4, nicht testgedruckt). */
+type DraftProfile = {
+  sku: string;
+  photoWidth: number;
+  photoHeight: number;
+  frameHeightMm?: number;
+  overlay: { front: Rect; back: Rect };
+  placement: { front: Rect; back: Rect };
+  frontSrc: string;
+  backSrc: string;
 };
+const DRAFTS = new Map(
+  (printProfilesDraft.profiles as unknown as DraftProfile[]).map((d) => [
+    d.sku,
+    d,
+  ]),
+);
+
+/** A4 hochkant mittig auf quadratischer Ansicht (wie Kissen-Profil), für Flachware ohne eigenes Profil. */
+const A4_SQUARE_OVERLAY = {
+  top: 12.875,
+  left: 23.75,
+  width: 52.5,
+  height: 74.25,
+};
+const SQUARE_PLACEMENT = { top: 10, left: 10, width: 80, height: 80 };
+
+/**
+ * Druckprofil je Sortiment-SKU (29.11.2026). overlayVerified wird erst mit belegtem
+ * physischem Testdruck wahr — bis dahin hält das Freigabe-Gate den Artikel geschlossen.
+ */
+function sortimentProfile(sku: string): GarmentProfile {
+  const e = SORTIMENT[sku];
+  const verified = !!PRODUCTION_EVIDENCE[sku]?.physicalTestPrint;
+  const d = DRAFTS.get(sku);
+  if (d) {
+    return {
+      productId: sku,
+      photoWidth: d.photoWidth,
+      photoHeight: d.photoHeight,
+      overlay: d.overlay,
+      placement: d.placement,
+      blank: e.rohling,
+      weightGsm: e.gsm ?? 0,
+      frontSrc: d.frontSrc,
+      backSrc: d.backSrc,
+      mmReferenceHeight: null, // Render-Rahmen ist keine Messung am Rohling
+      overlayVerified: verified,
+    };
+  }
+  const src = `/products/${sku}/glb.webp`;
+  return {
+    productId: sku,
+    photoWidth: 1000,
+    photoHeight: 1000,
+    overlay: { front: A4_SQUARE_OVERLAY, back: A4_SQUARE_OVERLAY },
+    placement: { front: SQUARE_PLACEMENT, back: SQUARE_PLACEMENT },
+    blank: e.rohling,
+    weightGsm: e.gsm ?? 0,
+    frontSrc: src,
+    backSrc: src,
+    mmReferenceHeight: null,
+    overlayVerified: verified,
+    sheetFromOverlay: true,
+  };
+}
 
 export const GARMENT_PROFILES: Record<string, GarmentProfile> = {
   "1": TEE_PROFILE,
   "2": SHORTS_PROFILE,
-  "3": PILLOW_PROFILE, // WAVE 6.2
+  ...Object.fromEntries(
+    Object.keys(SORTIMENT)
+      .filter((sku) => sku !== "001" && sku !== "015")
+      .map((sku) => [sku, sortimentProfile(sku)]),
+  ),
 };
 
 /** Nur Ansicht: Motiv-Vorschau auf den 3D-Modellen der noch nicht bestellbaren Katalogartikel.
@@ -143,7 +215,10 @@ const PREVIEW_PROFILE: GarmentProfile = {
   photoWidth: 1000,
   photoHeight: 1000,
   overlay: { front: PREVIEW_RECT, back: PREVIEW_RECT },
-  placement: { front: { top: 10, left: 10, width: 80, height: 80 }, back: { top: 10, left: 10, width: 80, height: 80 } },
+  placement: {
+    front: { top: 10, left: 10, width: 80, height: 80 },
+    back: { top: 10, left: 10, width: 80, height: 80 },
+  },
   blank: "Vorschau (nicht bestellbar)",
   weightGsm: 0,
   frontSrc: "",
@@ -152,8 +227,12 @@ const PREVIEW_PROFILE: GarmentProfile = {
   overlayVerified: false,
 };
 
+/** Frühere Kissen-Pilot-ID (bis 29.11.2026); gespeicherte Designs laufen jetzt unter SKU 051. */
+const LEGACY_IDS: Record<string, string> = { "3": "051" };
+
 export function getGarmentProfile(productId: string): GarmentProfile {
   if (productId === PREVIEW_PROFILE_ID) return PREVIEW_PROFILE;
+  if (LEGACY_IDS[productId]) return GARMENT_PROFILES[LEGACY_IDS[productId]];
   if (!(productId in GARMENT_PROFILES)) {
     throw new Error(`Unknown productId: ${productId}`);
   }

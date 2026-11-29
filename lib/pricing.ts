@@ -1,3 +1,4 @@
+import { SORTIMENT } from "@/lib/catalog/sortiment";
 // Einzige Wahrheit fuer Produktpreise — Essential Collection (Tee + Shorts) + Bundle.
 // Serverseitig (create-checkout) MUSS dieselben Funktionen nutzen wie hier — Client-Preise
 // werden nie vertraut.
@@ -19,6 +20,13 @@ export const EXTRA_IMAGE_PRICE = 2.99;
 export const PRODUCT_FLAT: Record<string, number> = {
   "1": PRICE_TEE,
   "2": PRICE_SHORTS,
+  // Sortiment 29.11.2026: Shop-ID = SKU, Preis aus lib/catalog/sortiment.ts.
+  // Kaufbar macht das nichts — der Checkout verlangt ein aktives Produkt (Freigabe + Testdruck).
+  ...Object.fromEntries(
+    Object.values(SORTIMENT)
+      .filter((e) => e.sku !== "001" && e.sku !== "015")
+      .map((e) => [e.sku, e.vk]),
+  ),
 };
 
 /** Basis-Fixpreis fuer ein Produkt (ohne Extra-Bild-Aufpreis). */

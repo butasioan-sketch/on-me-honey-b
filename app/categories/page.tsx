@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import SiteHeader from "@/app/components/SiteHeader";
+import { PRODUCTS_133 } from "@/lib/products-all-133";
+import { getAllProducts } from "@/lib/products";
+
+const ANZAHL = PRODUCTS_133.length;
+const KAUFBAR = getAllProducts().length;
+const KATEGORIEN = new Set(PRODUCTS_133.map((p) => p.category)).size;
 
 export const metadata: Metadata = {
   alternates: { canonical: "/categories" },
   title: "Alle Produkte - ON ME HONEY B",
-  description:
-    "133 individuell bedruckbare Produkte in 9 Kategorien: Bekleidung, Taschen, Wohnen, Geschenke, Tassen, Caps, Teller, Stifte, Schuhe. 2 sofort verfügbar.",
+  description: `${ANZAHL} individuell bedruckbare Produkte in ${KATEGORIEN} Kategorien – von Bekleidung bis Tassen. ${KAUFBAR} sofort verfügbar.`,
   openGraph: {
     title: "Alle Produkte - ON ME HONEY B",
-    description: "133 individuell bedruckbare Produkte in 9 Kategorien",
+    description: `${ANZAHL} individuell bedruckbare Produkte in ${KATEGORIEN} Kategorien`,
     type: "website",
     url: "/categories",
     images: [{ url: "/og.png", width: 1200, height: 630 }],
@@ -102,8 +107,9 @@ export default async function CategoriesPage() {
               lineHeight: 1.7,
             }}
           >
-            Entdecke unsere 133 individuell bedruckbaren Produkte aus 9
-            Kategorien. Maßgefertigt auf Bestellung mit deinem Design.
+            Entdecke unsere {ANZAHL} individuell bedruckbaren Produkte aus{" "}
+            {KATEGORIEN} Kategorien. Maßgefertigt auf Bestellung mit deinem
+            Design.
           </p>
         </div>
 
@@ -217,10 +223,10 @@ export default async function CategoriesPage() {
               lineHeight: 1.7,
             }}
           >
-            Aktuell sind 2 Produkte live verfügbar (AirFit Pro T-Shirt &
-            Shorts). Die restlichen 131 Produkte werden schrittweise aktiviert,
-            sobald Blanks gesourct und Druckprofile kalibriert sind. Markierte
-            Artikel zeigen dir den aktuellen Status.
+            Aktuell sind {KAUFBAR} Produkte sofort bestellbar. Alle anderen
+            Artikel haben bereits Preis und Rohling und werden einzeln
+            freigeschaltet, sobald der Testdruck in unserer Werkstatt geprüft
+            ist. Markierte Artikel zeigen dir den aktuellen Status.
           </p>
         </div>
       </div>

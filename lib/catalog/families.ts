@@ -540,13 +540,6 @@ export const CATALOG: Record<string, ProductRecord> = {
     name: "Sportbeutel",
     shop_live: false,
   },
-  "036": {
-    sku: "036",
-    shopId: null,
-    familyId: "sportbag",
-    name: "Kleine Sporttaschen",
-    shop_live: false,
-  },
   "037": {
     sku: "037",
     shopId: null,
@@ -841,20 +834,6 @@ export const CATALOG: Record<string, ProductRecord> = {
     name: "Mauspads",
     shop_live: false,
   },
-  "079": {
-    sku: "079",
-    shopId: null,
-    familyId: "mousepad",
-    name: "Gaming-Mauspads",
-    shop_live: false,
-  },
-  "080": {
-    sku: "080",
-    shopId: null,
-    familyId: "mousepad",
-    name: "Schreibtischunterlagen",
-    shop_live: false,
-  },
   "081": {
     sku: "081",
     shopId: null,
@@ -1036,7 +1015,9 @@ export function getProductByShopId(shopId: string): ProductRecord | null {
 
 /** Per-SKU atelier models are set after print and viewer calibration. */
 export function getAtelierModelPath(record: ProductRecord): string | null {
-  return record.atelierModel ?? PRODUCT_FAMILIES[record.familyId]?.glbPath ?? null;
+  return (
+    record.atelierModel ?? PRODUCT_FAMILIES[record.familyId]?.glbPath ?? null
+  );
 }
 
 /**

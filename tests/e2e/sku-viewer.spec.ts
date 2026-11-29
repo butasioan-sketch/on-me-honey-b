@@ -31,7 +31,11 @@ for (const [sku, name] of [
   ["122", null],
   ["133", null],
 ] as const) {
-  test(`${sku} shows its own 3D model and the upload area, no photo`, async ({ page }) => {
+  // Sortiment 29.11.2026: entfernte (nicht druckbare) SKUs gibt es nicht mehr
+  if (!(sku in CATALOG)) continue;
+  test(`${sku} shows its own 3D model and the upload area, no photo`, async ({
+    page,
+  }) => {
     const asset = `/models/sku/${sku}-v1.glb`;
     const response = page.waitForResponse(
       (result) => new URL(result.url()).pathname === asset,
@@ -39,9 +43,17 @@ for (const [sku, name] of [
     await page.goto(`/product/${sku}`);
     if (name) await expect(page.getByRole("heading", { name })).toBeVisible();
     expect((await response).ok()).toBe(true);
-    await expect(page.locator('[data-testid="glb-viewer"] canvas')).toBeVisible({ timeout: 20000 });
-    await expect(page.getByRole("button", { name: /Bild hierher ziehen/ })).toBeVisible();
-    await expect(page.locator('main img[src*="/products/"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="glb-viewer"] canvas')).toBeVisible(
+      { timeout: 20000 },
+    );
+    await expect(
+      page.getByRole("button", { name: /Bild hierher ziehen/ }),
+    ).toBeVisible();
+    await expect(
+      page.locator(
+        'main img[src*="/products/"]:not([data-testid="produkt-ansicht"])',
+      ),
+    ).toHaveCount(0);
   });
 }
 
@@ -86,6 +98,8 @@ test("failed 3D model is announced", async ({ page }) => {
   );
   await page.goto("/product/051");
   await expect(
-    page.getByRole("status").filter({ hasText: "3D-Modell konnte nicht geladen werden" }),
+    page
+      .getByRole("status")
+      .filter({ hasText: "3D-Modell konnte nicht geladen werden" }),
   ).toBeVisible({ timeout: 20000 });
 });

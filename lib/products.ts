@@ -1,4 +1,7 @@
-import { Locale } from './i18n';
+import { Locale } from "./i18n";
+import { SORTIMENT, type SortimentEintrag } from "./catalog/sortiment";
+import { istFreigegeben } from "./catalog/freigaben";
+import { PRODUCTS_133 } from "./products-all-133";
 
 export interface ShirtColor {
   key: string;
@@ -7,8 +10,25 @@ export interface ShirtColor {
 }
 
 export const SHIRT_COLORS: ShirtColor[] = [
-  { key: 'weiss', hex: '#f5f5f5', label: { de: 'Weiß', ro: 'Alb', en: 'White' } },
+  {
+    key: "weiss",
+    hex: "#f5f5f5",
+    label: { de: "Weiß", ro: "Alb", en: "White" },
+  },
 ];
+
+/** Rohlingfarben im Sortiment (Jonny 28.11.2026: nur Schwarz und Weiß). */
+export const ROHLING_FARBEN: Record<"weiss" | "schwarz", ShirtColor> = {
+  weiss: SHIRT_COLORS[0],
+  schwarz: {
+    key: "schwarz",
+    hex: "#141414",
+    label: { de: "Schwarz", ro: "Negru", en: "Black" },
+  },
+};
+
+/** Ohne Größenwahl (Tasse, Kissen …) gibt es genau eine Größe. */
+export const EINHEITSGROESSE = "Einheitsgröße";
 
 export interface Product {
   id: string;
@@ -40,70 +60,143 @@ export interface Product {
 // Preise: T-Shirt 44,99€, Shorts 39,99€, Bundle 74,99€.
 export const PRODUCTS: Product[] = [
   {
-    id: '1',
-    slug: 'essential-polyester',
+    id: "1",
+    slug: "essential-polyester",
     price: 44.99,
-    color: '#f5f5f5',
-    textColor: '#000',
-    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
-    fits: ['Unisex'],
+    color: "#f5f5f5",
+    textColor: "#000",
+    sizes: ["S", "M", "L", "XL", "XXL"],
+    fits: ["Unisex"],
     colors: SHIRT_COLORS,
-    material: 'AirFit Performance Fabric — 100% Polyester (165 g/m², sublimationsgeeignet)',
-    weight: '165g/m²',
+    material:
+      "AirFit Performance Fabric — 100% Polyester (165 g/m², sublimationsgeeignet)",
+    weight: "165g/m²",
     name: {
-      de: 'AirFit Pro',
-      ro: 'AirFit Pro',
-      en: 'AirFit Pro',
+      de: "AirFit Pro",
+      ro: "AirFit Pro",
+      en: "AirFit Pro",
     },
     description: {
-      de: 'AirFit Performance Fabric · 165 g/m² · Vollflächiger Sublimationsdruck 210 × 297 mm · Unisex',
-      ro: 'AirFit Performance Fabric · 165 g/m² · Sublimare integrală 210 × 297 mm · Unisex',
-      en: 'AirFit Performance Fabric · 165 gsm · Full-area sublimation 210 × 297 mm · Unisex',
+      de: "AirFit Performance Fabric · 165 g/m² · Vollflächiger Sublimationsdruck 210 × 297 mm · Unisex",
+      ro: "AirFit Performance Fabric · 165 g/m² · Sublimare integrală 210 × 297 mm · Unisex",
+      en: "AirFit Performance Fabric · 165 gsm · Full-area sublimation 210 × 297 mm · Unisex",
     },
-    tags: ['essential', 'polyester', 'sublimation', 'hell', 'basic', 'tee', 'jn827'],
+    tags: [
+      "essential",
+      "polyester",
+      "sublimation",
+      "hell",
+      "basic",
+      "tee",
+      "jn827",
+    ],
     active: true,
-    createdAt: '2026-01-01',
+    createdAt: "2026-01-01",
   },
   // P2 — Unisex Laufshorts. Blank: James & Nicholson JN387 (100% PE, 135 g/m², S–XXL, Kordelbund, ohne Innenslip).
   {
-    id: '2',
-    slug: 'airfit-pro-shorts',
+    id: "2",
+    slug: "airfit-pro-shorts",
     price: 39.99,
-    color: '#f5f5f5',
-    textColor: '#000',
-    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
-    fits: ['Unisex'],
+    color: "#f5f5f5",
+    textColor: "#000",
+    sizes: ["S", "M", "L", "XL", "XXL"],
+    fits: ["Unisex"],
     colors: SHIRT_COLORS,
-    material: 'AirFit Performance Fabric — 100% Polyester (135 g/m², sublimationsgeeignet)',
-    weight: '135g/m²',
+    material:
+      "AirFit Performance Fabric — 100% Polyester (135 g/m², sublimationsgeeignet)",
+    weight: "135g/m²",
     name: {
-      de: 'AirFit Pro Shorts',
-      ro: 'AirFit Pro Shorts',
-      en: 'AirFit Pro Shorts',
+      de: "AirFit Pro Shorts",
+      ro: "AirFit Pro Shorts",
+      en: "AirFit Pro Shorts",
     },
     description: {
-      de: 'AirFit Performance Fabric · 135 g/m² · Vollflächiger Sublimationsdruck · Unisex Laufshorts',
-      ro: 'AirFit Performance Fabric · 135 g/m² · Sublimare integrală · Pantaloni scurți unisex',
-      en: 'AirFit Performance Fabric · 135 gsm · Full-area sublimation · Unisex running shorts',
+      de: "AirFit Performance Fabric · 135 g/m² · Vollflächiger Sublimationsdruck · Unisex Laufshorts",
+      ro: "AirFit Performance Fabric · 135 g/m² · Sublimare integrală · Pantaloni scurți unisex",
+      en: "AirFit Performance Fabric · 135 gsm · Full-area sublimation · Unisex running shorts",
     },
-    tags: ['essential', 'polyester', 'shorts', 'jn387', 'sublimation'],
+    tags: ["essential", "polyester", "shorts", "jn387", "sublimation"],
     active: true,
-    createdAt: '2026-07-19',
+    createdAt: "2026-07-19",
   },
 ];
 
+const TECHNIK_TEXT: Record<string, Record<Locale, string>> = {
+  dtf: {
+    de: "DTF-Transferdruck",
+    ro: "Transfer DTF",
+    en: "DTF transfer print",
+  },
+  sublimation: {
+    de: "Sublimationsdruck",
+    ro: "Sublimare",
+    en: "Sublimation print",
+  },
+};
+
+function sortimentProdukt(e: SortimentEintrag): Product {
+  const reg = PRODUCTS_133.find((p) => p.sku === e.sku);
+  const name = reg?.name ?? { de: e.rohling, ro: e.rohling, en: e.rohling };
+  const material = [e.material, e.gsm ? `${e.gsm} g/m²` : ""]
+    .filter(Boolean)
+    .join(" · ");
+  const druck = (l: Locale) =>
+    e.technik.map((t) => TECHNIK_TEXT[t]?.[l] ?? t).join(" / ");
+  return {
+    id: e.sku,
+    slug: `sku-${e.sku}`,
+    price: e.vk,
+    color: e.farben[0] === "schwarz" ? "#141414" : "#f5f5f5",
+    textColor: e.farben[0] === "schwarz" ? "#fff" : "#000",
+    sizes: e.groessen.length ? e.groessen : [EINHEITSGROESSE],
+    fits: [],
+    colors: e.farben.map((f) => ROHLING_FARBEN[f]),
+    material: material || e.rohling,
+    weight: e.gsm ? `${e.gsm}g/m²` : "",
+    name,
+    description: {
+      de: [e.rohling, material, druck("de"), e.druckflaeche]
+        .filter(Boolean)
+        .join(" · "),
+      ro: [e.rohling, material, druck("ro")].filter(Boolean).join(" · "),
+      en: [e.rohling, material, druck("en")].filter(Boolean).join(" · "),
+    },
+    tags: ["sortiment", ...e.technik],
+    // Kaufbar erst nach Betreiberfreigabe + Testdruck (lib/catalog/freigaben.ts)
+    // + eigenes Produktfoto nach dem Testdruck (hasPhoto), wie im Release-Gate
+    active: istFreigegeben(e.sku) && !!reg?.hasPhoto,
+    createdAt: "2026-11-29",
+  };
+}
+
+/** Sortiment-Artikel außer den Live-Produkten 001/015 (die laufen über id 1/2). */
+export const SORTIMENT_PRODUCTS: Product[] = Object.values(SORTIMENT)
+  .filter((e) => e.sku !== "001" && e.sku !== "015")
+  .map(sortimentProdukt);
+
+const ALLE: Product[] = [...PRODUCTS, ...SORTIMENT_PRODUCTS];
+
 export function getProduct(id: string): Product | undefined {
-  return PRODUCTS.find(p => p.id === id && p.active);
+  return ALLE.find((p) => p.id === id && p.active);
+}
+
+/** Auch noch nicht freigegebene Sortiment-Artikel (Vorschau, Gate, Admin). */
+export function getProductIncludingInactive(id: string): Product | undefined {
+  return ALLE.find((p) => p.id === id);
 }
 
 export function getAllProducts(): Product[] {
-  return PRODUCTS.filter(p => p.active);
+  return ALLE.filter((p) => p.active);
 }
 
 export function getProductName(product: Product, locale: Locale): string {
   return product.name[locale] || product.name.de;
 }
 
-export function getProductDescription(product: Product, locale: Locale): string {
+export function getProductDescription(
+  product: Product,
+  locale: Locale,
+): string {
   return product.description[locale] || product.description.de;
 }

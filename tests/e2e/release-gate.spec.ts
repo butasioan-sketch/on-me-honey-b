@@ -7,11 +7,19 @@ import {
   PRODUCTION_EVIDENCE,
 } from "../../lib/catalog/release-gate";
 import { catalogFrontSrc } from "../../lib/catalog/families";
+import { PRODUCTS_133 } from "../../lib/products-all-133";
+import { SORTIMENT } from "../../lib/catalog/sortiment";
+import {
+  getAllProducts,
+  getProductIncludingInactive,
+} from "../../lib/products";
+import { PRODUCT_FLAT } from "../../lib/pricing";
+import { GARMENT_PROFILES } from "../../lib/print-spec";
 
 test.describe("Freigabe-Gate shop_live", () => {
   test("no SKU is flagged shop_live without a green gate @smoke", () => {
     const report = releaseReport();
-    expect(report).toHaveLength(133);
+    expect(report).toHaveLength(PRODUCTS_133.length);
     const violations = report
       .filter((r) => r.flaggedLive && uncoveredGaps(r).length > 0)
       .map((r) => `${r.sku}: ${uncoveredGaps(r).join(", ")}`);
@@ -43,10 +51,13 @@ test.describe("Freigabe-Gate shop_live", () => {
         sku,
       ).toEqual(["physicalTestPrint"]);
     }
+    // Sortiment 29.11.2026: Rohling gesourct, aber ohne Testdruck + Freigabe nicht kaufbar
     const pillow = checkReleaseGate("051");
     expect(pillow.ok).toBe(false);
-    expect(pillow.checks.find((c) => c.id === "blank")?.ok).toBe(false);
-    expect(pillow.checks.find((c) => c.id === "price")?.ok).toBe(false);
+    expect(pillow.checks.find((c) => c.id === "blank")?.ok).toBe(true);
+    expect(pillow.checks.find((c) => c.id === "physicalTestPrint")?.ok).toBe(
+      false,
+    );
     expect(pillow.checks.find((c) => c.id === "jonnyOk")?.ok).toBe(false);
     expect(
       checkReleaseGate("120").checks.find((c) => c.id === "notBlocked")?.ok,
@@ -66,5 +77,36 @@ test.describe("Freigabe-Gate shop_live", () => {
       .filter((r) => !existsSync(`public${catalogFrontSrc(r.sku)}`))
       .map((r) => r.sku);
     expect(missing).toEqual([]);
+  });
+});
+
+test.describe("Sortiment verkaufsbereit (29.11.2026)", () => {
+  test("only released products are purchasable @smoke", () => {
+    // Heute nur die Live-Produkte; jede weitere Freischaltung braucht ein grünes Gate
+    const kaufbar = getAllProducts().map((p) => p.id);
+    expect(kaufbar).toEqual(["1", "2"]);
+  });
+
+  test("every sortiment SKU has price, profile and catalog entry @smoke", () => {
+    const fehler: string[] = [];
+    for (const e of Object.values(SORTIMENT)) {
+      const reg = PRODUCTS_133.find((p) => p.sku === e.sku);
+      if (!reg) fehler.push(`${e.sku}: fehlt im Katalog`);
+      if (!(e.vk > 0)) fehler.push(`${e.sku}: kein VK`);
+      if (e.farben.length === 0) fehler.push(`${e.sku}: keine Farbe`);
+      if (e.sku === "001" || e.sku === "015") continue;
+      const p = getProductIncludingInactive(e.sku);
+      if (!p) fehler.push(`${e.sku}: kein Laufzeitprodukt`);
+      else if (
+        p.price !== e.vk ||
+        PRODUCT_FLAT[e.sku] !== e.vk ||
+        reg?.price !== e.vk
+      )
+        fehler.push(`${e.sku}: Preis abweichend`);
+      if (!GARMENT_PROFILES[e.sku]) fehler.push(`${e.sku}: kein Druckprofil`);
+      else if (GARMENT_PROFILES[e.sku].overlayVerified)
+        fehler.push(`${e.sku}: Profil ohne Testdruck verifiziert`);
+    }
+    expect(fehler).toEqual([]);
   });
 });

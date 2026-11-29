@@ -42,7 +42,20 @@ function parseCSV(csvContent) {
     }
     return product;
   });
-  if (products.length !== 133) throw new Error("Expected 133 catalog products");
+  // Sortiment 29.11.2026: nicht druckbare SKUs entfernt, Nummern bleiben stabil (Lücken erlaubt).
+  // Jede SKU 001–133 steht genau einmal entweder im Katalog oder in lib/catalog/entfernt.json –
+  // so fällt eine abgeschnittene CSV sofort auf.
+  const entfernt = Object.keys(
+    JSON.parse(fs.readFileSync(new URL("../lib/catalog/entfernt.json", import.meta.url), "utf-8")).entfernt,
+  );
+  for (let n = 1; n <= 133; n++) {
+    const sku = String(n).padStart(3, "0");
+    const drin = seen.has(sku);
+    const weg = entfernt.includes(sku);
+    if (drin === weg) {
+      throw new Error(`SKU ${sku}: ${drin ? "im Katalog UND als entfernt markiert" : "fehlt im Katalog ohne Eintrag in entfernt.json"}`);
+    }
+  }
   return products;
 }
 
@@ -64,7 +77,7 @@ function generateProductName(name) {
 }
 
 function generateTypeScript(products) {
-  let ts = `// AUTO-GENERATED - Alle 133 Produkte
+  let ts = `// AUTO-GENERATED - Sortiment (SKU-Nummern 001–133, Lücken = entfernte Produkte)
 // Generiert aus: produkte_133_komplett.csv
 // NICHT MANUELL BEARBEITEN - Änderungen über CSV + npm run generate:products
 

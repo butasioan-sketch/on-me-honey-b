@@ -3,16 +3,19 @@ import PaymentSuccessBanner from "@/app/components/PaymentSuccessBanner";
 import SiteHeader from "@/app/components/SiteHeader";
 import HomeView from "@/app/components/home/HomeView";
 import HomeLocaleGate from "@/app/components/home/HomeLocaleGate";
+import { PRODUCTS_133 } from "@/lib/products-all-133";
+import { getAllProducts } from "@/lib/products";
+
+const ANZAHL = PRODUCTS_133.length;
+const KAUFBAR = getAllProducts().length;
 
 export const metadata: Metadata = {
   title: "ON ME HONEY B – Bedruckbare Premium-Sportbekleidung",
-  description:
-    "133 individuell bedruckbare Produkte - von Bekleidung bis Wohnaccessoires. 2 Produkte sofort verfügbar, 131 in Vorbereitung. Premium AirFit Performance Fabric.",
+  description: `${ANZAHL} individuell bedruckbare Produkte - von Bekleidung bis Wohnaccessoires. ${KAUFBAR} Produkte sofort verfügbar, ${ANZAHL - KAUFBAR} in Vorbereitung. Premium AirFit Performance Fabric.`,
   alternates: { canonical: "/" },
   openGraph: {
     title: "ON ME HONEY B - Personalisierte Textilien",
-    description:
-      "133 individuell bedruckbare Produkte - Premium AirFit Performance Fabric",
+    description: `${ANZAHL} individuell bedruckbare Produkte - Premium AirFit Performance Fabric`,
     type: "website",
     url: "/",
     images: ["/og.png"],
