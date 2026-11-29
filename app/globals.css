@@ -1396,3 +1396,12 @@ textarea {
     min-height: 220px;
   }
 }
+@media (max-width: 700px) {
+  /* Kategorie-Zeile beginnt rechts neben dem schwebenden Chat-Knopf (unten links) */
+  .galaxie-fuss {
+    padding-bottom: 1rem;
+  }
+  .galaxie-kategorien {
+    padding-left: 4.5rem;
+  }
+}
