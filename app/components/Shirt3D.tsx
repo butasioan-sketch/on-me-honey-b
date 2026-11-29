@@ -132,6 +132,8 @@ function GarmentModel({
 }) {
   const { scene: source } = useGLTF(modelPath, "/draco/gltf/");
   const scene = useMemo(() => source.clone(true), [source]);
+  // Bei frameloop="demand" (Modell steht still) zeichnet die Szene nur auf Anforderung neu
+  const invalidateFrame = useThree((st) => st.invalidate);
   const [decalMesh, setDecalMesh] = useState<THREE.Mesh | null>(null);
   const [visible, setVisible] = useState(false);
 
@@ -194,6 +196,7 @@ function GarmentModel({
       }
     });
 
+    invalidateFrame(); // Farbwechsel sofort sichtbar, auch ohne Drehung
     if (bestMesh) {
       const b = bestMesh as THREE.Mesh;
       b.geometry.computeBoundingBox();
@@ -204,7 +207,7 @@ function GarmentModel({
       matTemplate?.dispose();
       tinted.forEach((t) => t.dispose()); // eingefärbte Kopien freigeben (kein Speicherleck)
     };
-  }, [scene, shirtColor, productId, preserveMaterials]);
+  }, [scene, shirtColor, productId, preserveMaterials, invalidateFrame]);
 
   return (
     <group>
