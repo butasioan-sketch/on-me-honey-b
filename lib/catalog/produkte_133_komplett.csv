@@ -17,7 +17,6 @@ sku,name,category,family,blank,preis_vk,status,printShape,machbarkeit,hasGLB,has
 016,Sporthosen,A,pants,"Fruit of the Loom Classic Open Hem Jog Pants",39.90,offen,a4_partial,eingeschraenkt,true,false,280,front
 017,Jogginghosen,A,pants,"Fruit of the Loom Classic Elasticated Cuff Jog Pants",39.90,offen,a4_partial,eingeschraenkt,true,false,280,front
 018,Leggings,A,leggings,"Build Your Brand Ladies´ Stretch Jersey Leggings",39.90,offen,a4_flat,bedingt,true,false,220,front
-019,Radlerhosen,A,leggings,"Radlerhose (offen)",,offen,a4_flat,bedingt,true,false,160,front
 020,Trainingsjacken,A,jacket,"Just Cool Active Track Jacket",51.99,offen,a4_partial,eingeschraenkt,true,false,110,front
 021,Hoodies,A,hoodie,"Just Hoods College Hoodie",51.99,offen,a4_partial,eingeschraenkt,true,false,280,front
 022,Sweatshirts,A,hoodie,"Gildan Heavy Blend™ Adult Crewneck Sweatshirt",43.90,offen,a4_partial,eingeschraenkt,true,false,265,front
@@ -42,7 +41,6 @@ sku,name,category,family,blank,preis_vk,status,printShape,machbarkeit,hasGLB,has
 042,Brillenetuis,B,pouch,"Brillenbeutel",21.99,offen,a4_flat,bedingt,true,false,70,front
 043,Laptop-Hüllen,B,laptop,"BagBase Essential 13  Laptop Case",27.99,offen,a4_partial,eingeschraenkt,true,false,140,front
 044,Tablet-Hüllen,B,pouch,"BagBase Essential 13  Laptop Case",25.90,offen,a4_flat,bedingt,true,false,100,front
-045,Dokumententaschen,B,pouch,"Dokumententasche (offen)",,offen,a4_flat,bedingt,true,false,110,front
 046,Reisepasshüllen,B,pouch,"Lederhülle für den Reisepass – weiß",21.99,offen,panel,bedingt,true,false,60,front
 047,Kofferanhänger,B,pouch,"Lederanhänger für Gepäck – weiß mit schwarzer Kordel  kuppelförmig",19.90,offen,panel,bedingt,true,false,50,front
 048,Schlüsselbänder / Lanyards,B,patch,"Schlüsselband aus Polyester",18.90,offen,panel,bedingt,true,false,30,front
@@ -76,7 +74,6 @@ sku,name,category,family,blank,preis_vk,status,printShape,machbarkeit,hasGLB,has
 076,Wimpel,C,flag,"Wimpel in Leinenoptik",22.90,offen,panel,bedingt,true,false,80,front
 077,Kleine Stoffbanner,C,flag,"Fahne 68 x 47 cm",22.90,offen,a4_flat,bedingt,true,false,120,front
 078,Mauspads,D,mousepad,"Textil-Mousepad 230x190  schwarze Gummirückseite",17.90,offen,a4_flat,bedingt,true,false,80,front
-081,Handyhüllen,D,phone,"Handyhülle mit Aluminium-Druckeinleger (iPhone)",20.90,offen,panel,bedingt,true,false,40,front
 082,Schlüsselanhänger Metall,D,hard-small,"Schlüsselanhänger aus Aluminium",18.90,offen,panel,bedingt,true,false,30,front
 083,Schlüsselanhänger MDF,D,hard-small,"MDF-Schlüsselanhänger 40x60 beidseitig",18.90,offen,panel,bedingt,true,false,20,front
 084,Kühlschrankmagnete,D,hard-small,"Metallmagnet 60x60 mit weißem Alu-Einsatz",18.90,offen,panel,bedingt,true,false,20,front
@@ -125,7 +122,3 @@ sku,name,category,family,blank,preis_vk,status,printShape,machbarkeit,hasGLB,has
 127,Kugelschreiber,H,pen,"Kugelschreiber – weißer Schaft",18.90,pruefen,wrap_cylinder,pruefen,true,false,20,wrap
 128,Werbestifte,H,pen,"Kugelschreiber mit quadratischem Schaft",18.90,pruefen,wrap_cylinder,pruefen,true,false,18,wrap
 129,Schreibgeräte hitzefest,H,pen,"Kugelschreiber mit weißem Schaft",18.90,pruefen,wrap_cylinder,pruefen,true,false,22,wrap
-130,Polyester-Sneaker,I,shoe,"Polyester-Sneaker (offen)",,pruefen,shoe,pruefen,true,false,400,panel
-131,Leichte Stoffschuhe,I,shoe,"Stoffschuh (offen)",,pruefen,shoe,pruefen,true,false,350,panel
-132,Schuhoberteile,I,shoe,"Schuhoberteil (offen)",,pruefen,shoe,pruefen,true,false,200,panel
-133,Schuhzungen,I,shoe,"Schuhzunge (offen)",,pruefen,shoe,pruefen,true,false,100,panel

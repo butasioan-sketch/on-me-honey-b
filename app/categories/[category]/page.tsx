@@ -85,6 +85,8 @@ export default async function CategoryPage({
 
   const categoryKey = category as Category;
   const products = getProductsByCategory(categoryKey);
+  // Kategorie ohne Produkte (z. B. Schuhe seit 29.11.2026) gibt es nicht mehr
+  if (products.length === 0) notFound();
   const info = CATEGORY_INFO[categoryKey];
   const copy = CATEGORY_COPY[categoryKey];
 

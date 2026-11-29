@@ -1,24 +1,29 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { useState } from 'react';
-import { usePathname } from 'next/navigation';
+import Link from "next/link";
+import { useState } from "react";
+import { usePathname } from "next/navigation";
+import { CATEGORIES } from "@/lib/categories";
 
 export default function MainNavigation() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
 
-  const categories = [
-    { id: 'A', name: 'Bekleidung', icon: '👕' },
-    { id: 'B', name: 'Taschen', icon: '👜' },
-    { id: 'C', name: 'Wohnen', icon: '🏠' },
-    { id: 'D', name: 'Geschenke', icon: '🎁' },
-    { id: 'E', name: 'Tassen', icon: '☕' },
-    { id: 'F', name: 'Caps', icon: '🧢' },
-    { id: 'G', name: 'Teller', icon: '🍽️' },
-    { id: 'H', name: 'Stifte', icon: '✒️' },
-    { id: 'I', name: 'Schuhe', icon: '👟' },
+  const alleKategorien = [
+    { id: "A", name: "Bekleidung", icon: "👕" },
+    { id: "B", name: "Taschen", icon: "👜" },
+    { id: "C", name: "Wohnen", icon: "🏠" },
+    { id: "D", name: "Geschenke", icon: "🎁" },
+    { id: "E", name: "Tassen", icon: "☕" },
+    { id: "F", name: "Caps", icon: "🧢" },
+    { id: "G", name: "Teller", icon: "🍽️" },
+    { id: "H", name: "Stifte", icon: "✒️" },
+    { id: "I", name: "Schuhe", icon: "👟" },
   ];
+  // nur Kategorien mit Produkten (lib/categories.ts), z. B. ohne Schuhe seit 29.11.2026
+  const categories = alleKategorien.filter((c) =>
+    CATEGORIES.some((k) => k.id === c.id),
+  );
 
   return (
     <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
@@ -35,7 +40,7 @@ export default function MainNavigation() {
           <div className="hidden md:flex items-center space-x-8">
             <Link
               href="/"
-              className={`text-sm font-medium ${pathname === '/' ? 'text-[#d4af37]' : 'text-gray-700 hover:text-[#d4af37]'} transition-colors`}
+              className={`text-sm font-medium ${pathname === "/" ? "text-[#d4af37]" : "text-gray-700 hover:text-[#d4af37]"} transition-colors`}
             >
               Home
             </Link>
@@ -43,11 +48,21 @@ export default function MainNavigation() {
             <div className="relative group">
               <Link
                 href="/categories"
-                className={`text-sm font-medium ${pathname.startsWith('/categories') ? 'text-[#d4af37]' : 'text-gray-700 hover:text-[#d4af37]'} transition-colors flex items-center`}
+                className={`text-sm font-medium ${pathname.startsWith("/categories") ? "text-[#d4af37]" : "text-gray-700 hover:text-[#d4af37]"} transition-colors flex items-center`}
               >
                 Kategorien
-                <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                <svg
+                  className="w-4 h-4 ml-1"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M19 9l-7 7-7-7"
+                  />
                 </svg>
               </Link>
 
@@ -61,7 +76,9 @@ export default function MainNavigation() {
                       className="flex items-center px-4 py-3 rounded-lg hover:bg-gray-50 transition-colors"
                     >
                       <span className="text-2xl mr-3">{cat.icon}</span>
-                      <span className="text-sm font-medium text-gray-700">{cat.name}</span>
+                      <span className="text-sm font-medium text-gray-700">
+                        {cat.name}
+                      </span>
                     </Link>
                   ))}
                 </div>
@@ -70,7 +87,7 @@ export default function MainNavigation() {
 
             <Link
               href="/cart"
-              className={`text-sm font-medium ${pathname === '/cart' ? 'text-[#d4af37]' : 'text-gray-700 hover:text-[#d4af37]'} transition-colors`}
+              className={`text-sm font-medium ${pathname === "/cart" ? "text-[#d4af37]" : "text-gray-700 hover:text-[#d4af37]"} transition-colors`}
             >
               Warenkorb
             </Link>
@@ -82,11 +99,26 @@ export default function MainNavigation() {
             onClick={() => setIsOpen(!isOpen)}
             aria-label="Menu"
           >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg
+              className="w-6 h-6"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
               {isOpen ? (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
               ) : (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 6h16M4 12h16M4 18h16"
+                />
               )}
             </svg>
           </button>

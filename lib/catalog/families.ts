@@ -267,34 +267,6 @@ export const CATALOG: Record<string, ProductRecord> = {
     name: "Schreibgeräte hitzefest",
     shop_live: false,
   },
-  "130": {
-    sku: "130",
-    shopId: null,
-    familyId: "shoe",
-    name: "Polyester-Sneaker",
-    shop_live: false,
-  },
-  "131": {
-    sku: "131",
-    shopId: null,
-    familyId: "shoe",
-    name: "Leichte Stoffschuhe",
-    shop_live: false,
-  },
-  "132": {
-    sku: "132",
-    shopId: null,
-    familyId: "shoe",
-    name: "Schuhoberteile",
-    shop_live: false,
-  },
-  "133": {
-    sku: "133",
-    shopId: null,
-    familyId: "shoe",
-    name: "Schuhzungen",
-    shop_live: false,
-  },
   "001": {
     sku: "001",
     shopId: "1",
@@ -419,13 +391,6 @@ export const CATALOG: Record<string, ProductRecord> = {
     shopId: null,
     familyId: "leggings",
     name: "Leggings",
-    shop_live: false,
-  },
-  "019": {
-    sku: "019",
-    shopId: null,
-    familyId: "leggings",
-    name: "Radlerhosen",
     shop_live: false,
   },
   "020": {
@@ -594,13 +559,6 @@ export const CATALOG: Record<string, ProductRecord> = {
     shopId: null,
     familyId: "pouch",
     name: "Tablet-Hüllen",
-    shop_live: false,
-  },
-  "045": {
-    sku: "045",
-    shopId: null,
-    familyId: "pouch",
-    name: "Dokumententaschen",
     shop_live: false,
   },
   "046": {
@@ -832,13 +790,6 @@ export const CATALOG: Record<string, ProductRecord> = {
     shopId: null,
     familyId: "mousepad",
     name: "Mauspads",
-    shop_live: false,
-  },
-  "081": {
-    sku: "081",
-    shopId: null,
-    familyId: "phone",
-    name: "Handyhüllen",
     shop_live: false,
   },
   "082": {
