@@ -54,8 +54,9 @@ function KameraPassung({ rMax, einzeln }: { rMax: number; einzeln: boolean }) {
     const logoOben = (einzeln ? 1.35 : 1.55) + (einzeln ? 0.62 : 0.78) * 1.45;
     const vorneMedaillon = einzeln ? 1.3 : 0.95; // Medaillon steht über dem Podest
     const punkte = [
-      new THREE.Vector3(-rMax * 1.08, 0.5, 0),
-      new THREE.Vector3(rMax * 1.08, 0.5, 0),
+      // seitlich Platz für die Medaillons an den Ringenden (Kategorieseite: größere Medaillons)
+      new THREE.Vector3(-rMax * (einzeln ? 1.22 : 1.08), 0.5, 0),
+      new THREE.Vector3(rMax * (einzeln ? 1.22 : 1.08), 0.5, 0),
       new THREE.Vector3(0, logoOben, 0),
       new THREE.Vector3(0, -0.15, rMax * E * 1.1),
       new THREE.Vector3(0, vorneMedaillon, rMax * E),

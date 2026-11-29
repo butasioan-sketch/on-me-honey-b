@@ -1386,3 +1386,13 @@ textarea {
     padding-bottom: 4.75rem;
   }
 }
+@media (max-width: 700px) {
+  /* alles im ersten Bildschirm, unten frei für den Chat-Knopf */
+  .galaxie {
+    height: calc(100svh - 64px);
+    min-height: 640px;
+  }
+  .galaxie-mitte {
+    min-height: 220px;
+  }
+}
