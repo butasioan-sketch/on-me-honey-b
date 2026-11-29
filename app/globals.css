@@ -948,6 +948,30 @@ textarea {
     padding-bottom: 9rem;
   }
 }
+@media (max-width: 768px) {
+  /* Auf dem Handy bleibt der Viewer nicht kleben, sonst liegt er auf den Reglern. */
+  .glb-studio-viewer {
+    position: static;
+    top: auto;
+    height: min(280px, 38vh);
+    max-height: min(280px, 38vh);
+  }
+  .glb-studio-drop,
+  .glb-studio-layers button,
+  .glb-studio-controls input,
+  .glb-studio-controls button {
+    scroll-margin-top: 5.5rem;
+    scroll-margin-bottom: 22rem;
+  }
+  .glb-product {
+    padding-bottom: 24rem;
+  }
+  /* Kaufleiste bleibt der Bestellknopf. Chat und Warenkorb sitzen darüber, nicht darauf. */
+  body:has(.mobile-sticky-cta) .chat-toggle-button,
+  body:has(.mobile-sticky-cta) .floating-action-buttons {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom)) !important;
+  }
+}
 
 /* ===== Produkt-Galaxie (29.11.2026) – drei Zonen: Titel · Bühne · Karte/Kategorien ===== */
 .galaxie {
