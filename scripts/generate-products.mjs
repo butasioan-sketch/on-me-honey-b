@@ -42,7 +42,8 @@ function parseCSV(csvContent) {
     }
     return product;
   });
-  if (products.length !== 133) throw new Error("Expected 133 catalog products");
+  // Sortiment 29.11.2026: nicht druckbare SKUs entfernt, Nummern bleiben stabil (Lücken erlaubt).
+  if (products.length < 1) throw new Error("Catalog is empty");
   return products;
 }
 
@@ -64,7 +65,7 @@ function generateProductName(name) {
 }
 
 function generateTypeScript(products) {
-  let ts = `// AUTO-GENERATED - Alle 133 Produkte
+  let ts = `// AUTO-GENERATED - Sortiment (SKU-Nummern 001–133, Lücken = entfernte Produkte)
 // Generiert aus: produkte_133_komplett.csv
 // NICHT MANUELL BEARBEITEN - Änderungen über CSV + npm run generate:products
 

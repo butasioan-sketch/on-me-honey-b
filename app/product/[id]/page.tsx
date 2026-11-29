@@ -44,18 +44,21 @@ export default function ProductPage() {
 
   // WAVE 4: shopId (1, 2) oder SKU (001–133). Kauf nur über die Shop-ID.
   const catalogProduct = getProductById(urlId);
-  const product =
-    catalogProduct?.shop_live && catalogProduct.shopId
+  // Kaufbar: Live-Shop-ID (1/2) oder freigegebene Sortiment-SKU (getProduct liefert nur aktive)
+  const product = catalogProduct
+    ? catalogProduct.shopId
       ? getProduct(catalogProduct.shopId)
-      : undefined;
+      : getProduct(catalogProduct.sku)
+    : undefined;
   const id = product?.id;
 
   // All hooks must be called before any conditional returns
   const [size, setSize] = useState("");
-  // Alle Rohlinge sind weiß; Farbauswahl entfällt (Jonny 21.11.2026: nur GLB + Upload).
-  const colorKey = "weiss";
+  // Rohlingfarbe: Live-Produkte nur Weiß; Sortiment Schwarz und/oder Weiß (28.11.2026).
+  const [colorKey, setColorKey] = useState("weiss");
+  const colorChoices = product?.colors?.length ? product.colors : SHIRT_COLORS;
   const activeColor =
-    SHIRT_COLORS.find((c) => c.key === colorKey) || SHIRT_COLORS[0];
+    colorChoices.find((c) => c.key === colorKey) || colorChoices[0];
   const [loading, setLoading] = useState(false);
   const [addLoading, setAddLoading] = useState(false);
   const [added, setAdded] = useState(false);
@@ -84,7 +87,7 @@ export default function ProductPage() {
   // Conditional returns after all hooks
   if (!catalogProduct) return notFound();
 
-  if (!catalogProduct.shop_live) {
+  if (!product) {
     return <CatalogProductView product={catalogProduct} />;
   }
 
@@ -342,6 +345,15 @@ export default function ProductPage() {
       <main id="main-content" className="glb-product">
         <GlbStudio
           profileId={id}
+          // Live-Produkte (1/2) nutzen ihr Atelier-Modell, Sortiment-Artikel ihr SKU-Modell
+          modelPath={
+            catalogProduct.shopId
+              ? undefined
+              : `/models/sku/${catalogProduct.sku}-v1.glb`
+          }
+          garmentColor={
+            activeColor.hex === "#f5f5f5" ? "#ffffff" : activeColor.hex
+          }
           productName={productName}
           onDesignChange={setDesign}
         />
@@ -389,6 +401,40 @@ export default function ProductPage() {
               )
             </p>
           </div>
+
+          {colorChoices.length > 1 && (
+            <div>
+              <p className="plt-label" style={{ marginBottom: "0.6rem" }}>
+                {t.product.color}
+              </p>
+              <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+                {colorChoices.map((c) => (
+                  <button
+                    key={c.key}
+                    type="button"
+                    aria-pressed={activeColor.key === c.key}
+                    onClick={() => setColorKey(c.key)}
+                    className={`plt-size-btn${activeColor.key === c.key ? " plt-size-btn-active" : ""}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        display: "inline-block",
+                        width: "0.8rem",
+                        height: "0.8rem",
+                        borderRadius: "50%",
+                        background: c.hex,
+                        border: "1px solid #888",
+                        marginRight: "0.4rem",
+                        verticalAlign: "-0.1rem",
+                      }}
+                    />
+                    {c.label[locale] || c.label.de}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div>
             <p className="plt-label" style={{ marginBottom: "0.6rem" }}>

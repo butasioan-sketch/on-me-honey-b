@@ -34,7 +34,9 @@ export default function AdminProductsPage() {
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-7xl">
-      <h1 className="text-3xl font-bold mb-8">Produkt-Verwaltung (133)</h1>
+      <h1 className="text-3xl font-bold mb-8">
+        Produkt-Verwaltung ({PRODUCTS_133.length})
+      </h1>
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">

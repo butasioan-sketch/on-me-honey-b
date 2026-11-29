@@ -6,6 +6,19 @@ import { getProductsByCategory, type Category } from "@/lib/products-all-133";
 import SiteHeader from "@/app/components/SiteHeader";
 import { catalogFrontSrc } from "@/lib/catalog/families";
 import { CATEGORY_COPY } from "@/lib/catalog/category-copy";
+import { getSortiment } from "@/lib/catalog/sortiment";
+import { getProduct } from "@/lib/products";
+import { formatEuro } from "@/lib/format-price";
+import type { Product133 } from "@/lib/products-all-133";
+
+/** Kaufbar = aktives Laufzeitprodukt (Live-Shop-ID oder freigegebene Sortiment-SKU). */
+function kaufbar(p: Product133): boolean {
+  return !!getProduct(p.id || p.sku);
+}
+/** Verkaufspreis: Sortiment (29.11.2026), sonst Registerpreis. */
+function preis(p: Product133): number {
+  return getSortiment(p.sku)?.vk ?? p.price;
+}
 
 const CATEGORY_INFO = {
   A: { name: "Bekleidung und Mode", icon: "👕" },
@@ -165,7 +178,7 @@ export default async function CategoryPage({
               style={{
                 overflow: "hidden",
                 transition: "all 0.3s ease",
-                cursor: product.status === "shop_live" ? "pointer" : "default",
+                cursor: kaufbar(product) ? "pointer" : "default",
               }}
             >
               {/* Product Image */}
@@ -190,7 +203,7 @@ export default async function CategoryPage({
                     objectFit: "contain",
                   }}
                 />
-                {product.status !== "shop_live" && (
+                {!kaufbar(product) && (
                   <div
                     className={`absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-semibold ${STATUS_BADGES[product.status].color}`}
                   >
@@ -227,20 +240,21 @@ export default async function CategoryPage({
                     justifyContent: "space-between",
                   }}
                 >
-                  {product.status === "shop_live" && (
+                  {preis(product) > 0 && (
                     <div
+                      data-testid="category-price"
                       style={{
                         fontSize: "1.5rem",
                         fontWeight: "bold",
                         color: "#fff",
                       }}
                     >
-                      {product.price.toFixed(2)} €
+                      {formatEuro(preis(product), "de")}
                     </div>
                   )}
-                  {product.status === "shop_live" ? (
+                  {kaufbar(product) ? (
                     <Link
-                      href={`/product/${product.id}`}
+                      href={`/product/${product.id || product.sku}`}
                       style={{
                         padding: "0.5rem 1rem",
                         background: "#d4af37",

@@ -32,11 +32,9 @@ function resolveProduct(
 ): { catalog: ProductRecord; shop?: Product } | null {
   const catalog = getProductById(id);
   if (!catalog) return null;
-  if (catalog.shop_live && catalog.shopId) {
-    const shop = getProduct(catalog.shopId);
-    if (shop) return { catalog, shop };
-  }
-  return { catalog };
+  // Kaufbar = aktives Laufzeitprodukt (Live-Shop-ID oder freigegebene Sortiment-SKU)
+  const shop = getProduct(catalog.shopId ?? catalog.sku);
+  return shop ? { catalog, shop } : { catalog };
 }
 
 export async function generateMetadata({

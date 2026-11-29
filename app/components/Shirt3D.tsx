@@ -161,6 +161,17 @@ function GarmentModel({
       }
 
       if (matTemplate) m.material = matTemplate;
+      else if (shirtColor.toLowerCase() !== "#ffffff") {
+        // Kalibrierte SKU-Modelle behalten Texturen; nur die Grundfarbe folgt der Rohlingfarbe (Schwarz)
+        const tint = (mat: THREE.Material) => {
+          const c = mat.clone() as THREE.MeshStandardMaterial;
+          if (c.color) c.color.set(shirtColor);
+          return c;
+        };
+        m.material = Array.isArray(m.material)
+          ? m.material.map(tint)
+          : tint(m.material);
+      }
       m.castShadow = true;
       m.receiveShadow = true;
 

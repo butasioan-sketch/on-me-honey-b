@@ -4,6 +4,14 @@ import dynamic from "next/dynamic";
 import SiteHeader from "./SiteHeader";
 import { categoryForSku, type ProductRecord } from "@/lib/catalog/families";
 import { PREVIEW_PROFILE_ID } from "@/lib/print-spec";
+import { getSortiment } from "@/lib/catalog/sortiment";
+import { formatEuro } from "@/lib/format-price";
+
+const FARBE: Record<string, string> = { weiss: "Weiß", schwarz: "Schwarz" };
+const TECHNIK: Record<string, string> = {
+  dtf: "DTF-Transferdruck",
+  sublimation: "Sublimationsdruck",
+};
 
 const GlbStudio = dynamic(() => import("./GlbStudio"), {
   ssr: false,
@@ -17,8 +25,8 @@ const GlbStudio = dynamic(() => import("./GlbStudio"), {
 });
 
 /**
- * Katalogartikel (shop_live=false): nur 3D-Modell + Upload-Vorschau (Jonny 21.11.2026).
- * Keine Produktfotos, kein Kauf.
+ * Katalogartikel (shop_live=false): 3D-Modell + Upload-Vorschau (Jonny 21.11.2026),
+ * dazu Preis und Produktdaten aus lib/catalog/sortiment.ts (29.11.2026). Kein Kauf bis Testdruck.
  */
 export default function CatalogProductView({
   product,
@@ -26,6 +34,25 @@ export default function CatalogProductView({
   product: ProductRecord;
 }) {
   const category = categoryForSku(product.sku);
+  const s = getSortiment(product.sku);
+  const details: [string, string][] = s
+    ? (
+        [
+          ["Rohling", s.rohling],
+          [
+            "Material",
+            [s.material, s.gsm ? `${s.gsm} g/m²` : ""]
+              .filter(Boolean)
+              .join(" · "),
+          ],
+          ["Farben", s.farben.map((f) => FARBE[f] ?? f).join(", ")],
+          ["Größen", s.groessen.join(", ")],
+          ["Maße", s.masse],
+          ["Druck", s.technik.map((t) => TECHNIK[t] ?? t).join(" oder ")],
+          ["Druckfläche", s.druckflaeche],
+        ] as [string, string][]
+      ).filter(([, v]) => v)
+    : [];
 
   return (
     <div
@@ -62,6 +89,42 @@ export default function CatalogProductView({
           >
             {product.name}
           </h1>
+          {s && (
+            <div>
+              <p
+                data-testid="catalog-price"
+                style={{ fontSize: "1.75rem", fontWeight: 800, margin: 0 }}
+              >
+                {formatEuro(s.vk, "de")}
+              </p>
+              {/* PAngV: Endpreis, Steuerhinweis und Versandkosten direkt beim Preis */}
+              <p
+                style={{
+                  fontSize: "0.78rem",
+                  color: "#a0a0a0",
+                  margin: "0.25rem 0 0",
+                }}
+              >
+                inkl. MwSt., zzgl. <a href="/versand">Versandkosten</a>
+              </p>
+            </div>
+          )}
+          {details.length > 0 && (
+            <dl
+              className="catalog-details"
+              style={{ margin: 0, display: "grid", gap: "0.35rem" }}
+            >
+              {details.map(([k, v]) => (
+                <div
+                  key={k}
+                  style={{ display: "flex", gap: "0.6rem", fontSize: "0.9rem" }}
+                >
+                  <dt style={{ color: "#a0a0a0", minWidth: "6.5rem" }}>{k}</dt>
+                  <dd style={{ margin: 0, color: "#e6e6e6" }}>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
           <p
             style={{
               display: "inline-flex",
@@ -77,6 +140,19 @@ export default function CatalogProductView({
           >
             Bald verfügbar
           </p>
+          {s && (
+            <p
+              style={{
+                margin: 0,
+                fontSize: "0.82rem",
+                color: "#a0a0a0",
+                lineHeight: 1.5,
+              }}
+            >
+              Bestellbar, sobald der Testdruck in unserer Werkstatt freigegeben
+              ist.
+            </p>
+          )}
           <a
             href={category ? `/categories/${category}` : "/"}
             className="plt-btn-secondary"
