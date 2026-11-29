@@ -1405,3 +1405,11 @@ textarea {
     padding-left: 4.5rem;
   }
 }
+@media (max-width: 700px) {
+  /* Knopf rechtsbündig: links unten bleibt frei für den schwebenden Chat-Knopf */
+  .galaxie-knopf {
+    grid-column: 2;
+    justify-self: end;
+    text-align: center;
+  }
+}
