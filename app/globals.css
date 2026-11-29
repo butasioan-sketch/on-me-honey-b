@@ -1025,6 +1025,7 @@ textarea {
 .galaxie-buehne {
   position: absolute;
   inset: 0;
+  z-index: 1;
   touch-action: pan-y;
   cursor: grab;
 }
@@ -1035,15 +1036,15 @@ textarea {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 3;
+  z-index: 5;
   display: grid;
   place-items: center;
   width: 54px;
   height: 54px;
   border-radius: 50%;
   border: 1.5px solid rgba(212, 175, 55, 0.85);
-  background: rgba(10, 9, 7, 0.55);
-  backdrop-filter: blur(6px);
+  /* deckend statt backdrop-filter: Firefox legt den WebGL-Canvas sonst über den Knopf */
+  background: rgba(10, 9, 7, 0.88);
   color: var(--gold-hell);
   font-size: 2rem;
   line-height: 1;

@@ -58,7 +58,10 @@ export default function ProduktGalaxie({
   const [sichtbar, setSichtbar] = useState(false);
   useEffect(() => {
     const el = sektion.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (!el) return;
+    // Erst nach der Hydration: davor gehen Klicks (Firefox, langsame CI) verloren.
+    el.setAttribute("data-bereit", "1");
+    if (typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(
       ([e]) => setSichtbar(e.isIntersecting),
       { threshold: 0.15 },
