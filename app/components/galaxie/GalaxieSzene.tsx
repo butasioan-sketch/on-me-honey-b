@@ -44,25 +44,44 @@ function weicheTextur(stops: [number, string][]) {
   return t;
 }
 
-/** Kamera so weit zurück, dass die äußerste Bahn samt Logo die Bühne möglichst groß füllt. */
+/** Kamera-Abstand per Halbierung: kleinster Abstand, bei dem Ringränder, Logo und vorderstes
+ *  Podest mit Rand ins Bild passen → die Galaxie füllt jede Bühnengröße möglichst groß. */
 function KameraPassung({ rMax, einzeln }: { rMax: number; einzeln: boolean }) {
-  const { camera, size, invalidate } = useThree();
+  const { size, invalidate, get } = useThree();
   useEffect(() => {
-    const cam = camera as THREE.PerspectiveCamera;
-    const aspect = size.width / Math.max(1, size.height);
-    const vFov = THREE.MathUtils.degToRad(cam.fov);
-    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
-    const breite = rMax * 1.16; // halbe Breite inkl. Medaillons
-    const hoehe = einzeln ? rMax * 0.95 : rMax * 1.05; // Bahn + Logo darüber
-    const dBreite = breite / Math.tan(hFov / 2);
-    const dHoehe = hoehe / Math.tan(vFov / 2);
-    const d = Math.max(dBreite, dHoehe);
-    // schräg von oben (≈ 26°)
-    cam.position.set(0, d * 0.44, d * 0.9);
-    cam.lookAt(0, einzeln ? 0.55 : 0.75, 0);
-    cam.updateProjectionMatrix();
+    // Kamera im Effekt holen (nicht den Hook-Rückgabewert verändern); Seitenverhältnis setzt R3F
+    const cam = get().camera as THREE.PerspectiveCamera;
+    const logoOben = (einzeln ? 1.35 : 1.55) + (einzeln ? 0.62 : 0.78) * 1.45;
+    const vorneMedaillon = einzeln ? 1.3 : 0.95; // Medaillon steht über dem Podest
+    const punkte = [
+      new THREE.Vector3(-rMax * 1.08, 0.5, 0),
+      new THREE.Vector3(rMax * 1.08, 0.5, 0),
+      new THREE.Vector3(0, logoOben, 0),
+      new THREE.Vector3(0, -0.15, rMax * E * 1.1),
+      new THREE.Vector3(0, vorneMedaillon, rMax * E),
+      new THREE.Vector3(0, 0, -rMax * E),
+    ];
+    const ziel = new THREE.Vector3(0, einzeln ? 0.5 : 0.65, 0);
+    const passt = (d: number) => {
+      cam.position.set(0, d * 0.42, d * 0.91);
+      cam.lookAt(ziel);
+      cam.updateProjectionMatrix();
+      cam.updateMatrixWorld(true);
+      return punkte.every((p) => {
+        const v = p.clone().project(cam);
+        return Math.abs(v.x) <= 0.94 && v.y <= 0.92 && v.y >= -0.94;
+      });
+    };
+    let lo = 2;
+    let hi = 80;
+    for (let i = 0; i < 28; i++) {
+      const mid = (lo + hi) / 2;
+      if (passt(mid)) hi = mid;
+      else lo = mid;
+    }
+    passt(hi);
     invalidate();
-  }, [camera, size.width, size.height, rMax, einzeln, invalidate]);
+  }, [get, size.width, size.height, rMax, einzeln, invalidate]);
   return null;
 }
 
@@ -166,7 +185,7 @@ function Medaillon({
             map={tex}
             transparent
             toneMapped={false}
-            color={hell ? "#ffffff" : "#b9b2a4"}
+            color={hell ? "#ffffff" : "#d9d2c2"}
           />
         </mesh>
       </Billboard>

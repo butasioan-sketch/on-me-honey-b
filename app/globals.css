@@ -1078,10 +1078,10 @@ textarea {
 }
 .galaxie-karte {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 1rem 1.1rem;
-  width: min(620px, 100%);
+  width: min(680px, 100%);
   padding: 0.95rem 1.15rem;
   border-radius: 20px;
   border: 1px solid rgba(232, 190, 88, 0.75);
@@ -1109,6 +1109,9 @@ textarea {
   gap: 0.12rem;
 }
 .galaxie-karte-kat {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -1199,6 +1202,7 @@ textarea {
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.45rem;
+  width: 100%;
   max-width: 1200px;
 }
 .galaxie-pille {
@@ -1262,6 +1266,10 @@ textarea {
   .galaxie {
     height: auto;
     min-height: calc(100svh - 64px);
+  }
+  /* Platz für den schwebenden Chat-Knopf unten links */
+  .galaxie-fuss {
+    padding-bottom: 5.25rem;
   }
   .galaxie-kopf {
     padding: 1rem 1rem 0;
