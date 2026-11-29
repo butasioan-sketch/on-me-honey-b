@@ -1427,3 +1427,11 @@ textarea {
     justify-self: stretch;
   }
 }
+@media (max-width: 700px) {
+  .galaxie-fuss {
+    padding-left: 5rem;
+  }
+  .galaxie-karte-kat {
+    white-space: normal;
+  }
+}
