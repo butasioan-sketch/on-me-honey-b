@@ -85,3 +85,19 @@ test("category page galaxy links the front product with its real price @smoke", 
     ring.produkte[1].href,
   );
 });
+
+test("fast clicks during the turn animation move exactly one product each @smoke", async ({
+  page,
+}) => {
+  await page.goto("/categories");
+  const g = page.getByTestId("produkt-galaxie");
+  const name = g.getByTestId("galaxie-karte").locator(".galaxie-karte-name");
+  await expect(name).toHaveText(ringe[0].produkte[0].name);
+  const vor = g.getByRole("button", { name: "Nächstes Produkt" });
+  // ohne Warten auf das Ende der Animation
+  await vor.click();
+  await vor.click();
+  await expect(name).toHaveText(ringe[0].produkte[2].name);
+  await g.getByRole("button", { name: "Vorheriges Produkt" }).click();
+  await expect(name).toHaveText(ringe[0].produkte[1].name);
+});

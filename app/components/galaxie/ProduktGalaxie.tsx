@@ -61,6 +61,8 @@ export default function ProduktGalaxie({
 
   // aktueller Winkel für Animationen (ohne Seiteneffekte im State-Updater)
   const drehungRef = useRef(drehung);
+  // Zielwinkel je Ring (eingerastet), Basis für Weiter/Zurück
+  const zielRef = useRef<number[]>([...drehung]);
   useEffect(() => {
     drehungRef.current = drehung;
   }, [drehung]);
@@ -100,6 +102,7 @@ export default function ProduktGalaxie({
       const roh = Math.round((Math.PI / 2 - winkel) / schritt);
       const k = ((roh % m) + m) % m;
       const ziel = Math.PI / 2 - roh * schritt;
+      zielRef.current[ring] = ziel;
       setVorne((v) => {
         const neu = [...v];
         neu[ring] = k;
@@ -110,11 +113,14 @@ export default function ProduktGalaxie({
     [ringe, maxProRing, dreheZu],
   );
 
+  // vom ZIEL der laufenden Drehung aus weiterzählen, nicht vom Zwischenwinkel –
+  // sonst springt schnelles Klicken während der Animation zwei Produkte weit
   const weiter = useCallback(
     (richtung: 1 | -1) => {
-      einrasten(aktiv, drehung[aktiv] - richtung * (ZWEI_PI / n));
+      const basis = zielRef.current[aktiv] ?? drehungRef.current[aktiv];
+      einrasten(aktiv, basis - richtung * (ZWEI_PI / n));
     },
-    [aktiv, drehung, n, einrasten],
+    [aktiv, n, einrasten],
   );
 
   const waehle = useCallback(
