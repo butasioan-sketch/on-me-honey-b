@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { CATEGORIES } from "@/lib/categories";
 import Link from "next/link";
 import Image from "next/image";
 import { getProductsByCategory, type Category } from "@/lib/products-all-133";
@@ -40,6 +41,15 @@ const STATUS_BADGES = {
   offen: { label: "In Planung", color: "bg-gray-100 text-gray-800" },
   pruefen: { label: "Wird geprüft", color: "bg-yellow-100 text-yellow-800" },
 } as const;
+
+/** Nur vorhandene Kategorien mit Produkten werden erzeugt; alles andere ist ein echter 404
+ *  (wie bei /product/[id]). Nötig, weil app/loading.tsx dynamische Seiten streamt und ein
+ *  notFound() während des Renderns sonst mit Status 200 ausgeliefert würde. */
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return CATEGORIES.map((c) => ({ category: c.id }));
+}
 
 export async function generateMetadata({
   params,
