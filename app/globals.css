@@ -937,7 +937,7 @@ textarea {
   position: relative;
   display: flex;
   flex-direction: column;
-  height: clamp(640px, calc(100svh - 72px), 980px);
+  height: clamp(600px, calc(100svh - 92px), 980px);
   overflow: hidden;
   color: var(--creme);
   isolation: isolate;
@@ -1265,7 +1265,7 @@ textarea {
 @media (max-width: 700px) {
   .galaxie {
     height: auto;
-    min-height: calc(100svh - 64px);
+    min-height: calc(100svh - 82px);
   }
   /* Platz für den schwebenden Chat-Knopf unten links */
   .galaxie-fuss {
@@ -1389,7 +1389,7 @@ textarea {
 @media (max-width: 700px) {
   /* alles im ersten Bildschirm, unten frei für den Chat-Knopf */
   .galaxie {
-    height: calc(100svh - 64px);
+    height: calc(100svh - 82px);
     min-height: 640px;
   }
   .galaxie-mitte {
