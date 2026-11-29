@@ -74,6 +74,7 @@ export default function CatalogProductView({
           modelPath={`/models/sku/${product.sku}-v1.glb`}
           productName={product.name}
           previewOnly
+          garmentColor={farbe === "schwarz" ? "#141414" : "#ffffff"}
         />
 
         <div className="glb-product-buy">

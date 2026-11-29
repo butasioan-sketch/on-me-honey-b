@@ -52,6 +52,7 @@ export {
 import {
   RELEASE_APPROVALS,
   PRODUCTION_EVIDENCE,
+  isBlockedSku,
 } from "@/lib/catalog/freigaben";
 
 /**
@@ -72,12 +73,8 @@ export const LIVE_EXCEPTIONS: Record<
   },
 };
 
-/** 11-in-1-Aufsätze (102–133): Sperre je SKU nur mit Beleg aufheben (blockLifted), z. B. Testdruck
- *  mit dem passenden Aufsatz der VEVOR TL-LZ11001 (Tasse, Cap, Teller, Stift, Schuh). */
-export function isBlockedSku(sku: string): boolean {
-  const n = Number(sku);
-  return n >= 102 && n <= 133;
-}
+/** Sperre der 11-in-1-Aufsätze: gemeinsame Quelle in lib/catalog/freigaben.ts */
+export { isBlockedSku };
 
 function blankOk(p: Product133): boolean {
   const b = p.blank.trim().toLowerCase();

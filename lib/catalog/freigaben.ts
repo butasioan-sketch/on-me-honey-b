@@ -56,7 +56,18 @@ export const PRODUCTION_EVIDENCE: Record<string, ProductionEvidence> = {
 
 /** Kaufbar nach Testdruck: Betreiberfreigabe und physischer Testdruck sind belegt. */
 export function istFreigegeben(sku: string): boolean {
+  const ev = PRODUCTION_EVIDENCE[sku];
   return (
-    sku in RELEASE_APPROVALS && !!PRODUCTION_EVIDENCE[sku]?.physicalTestPrint
+    sku in RELEASE_APPROVALS &&
+    !!ev?.physicalTestPrint &&
+    // 102–133 nur mit belegt aufgehobener Aufsatz-Sperre (blockLifted)
+    (!isBlockedSku(sku) || !!ev.blockLifted)
   );
+}
+
+/** 11-in-1-Aufsätze (102–133): Sperre je SKU nur mit Beleg aufheben (blockLifted), z. B. Testdruck
+ *  mit dem passenden Aufsatz der VEVOR TL-LZ11001 (Tasse, Cap, Teller, Stift, Schuh). */
+export function isBlockedSku(sku: string): boolean {
+  const n = Number(sku);
+  return n >= 102 && n <= 133;
 }

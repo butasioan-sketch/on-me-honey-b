@@ -164,7 +164,8 @@ function sortimentProdukt(e: SortimentEintrag): Product {
     },
     tags: ["sortiment", ...e.technik],
     // Kaufbar erst nach Betreiberfreigabe + Testdruck (lib/catalog/freigaben.ts)
-    active: istFreigegeben(e.sku),
+    // + eigenes Produktfoto nach dem Testdruck (hasPhoto), wie im Release-Gate
+    active: istFreigegeben(e.sku) && !!reg?.hasPhoto,
     createdAt: "2026-11-29",
   };
 }

@@ -43,7 +43,19 @@ function parseCSV(csvContent) {
     return product;
   });
   // Sortiment 29.11.2026: nicht druckbare SKUs entfernt, Nummern bleiben stabil (Lücken erlaubt).
-  if (products.length < 1) throw new Error("Catalog is empty");
+  // Jede SKU 001–133 steht genau einmal entweder im Katalog oder in lib/catalog/entfernt.json –
+  // so fällt eine abgeschnittene CSV sofort auf.
+  const entfernt = Object.keys(
+    JSON.parse(fs.readFileSync(new URL("../lib/catalog/entfernt.json", import.meta.url), "utf-8")).entfernt,
+  );
+  for (let n = 1; n <= 133; n++) {
+    const sku = String(n).padStart(3, "0");
+    const drin = seen.has(sku);
+    const weg = entfernt.includes(sku);
+    if (drin === weg) {
+      throw new Error(`SKU ${sku}: ${drin ? "im Katalog UND als entfernt markiert" : "fehlt im Katalog ohne Eintrag in entfernt.json"}`);
+    }
+  }
   return products;
 }
 

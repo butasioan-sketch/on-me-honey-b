@@ -30,8 +30,16 @@ const k = f.map((v) => v ?? mittel);
 const M = [k[0], 0, 0, 0, 0, k[1], 0, 0, 0, 0, k[2], 0, 0, 0, 0, 1];
 const done = new Set();
 for (const node of doc.getRoot().listNodes()) {
-  const mesh = node.getMesh();
-  if (!mesh || done.has(mesh)) continue;
+  let mesh = node.getMesh();
+  if (!mesh) continue;
+  // Mehrfach genutztes Mesh (Instanzen): eigene Kopie je Knoten, sonst fallen alle
+  // Instanzen nach dem Zurücksetzen der Knoten auf die erste Position zusammen.
+  if (done.has(mesh)) {
+    const copy = doc.createMesh(mesh.getName());
+    for (const prim of mesh.listPrimitives()) copy.addPrimitive(prim.clone());
+    mesh = copy;
+    node.setMesh(mesh);
+  }
   transformMesh(mesh, node.getWorldMatrix());
   transformMesh(mesh, M);
   done.add(mesh);

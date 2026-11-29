@@ -147,6 +147,7 @@ function GarmentModel({
     const matTemplate = preserveMaterials
       ? null
       : makeWhiteMaterial(shirtColor);
+    const tinted: THREE.Material[] = [];
 
     scene.traverse((o) => {
       if (!(o as THREE.Mesh).isMesh) return;
@@ -161,16 +162,27 @@ function GarmentModel({
       }
 
       if (matTemplate) m.material = matTemplate;
-      else if (shirtColor.toLowerCase() !== "#ffffff") {
-        // Kalibrierte SKU-Modelle behalten Texturen; nur die Grundfarbe folgt der Rohlingfarbe (Schwarz)
-        const tint = (mat: THREE.Material) => {
-          const c = mat.clone() as THREE.MeshStandardMaterial;
-          if (c.color) c.color.set(shirtColor);
-          return c;
-        };
-        m.material = Array.isArray(m.material)
-          ? m.material.map(tint)
-          : tint(m.material);
+      else {
+        // Kalibrierte SKU-Modelle behalten Texturen; nur die Grundfarbe folgt der Rohlingfarbe.
+        // Originalmaterial einmal sichern, damit Weiß nach Schwarz wieder das Original zeigt.
+        if (!m.userData.originalMaterial)
+          m.userData.originalMaterial = m.material;
+        const original = m.userData.originalMaterial as
+          | THREE.Material
+          | THREE.Material[];
+        if (shirtColor.toLowerCase() === "#ffffff") {
+          m.material = original;
+        } else {
+          const tint = (mat: THREE.Material) => {
+            const c = mat.clone() as THREE.MeshStandardMaterial;
+            if (c.color) c.color.set(shirtColor);
+            tinted.push(c);
+            return c;
+          };
+          m.material = Array.isArray(original)
+            ? original.map(tint)
+            : tint(original);
+        }
       }
       m.castShadow = true;
       m.receiveShadow = true;
@@ -188,7 +200,10 @@ function GarmentModel({
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setDecalMesh(b);
     }
-    return () => matTemplate?.dispose();
+    return () => {
+      matTemplate?.dispose();
+      tinted.forEach((t) => t.dispose()); // eingefärbte Kopien freigeben (kein Speicherleck)
+    };
   }, [scene, shirtColor, productId, preserveMaterials]);
 
   return (

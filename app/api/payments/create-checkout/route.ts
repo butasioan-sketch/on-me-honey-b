@@ -383,12 +383,19 @@ export async function POST(request: Request) {
       const wanted = String(item.color ?? "")
         .trim()
         .toLowerCase();
-      const chosen =
-        product.colors.find(
-          (c) =>
-            c.key === wanted ||
-            Object.values(c.label).some((l) => l.toLowerCase() === wanted),
-        ) ?? product.colors[0];
+      const match = product.colors.find(
+        (c) =>
+          c.key === wanted ||
+          Object.values(c.label).some((l) => l.toLowerCase() === wanted),
+      );
+      // Unbekannte Farbe nie still auf die erste Farbe drucken
+      if (wanted && !match) {
+        return NextResponse.json(
+          { ok: false, error: "Bitte eine gültige Farbe wählen." },
+          { status: 400 },
+        );
+      }
+      const chosen = match ?? product.colors[0];
       const safeColor = chosen?.label[locale] || chosen?.label.de || "";
       let front: string | null = null;
       let back: string | null = null;

@@ -227,8 +227,12 @@ const PREVIEW_PROFILE: GarmentProfile = {
   overlayVerified: false,
 };
 
+/** Frühere Kissen-Pilot-ID (bis 29.11.2026); gespeicherte Designs laufen jetzt unter SKU 051. */
+const LEGACY_IDS: Record<string, string> = { "3": "051" };
+
 export function getGarmentProfile(productId: string): GarmentProfile {
   if (productId === PREVIEW_PROFILE_ID) return PREVIEW_PROFILE;
+  if (LEGACY_IDS[productId]) return GARMENT_PROFILES[LEGACY_IDS[productId]];
   if (!(productId in GARMENT_PROFILES)) {
     throw new Error(`Unknown productId: ${productId}`);
   }
