@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { PDFDocument } from "pdf-lib";
 
 // Ende-zu-Ende-Bestellung gegen ein echtes Deployment (Stripe im TESTMODUS):
@@ -51,30 +51,64 @@ test.describe("Live-Bestellung mit Admin-Prüfung", () => {
     });
     expect(c.ok(), await c.text()).toBeTruthy();
     const checkout = await c.json();
-    const url: string = checkout.url;
+    const url: string = checkout.redirectUrl;
     expect(url).toContain("checkout.stripe.com");
     expect(url).toContain("cs_test_"); // Sicherung: nur Testmodus
 
     await page.goto(url);
-    await page.locator("#email").fill("testkauf@example.com");
-    const card = page.locator("#payment-method-accordion-item-title-card");
-    if (await card.count()) await card.click();
-    await page.locator("#cardNumber").fill("4242424242424242");
-    await page.locator("#cardExpiry").fill("12 / 34");
-    await page.locator("#cardCvc").fill("123");
-    await page.locator("#billingName").fill("Test Kauf");
-    for (const [sel, val] of [
-      ["#shippingName", "Test Kauf"],
-      ["#shippingAddressLine1", "Teststraße 1"],
-      ["#shippingPostalCode", "10115"],
-      ["#shippingLocality", "Berlin"],
+    // Stripe Checkout (Stand 11/2026) rendert das Formular in (verschachtelten) iframes:
+    // jedes Feld in dem Frame suchen, in dem es tatsächlich liegt.
+    type Rolle = Parameters<Page["getByRole"]>[0];
+    const feld = async (rolle: Rolle, name: RegExp, timeout = 30_000) => {
+      const ende = Date.now() + timeout;
+      while (Date.now() < ende) {
+        for (const fr of page.frames()) {
+          const l = fr.getByRole(rolle, { name }).first();
+          if (await l.count().catch(() => 0)) return l;
+        }
+        await page.waitForTimeout(500);
+      }
+      throw new Error(`Feld nicht gefunden: ${rolle} ${name}`);
+    };
+    await (
+      await feld("textbox", /^E-Mail|^Email/i)
+    ).fill("testkauf@example.com");
+    await (
+      await feld("textbox", /Vollständiger Name|Full name/i)
+    ).fill("Test Kauf");
+    const adresse = await feld("combobox", /^Adresse|^Address/i);
+    await adresse.fill("Teststraße 1");
+    await page.waitForTimeout(1500);
+    await page.keyboard.press("Escape");
+    for (const [re, val] of [
+      [/Postleitzahl|PLZ|ZIP|Postal/i, "10115"],
+      [/^Ort|Stadt|City/i, "Berlin"],
     ] as const) {
-      const f = page.locator(sel);
-      if (await f.count()) await f.fill(val);
+      const f = await feld("textbox", re, 4000).catch(() => null);
+      if (f) await f.fill(val);
     }
-    const country = page.locator("#shippingCountry, #billingCountry").first();
-    if (await country.count()) await country.selectOption("DE").catch(() => {});
-    await page.locator(".SubmitButton, button[type=submit]").first().click();
+    await (await feld("button", /^Karte$|^Card$/i)).click();
+    // maskierte Kartenfelder: exakte Feldnamen, Zeichen für Zeichen tippen (Stripe formatiert selbst)
+    await (
+      await feld("textbox", /^Kartennummer$|^Card number$/)
+    ).pressSequentially("4242424242424242", { delay: 50 });
+    await (
+      await feld("textbox", /^Ablaufdatum|^Expiration/)
+    ).pressSequentially("1234", { delay: 50 });
+    await (
+      await feld("textbox", /^Sicherheitscode$|^Security code$|^CVC$/)
+    ).pressSequentially("123", { delay: 50 });
+    const inhaber = await feld(
+      "textbox",
+      /Karteninhaber|Name on card/i,
+      3000,
+    ).catch(() => null);
+    if (inhaber) await inhaber.fill("Test Kauf");
+    await page.screenshot({
+      path: "test-results/live-bestellung-vor-zahlung.png",
+      fullPage: true,
+    });
+    await (await feld("button", /^Bezahlen$|^Pay$/i)).click();
     await page.waitForURL((u) => !u.hostname.includes("stripe.com"), {
       timeout: 90_000,
     });
