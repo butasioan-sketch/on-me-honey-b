@@ -941,6 +941,11 @@ textarea {
   .glb-studio-controls input,
   .glb-studio-controls button {
     scroll-margin-top: calc(5.5rem + min(420px, 46vh));
+    /* Kaufleiste liegt fest unten und darf „Zentrieren“ nicht verdecken */
+    scroll-margin-bottom: 8.5rem;
+  }
+  .glb-product {
+    padding-bottom: 9rem;
   }
 }
 
