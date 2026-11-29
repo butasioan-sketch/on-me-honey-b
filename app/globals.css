@@ -1435,3 +1435,13 @@ textarea {
     white-space: normal;
   }
 }
+@media (max-height: 800px) and (min-width: 701px) {
+  /* niedrige Laptops: Luft unten, rechts frei für den Chat-Knopf */
+  .galaxie-fuss {
+    gap: 0.5rem;
+    padding: 0 5rem 0.9rem;
+  }
+  .galaxie-karte-preis {
+    font-size: 1.4rem;
+  }
+}
