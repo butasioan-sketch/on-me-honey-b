@@ -12,6 +12,11 @@ import type { GalaxieRing } from "@/lib/catalog/galaxie";
 
 /** Ellipsen-Stauchung (Blick schräg von oben) */
 const E = 0.4;
+/** Gold bleibt unter dem Himmel: hinten fast weg, vorn nur ein ruhiger Saum. */
+const GOLD = new THREE.Color("#c6a15a");
+const GOLD_LEISE = new THREE.Color("#6d5428");
+const PODEST_HINTEN = new THREE.Color("#3a2c14");
+const PODEST_VORN = new THREE.Color("#a6843c");
 /** Eigendrehung inaktiver Bahnen (rad/s), abwechselnde Richtung */
 const AUTO = 0.06;
 
@@ -94,55 +99,54 @@ function Sonne({ gross }: { gross: boolean }) {
   const glow = useMemo(
     () =>
       weicheTextur([
-        [0, "rgba(255,226,150,1)"],
-        [0.28, "rgba(255,180,60,0.9)"],
-        [0.6, "rgba(255,130,10,0.28)"],
-        [1, "rgba(255,110,0,0)"],
+        [0, "rgba(255,214,150,0.42)"],
+        [0.32, "rgba(196,150,60,0.12)"],
+        [0.62, "rgba(160,110,40,0.03)"],
+        [1, "rgba(160,110,40,0)"],
       ]),
     [],
   );
-  const s = gross ? 0.78 : 0.62;
+  const s = gross ? 0.62 : 0.5;
   return (
-    <Billboard position={[0, gross ? 1.55 : 1.35, 0]}>
-      <mesh scale={[5 * s, 5 * s, 1]}>
+    <Billboard position={[0, gross ? 1.35 : 1.2, 0]} renderOrder={1}>
+      <mesh scale={[3.1 * s, 3.1 * s, 1]} renderOrder={1}>
         <planeGeometry />
-        <meshBasicMaterial
-          map={glow}
-          transparent
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-          toneMapped={false}
-        />
+        <meshBasicMaterial map={glow} transparent depthWrite={false} />
       </mesh>
-      <mesh position={[0, 0, 0.01]} scale={[2.6 * s, 2.6 * s, 1]}>
+      <mesh
+        position={[0, 0, 0.01]}
+        scale={[2.15 * s, 2.15 * s, 1]}
+        renderOrder={1}
+      >
         <planeGeometry />
-        <meshBasicMaterial
-          map={logo}
-          transparent
-          depthWrite={false}
-          toneMapped={false}
-        />
+        <meshBasicMaterial map={logo} transparent depthWrite={false} />
       </mesh>
     </Billboard>
   );
 }
 
 function Bahn({ r, hell }: { r: number; hell: boolean }) {
-  const punkte = useMemo(() => {
+  const { punkte, farben } = useMemo(() => {
     const p: [number, number, number][] = [];
+    const c: [number, number, number][] = [];
+    const gold = hell ? GOLD : GOLD_LEISE;
     for (let k = 0; k <= 160; k++) {
       const a = (k / 160) * Math.PI * 2;
-      p.push([Math.cos(a) * r, 0, Math.sin(a) * r * E]);
+      const z = Math.sin(a) * r * E;
+      p.push([Math.cos(a) * r, 0, z]);
+      const t = (z / (r * E) + 1) / 2;
+      const licht = hell ? 0.1 + t * t * 0.28 : 0.04 + t * 0.08;
+      c.push([gold.r * licht, gold.g * licht, gold.b * licht]);
     }
-    return p;
-  }, [r]);
+    return { punkte: p, farben: c };
+  }, [r, hell]);
   return (
     <Line
       points={punkte}
-      color={hell ? "#ffd98a" : "#a9822f"}
-      lineWidth={hell ? 2.2 : 1}
+      vertexColors={farben}
+      color="#ffffff"
+      lineWidth={hell ? 1.25 : 1}
       transparent
-      opacity={hell ? 0.95 : 0.38}
     />
   );
 }
@@ -165,17 +169,21 @@ function Medaillon({
   return (
     <group ref={gruppe}>
       {/* goldenes Podest */}
-      <mesh position={[0, -0.03, 0]} scale={[0.62, 1, 0.62 * E * 1.7]}>
+      <mesh
+        position={[0, -0.03, 0]}
+        scale={[0.62, 1, 0.62 * E * 1.7]}
+        userData={{ rolle: "podest" }}
+      >
         <cylinderGeometry args={[1, 1, 0.05, 48]} />
-        <meshBasicMaterial
-          color={hell ? "#e6b54a" : "#6f5220"}
-          transparent
-          opacity={hell ? 0.92 : 0.75}
-          toneMapped={false}
-        />
+        <meshBasicMaterial color="#3a2c14" transparent opacity={0.2} />
       </mesh>
       <Billboard position={[0, 0.56, 0]}>
+        <mesh position={[0, 0, -0.02]} userData={{ rolle: "muenze" }}>
+          <circleGeometry args={[0.58, 48]} />
+          <meshBasicMaterial color="#120e0a" transparent opacity={0.82} />
+        </mesh>
         <mesh
+          userData={{ rolle: "bild" }}
           onClick={(e) => {
             e.stopPropagation();
             onClick();
@@ -186,7 +194,7 @@ function Medaillon({
             map={tex}
             transparent
             toneMapped={false}
-            color={hell ? "#ffffff" : "#d9d2c2"}
+            color={hell ? "#ffffff" : "#9a917f"}
           />
         </mesh>
       </Billboard>
@@ -199,9 +207,9 @@ function Kranz({ r, einzeln }: { r: number; einzeln: boolean }) {
   const tex = useMemo(
     () =>
       weicheTextur([
-        [0, "rgba(255,220,130,0.95)"],
-        [0.45, "rgba(255,190,70,0.45)"],
-        [1, "rgba(255,170,40,0)"],
+        [0, "rgba(212,175,55,0.22)"],
+        [0.42, "rgba(180,140,50,0.06)"],
+        [1, "rgba(180,140,50,0)"],
       ]),
     [],
   );
@@ -213,13 +221,7 @@ function Kranz({ r, einzeln }: { r: number; einzeln: boolean }) {
       scale={[g, g * 0.55, 1]}
     >
       <planeGeometry />
-      <meshBasicMaterial
-        map={tex}
-        transparent
-        depthWrite={false}
-        blending={THREE.AdditiveBlending}
-        toneMapped={false}
-      />
+      <meshBasicMaterial map={tex} transparent depthWrite={false} />
     </mesh>
   );
 }
@@ -260,12 +262,45 @@ function Ring({
       const z = Math.sin(a) * r * E;
       g.position.set(Math.cos(a) * r, 0, z);
       const vorne = (z / (r * E) + 1) / 2; // 0 hinten … 1 vorne
+      const nah = vorne * vorne;
       const s = einzeln
-        ? (0.58 + vorne * 0.72) * dichte
+        ? (0.5 + nah * 0.95) * dichte
         : hell
-          ? 0.5 + vorne * 0.42
-          : 0.3 + vorne * 0.18;
+          ? 0.28 + nah * 0.78
+          : 0.18 + vorne * 0.16;
       g.scale.setScalar(s);
+      // Nur das vorderste Stück liegt vor dem Logo. Der Rest bleibt in der Bahn.
+      const ordnung = vorne > 0.82 ? 3 : 0;
+      let podest: THREE.Mesh | undefined;
+      let muenze: THREE.Mesh | undefined;
+      let bild: THREE.Mesh | undefined;
+      g.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        if (m.userData.rolle === "podest") podest = m;
+        else if (m.userData.rolle === "muenze") muenze = m;
+        else if (m.userData.rolle === "bild") bild = m;
+      });
+      const podMat = podest?.material as THREE.MeshBasicMaterial | undefined;
+      const muenzMat = muenze?.material as THREE.MeshBasicMaterial | undefined;
+      const bildMat = bild?.material as THREE.MeshBasicMaterial | undefined;
+      if (podest) podest.renderOrder = ordnung;
+      if (muenze) muenze.renderOrder = ordnung;
+      if (bild) bild.renderOrder = ordnung;
+      if (podMat) {
+        podMat.color
+          .copy(PODEST_HINTEN)
+          .lerp(PODEST_VORN, hell ? nah : vorne * 0.25);
+        podMat.opacity = hell ? 0.14 + nah * 0.28 : 0.06 + vorne * 0.06;
+      }
+      if (muenzMat) muenzMat.opacity = 0.35 + nah * 0.55;
+      if (bildMat) {
+        const o = hell ? 0.3 + nah * 0.7 : 0.14 + vorne * 0.18;
+        bildMat.opacity = o;
+        bildMat.transparent = true;
+        bildMat.depthWrite = nah > 0.7;
+        bildMat.color.setScalar(hell ? 0.78 + nah * 0.22 : 0.62);
+      }
     }
   });
 
