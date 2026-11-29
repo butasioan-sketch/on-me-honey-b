@@ -523,6 +523,11 @@ export default function GalaxieSzene(props: SzeneProps) {
   } = props;
   const [schwach, setSchwach] = useState(false);
   const [ruhig, setRuhig] = useState(false);
+  // Die Zahlungsseite nutzt eine gesteuerte Uhr. Ein endloser Animationsrahmen
+  // lässt page.clock.runFor nicht mehr zurückkommen.
+  const [zahlung] = useState(() =>
+    new URLSearchParams(window.location.search).has("payment"),
+  );
   useEffect(() => {
     const m = window.matchMedia("(prefers-reduced-motion: reduce)");
     const set = () => setRuhig(m.matches);
@@ -544,7 +549,7 @@ export default function GalaxieSzene(props: SzeneProps) {
   return (
     <div style={{ position: "absolute", inset: 0 }} aria-hidden="true">
       <Canvas
-        frameloop={sichtbar && !ruhig ? "always" : "demand"}
+        frameloop={bewegt && !zahlung ? "always" : "demand"}
         dpr={schwach ? 1 : [1, 1.75]}
         camera={{ position: [0, 5, 11], fov: 40 }}
         gl={{
