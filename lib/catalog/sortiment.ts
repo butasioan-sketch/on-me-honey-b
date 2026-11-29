@@ -34,7 +34,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["S", "M", "L", "XL", "XXL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm) vorne und hinten",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "002": {
     sku: "002",
@@ -47,7 +47,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["XS", "S", "M", "L", "XL", "XXL", "3XL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm) vorne und hinten",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "003": {
     sku: "003",
@@ -60,7 +60,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm) vorne und hinten",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "004": {
     sku: "004",
@@ -78,7 +78,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     ],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm) vorne und hinten",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "005": {
     sku: "005",
@@ -97,7 +97,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     ],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "006": {
     sku: "006",
@@ -110,7 +110,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm) vorne und hinten",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "007": {
     sku: "007",
@@ -123,7 +123,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "008": {
     sku: "008",
@@ -136,7 +136,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["S", "M", "L", "XL", "XXL", "3XL", "4XL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "009": {
     sku: "009",
@@ -149,7 +149,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm) vorne und hinten",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "010": {
     sku: "010",
@@ -162,7 +162,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm) vorne und hinten",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "011": {
     sku: "011",
@@ -175,7 +175,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm) vorne und hinten",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "012": {
     sku: "012",
@@ -188,7 +188,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "013": {
     sku: "013",
@@ -201,7 +201,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "014": {
     sku: "014",
@@ -214,7 +214,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["XS", "S", "M", "L", "XL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "015": {
     sku: "015",
@@ -227,7 +227,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["S", "M", "L", "XL", "XXL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm) vorne und hinten",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "016": {
     sku: "016",
@@ -240,7 +240,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["S", "M", "L", "XL", "XXL", "3XL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm) auf einer Teilfläche",
-    ansichten: [],
+    ansichten: ["schwarz"],
   },
   "017": {
     sku: "017",
@@ -253,7 +253,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["XS", "S", "M", "L", "XL", "XXL", "3XL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm) auf einer Teilfläche",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "018": {
     sku: "018",
@@ -266,7 +266,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["schwarz"],
   },
   "020": {
     sku: "020",
@@ -279,7 +279,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["XS", "S", "M", "L", "XL", "XXL", "3XL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm) auf einer Teilfläche",
-    ansichten: [],
+    ansichten: ["schwarz"],
   },
   "021": {
     sku: "021",
@@ -292,7 +292,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm) auf einer Teilfläche",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "022": {
     sku: "022",
@@ -305,7 +305,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm) auf einer Teilfläche",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "023": {
     sku: "023",
@@ -318,7 +318,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "024": {
     sku: "024",
@@ -331,7 +331,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "025": {
     sku: "025",
@@ -344,7 +344,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["One Size"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "026": {
     sku: "026",
@@ -357,7 +357,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["One Size"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "027": {
     sku: "027",
@@ -370,7 +370,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["One Size"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "028": {
     sku: "028",
@@ -383,7 +383,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["One Size"],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "029": {
     sku: "029",
@@ -396,7 +396,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "50 x 50 cm",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "030": {
     sku: "030",
@@ -409,7 +409,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "170 x 25 cm",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["schwarz"],
   },
   "031": {
     sku: "031",
@@ -422,7 +422,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "032": {
     sku: "032",
@@ -435,7 +435,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "033": {
     sku: "033",
@@ -448,7 +448,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "034": {
     sku: "034",
@@ -461,7 +461,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "035": {
     sku: "035",
@@ -474,7 +474,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "037": {
     sku: "037",
@@ -487,7 +487,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["schwarz"],
   },
   "038": {
     sku: "038",
@@ -500,7 +500,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["schwarz"],
   },
   "039": {
     sku: "039",
@@ -513,7 +513,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["schwarz"],
   },
   "040": {
     sku: "040",
@@ -526,7 +526,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["schwarz"],
   },
   "041": {
     sku: "041",
@@ -539,7 +539,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["schwarz"],
   },
   "042": {
     sku: "042",
@@ -552,7 +552,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "043": {
     sku: "043",
@@ -565,7 +565,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "34 x 23 x 2 cm",
     druckflaeche: "Motiv bis A4 (210 × 297 mm) auf einer Teilfläche",
-    ansichten: [],
+    ansichten: ["schwarz"],
   },
   "044": {
     sku: "044",
@@ -578,7 +578,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "34 x 23 x 2 cm",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["schwarz"],
   },
   "046": {
     sku: "046",
@@ -591,7 +591,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "047": {
     sku: "047",
@@ -605,7 +605,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "048": {
     sku: "048",
@@ -618,7 +618,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "049": {
     sku: "049",
@@ -631,7 +631,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "050": {
     sku: "050",
@@ -644,7 +644,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "051": {
     sku: "051",
@@ -657,7 +657,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm) vorne und hinten",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "052": {
     sku: "052",
@@ -670,7 +670,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "40 x 40 cm",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "053": {
     sku: "053",
@@ -683,7 +683,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "054": {
     sku: "054",
@@ -696,7 +696,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "50 x 50 cm",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "055": {
     sku: "055",
@@ -709,7 +709,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "50 x 70 cm",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "056": {
     sku: "056",
@@ -722,7 +722,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "057": {
     sku: "057",
@@ -735,7 +735,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "058": {
     sku: "058",
@@ -748,7 +748,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "059": {
     sku: "059",
@@ -761,7 +761,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "060": {
     sku: "060",
@@ -774,7 +774,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "061": {
     sku: "061",
@@ -787,7 +787,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "062": {
     sku: "062",
@@ -800,7 +800,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "063": {
     sku: "063",
@@ -813,7 +813,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "064": {
     sku: "064",
@@ -826,7 +826,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "065": {
     sku: "065",
@@ -839,7 +839,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "066": {
     sku: "066",
@@ -852,7 +852,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "067": {
     sku: "067",
@@ -865,7 +865,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "069": {
     sku: "069",
@@ -878,7 +878,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "070": {
     sku: "070",
@@ -891,7 +891,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "071": {
     sku: "071",
@@ -904,7 +904,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "072": {
     sku: "072",
@@ -917,7 +917,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "073": {
     sku: "073",
@@ -930,7 +930,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "074": {
     sku: "074",
@@ -943,7 +943,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "075": {
     sku: "075",
@@ -956,7 +956,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "076": {
     sku: "076",
@@ -969,7 +969,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "077": {
     sku: "077",
@@ -982,7 +982,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "078": {
     sku: "078",
@@ -995,7 +995,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "081": {
     sku: "081",
@@ -1008,7 +1008,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "082": {
     sku: "082",
@@ -1021,7 +1021,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "083": {
     sku: "083",
@@ -1034,7 +1034,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "084": {
     sku: "084",
@@ -1047,7 +1047,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "085": {
     sku: "085",
@@ -1060,7 +1060,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "086": {
     sku: "086",
@@ -1073,7 +1073,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "087": {
     sku: "087",
@@ -1086,7 +1086,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "088": {
     sku: "088",
@@ -1099,7 +1099,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "089": {
     sku: "089",
@@ -1112,7 +1112,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "090": {
     sku: "090",
@@ -1125,7 +1125,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "091": {
     sku: "091",
@@ -1138,7 +1138,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "092": {
     sku: "092",
@@ -1151,7 +1151,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Motiv bis A4 (210 × 297 mm)",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "093": {
     sku: "093",
@@ -1164,7 +1164,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "094": {
     sku: "094",
@@ -1177,7 +1177,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "095": {
     sku: "095",
@@ -1190,7 +1190,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "096": {
     sku: "096",
@@ -1203,7 +1203,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "097": {
     sku: "097",
@@ -1216,7 +1216,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "098": {
     sku: "098",
@@ -1229,7 +1229,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "099": {
     sku: "099",
@@ -1242,7 +1242,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "100": {
     sku: "100",
@@ -1255,7 +1255,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "101": {
     sku: "101",
@@ -1268,7 +1268,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Ganze Druckfläche des Artikels",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "102": {
     sku: "102",
@@ -1281,7 +1281,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Rundumdruck; genaue Fläche wird beim Testdruck festgelegt",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "103": {
     sku: "103",
@@ -1294,7 +1294,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Rundumdruck; genaue Fläche wird beim Testdruck festgelegt",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "104": {
     sku: "104",
@@ -1307,7 +1307,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Rundumdruck; genaue Fläche wird beim Testdruck festgelegt",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "105": {
     sku: "105",
@@ -1320,7 +1320,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Rundumdruck; genaue Fläche wird beim Testdruck festgelegt",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "106": {
     sku: "106",
@@ -1333,7 +1333,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Rundumdruck; genaue Fläche wird beim Testdruck festgelegt",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "107": {
     sku: "107",
@@ -1346,7 +1346,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Rundumdruck; genaue Fläche wird beim Testdruck festgelegt",
-    ansichten: [],
+    ansichten: ["schwarz"],
   },
   "108": {
     sku: "108",
@@ -1359,7 +1359,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Rundumdruck; genaue Fläche wird beim Testdruck festgelegt",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "109": {
     sku: "109",
@@ -1372,7 +1372,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Rundumdruck; genaue Fläche wird beim Testdruck festgelegt",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "110": {
     sku: "110",
@@ -1385,7 +1385,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Rundumdruck; genaue Fläche wird beim Testdruck festgelegt",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "111": {
     sku: "111",
@@ -1398,7 +1398,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Rundumdruck; genaue Fläche wird beim Testdruck festgelegt",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "112": {
     sku: "112",
@@ -1411,7 +1411,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Rundumdruck; genaue Fläche wird beim Testdruck festgelegt",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "113": {
     sku: "113",
@@ -1424,7 +1424,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Rundumdruck; genaue Fläche wird beim Testdruck festgelegt",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "114": {
     sku: "114",
@@ -1437,7 +1437,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Rundumdruck; genaue Fläche wird beim Testdruck festgelegt",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "115": {
     sku: "115",
@@ -1450,7 +1450,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Rundumdruck; genaue Fläche wird beim Testdruck festgelegt",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "116": {
     sku: "116",
@@ -1463,7 +1463,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Rundumdruck; genaue Fläche wird beim Testdruck festgelegt",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "117": {
     sku: "117",
@@ -1476,7 +1476,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["One Size"],
     masse: "",
     druckflaeche: "Frontfläche der Kappe",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "118": {
     sku: "118",
@@ -1489,7 +1489,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["One Size"],
     masse: "",
     druckflaeche: "Frontfläche der Kappe",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "119": {
     sku: "119",
@@ -1502,7 +1502,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["One Size"],
     masse: "",
     druckflaeche: "Frontfläche der Kappe",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "120": {
     sku: "120",
@@ -1515,7 +1515,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["One Size"],
     masse: "",
     druckflaeche: "Frontfläche der Kappe",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "121": {
     sku: "121",
@@ -1528,7 +1528,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["One Size"],
     masse: "",
     druckflaeche: "Frontfläche der Kappe",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "122": {
     sku: "122",
@@ -1541,7 +1541,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: ["One Size"],
     masse: "",
     druckflaeche: "Frontfläche der Kappe",
-    ansichten: [],
+    ansichten: ["weiss", "schwarz"],
   },
   "123": {
     sku: "123",
@@ -1554,7 +1554,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Runde Fläche im Tellerspiegel",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "124": {
     sku: "124",
@@ -1567,7 +1567,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Runde Fläche im Tellerspiegel",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "125": {
     sku: "125",
@@ -1580,7 +1580,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Runde Fläche im Tellerspiegel",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "126": {
     sku: "126",
@@ -1593,7 +1593,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Runde Fläche im Tellerspiegel",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "127": {
     sku: "127",
@@ -1606,7 +1606,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Rundumdruck; genaue Fläche wird beim Testdruck festgelegt",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "128": {
     sku: "128",
@@ -1619,7 +1619,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Rundumdruck; genaue Fläche wird beim Testdruck festgelegt",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
   "129": {
     sku: "129",
@@ -1632,7 +1632,7 @@ export const SORTIMENT: Record<string, SortimentEintrag> = {
     groessen: [],
     masse: "",
     druckflaeche: "Rundumdruck; genaue Fläche wird beim Testdruck festgelegt",
-    ansichten: [],
+    ansichten: ["weiss"],
   },
 };
 
