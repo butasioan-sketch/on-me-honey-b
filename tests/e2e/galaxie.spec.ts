@@ -1,0 +1,87 @@
+import { test, expect } from "@playwright/test";
+import { PRODUCTS_133 } from "../../lib/products-all-133";
+import { SORTIMENT } from "../../lib/catalog/sortiment";
+import { galaxieRinge } from "../../lib/catalog/galaxie";
+
+// Produkt-Galaxie (Jonny 29.11.2026): Logo in der Mitte, Kategorien als drehbare Bahnen.
+const euro = (v: number) => v.toFixed(2).replace(".", ",");
+const ringe = galaxieRinge();
+
+test("galaxy data: every category ring holds its sortiment products with price and medallion @smoke", () => {
+  expect(ringe.length).toBe(new Set(PRODUCTS_133.map((p) => p.category)).size);
+  for (const r of ringe) {
+    for (const p of r.produkte) {
+      expect(p.preis, p.sku).toBe(SORTIMENT[p.sku].vk);
+      expect(p.medaillon, p.sku).toMatch(
+        /^\/products\/\d{3}\/medaillon-(weiss|schwarz)\.webp$/,
+      );
+    }
+  }
+});
+
+test("all products page shows the galaxy with logo canvas, categories and a price card @smoke", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/categories");
+  const g = page.getByTestId("produkt-galaxie");
+  await expect(g.getByRole("heading", { level: 1 })).toHaveText(
+    `${PRODUCTS_133.length} Produkte`,
+  );
+  await expect(
+    g.getByRole("navigation", { name: "Kategorien" }).getByRole("button"),
+  ).toHaveCount(ringe.length);
+  await expect(g.locator("canvas")).toBeVisible({ timeout: 20000 });
+  const karte = g.getByTestId("galaxie-karte");
+  await expect(karte).toContainText(ringe[0].produkte[0].name);
+  await expect(karte).toContainText(euro(ringe[0].produkte[0].preis));
+  // Medaillons und Logo werden ausgeliefert
+  expect((await request.get("/logo-galaxie.webp")).ok()).toBe(true);
+  expect((await request.get(ringe[0].produkte[0].medaillon)).ok()).toBe(true);
+});
+
+test("galaxy turns with arrow button, keyboard and category buttons @smoke", async ({
+  page,
+}) => {
+  await page.goto("/categories");
+  const g = page.getByTestId("produkt-galaxie");
+  const name = g.getByTestId("galaxie-karte").locator(".galaxie-karte-name");
+  await expect(name).toHaveText(ringe[0].produkte[0].name);
+  await g.getByRole("button", { name: "Nächstes Produkt" }).click();
+  await expect(name).toHaveText(ringe[0].produkte[1].name);
+  await g.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(name).toHaveText(ringe[0].produkte[0].name);
+  const tassen = ringe.findIndex((r) => r.id === "E");
+  await g
+    .getByRole("navigation", { name: "Kategorien" })
+    .getByRole("button")
+    .nth(tassen)
+    .click();
+  await expect(name).toHaveText(ringe[tassen].produkte[0].name);
+  await expect(
+    g.getByTestId("galaxie-karte").getByRole("link"),
+  ).toHaveAttribute("href", "/categories/E");
+});
+
+test("category page galaxy links the front product with its real price @smoke", async ({
+  page,
+}) => {
+  const ring = ringe.find((r) => r.id === "A")!;
+  await page.goto("/categories/A");
+  const g = page.getByTestId("produkt-galaxie");
+  await expect(g.getByRole("heading", { level: 1 })).toContainText(
+    "Bekleidung",
+  );
+  const karte = g.getByTestId("galaxie-karte");
+  await expect(karte).toContainText(euro(ring.produkte[0].preis));
+  await expect(karte.getByRole("link")).toHaveAttribute(
+    "href",
+    ring.produkte[0].href,
+  );
+  await g.getByRole("button", { name: "Nächstes Produkt" }).click();
+  await expect(karte.getByRole("link")).toHaveAttribute(
+    "href",
+    ring.produkte[1].href,
+  );
+});
