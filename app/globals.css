@@ -1182,8 +1182,13 @@ textarea {
   .galaxie-karte-preis {
     font-size: 1.3rem;
   }
+  /* Handy: eine Zeile, waagerecht wischbar statt Umbruch über die Karte */
   .galaxie-kategorien {
+    flex-wrap: nowrap;
+    overflow-x: auto;
     justify-content: flex-start;
+    padding: 0 1rem;
+    scrollbar-width: none;
   }
 }
 .galaxie-info {

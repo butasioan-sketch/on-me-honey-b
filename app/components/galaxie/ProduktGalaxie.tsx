@@ -43,8 +43,14 @@ export default function ProduktGalaxie({
     },
     [ringe, maxProRing],
   );
+  // inaktive Ringe um einen halben Produktabstand versetzt: vorne steht dort eine Lücke,
+  // sonst stünden die vordersten Medaillons aller Ringe als Säule hintereinander
   const [drehung, setDrehung] = useState<number[]>(() =>
-    ringe.map((_, i) => vorneWinkel(i, 0)),
+    ringe.map((r, i) =>
+      i === startRing
+        ? vorneWinkel(i, 0)
+        : vorneWinkel(i, 0) + Math.PI / Math.min(r.produkte.length, maxProRing),
+    ),
   );
   const [vorne, setVorne] = useState<number[]>(() => ringe.map(() => 0));
   const zieht = useRef<{ x: number; d: number; bewegt: boolean } | null>(null);
@@ -279,7 +285,11 @@ export default function ProduktGalaxie({
               type="button"
               className={`galaxie-pille${i === aktiv ? " aktiv" : ""}`}
               aria-pressed={i === aktiv}
-              onClick={() => setAktiv(i)}
+              onClick={() => {
+                setAktiv(i);
+                // nächstes Produkt dieses Rings nach vorne holen
+                einrasten(i, drehungRef.current[i]);
+              }}
             >
               {r.name}
             </button>

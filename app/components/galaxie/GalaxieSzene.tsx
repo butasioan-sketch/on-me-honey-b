@@ -208,7 +208,8 @@ export default function GalaxieSzene(props: SzeneProps) {
         camera={{ position: [0, 5.6, props.einzeln ? 10 : 11.5], fov: 45 }}
         gl={{ antialias: true, alpha: true }}
         onCreated={({ camera }) =>
-          camera.lookAt(0, props.einzeln ? 0.6 : 0.3, 0)
+          // tiefer anvisieren → Ringe weiter oben, die Karte verdeckt die vorderen Produkte nicht
+          camera.lookAt(0, props.einzeln ? -1.4 : -0.9, 0)
         }
         style={{ background: "transparent" }}
       >
