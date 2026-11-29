@@ -1,17 +1,32 @@
 "use client";
 
-// 3D-Teil der Produkt-Galaxie: Logo als Sonne, Kategorien als goldene Umlaufbahnen,
-// Produkte als Medaillons auf Podesten. Positionen werden pro Bild in useFrame gesetzt
-// (keine React-Updates je Frame). Inaktive Bahnen kreisen langsam von selbst, außer bei
+// 3D-Teil der Produkt-Galaxie: Sonne als eigenes GLB, Kategorien auf offenen Armen,
+// Produkte als Medaillons. Die Arme schließen sich nicht zum Kreis. Positionen setzt
+// useFrame (keine React-Updates je Bild). Inaktive Arme wandern langsam, außer bei
 // „Bewegung reduzieren“, schwacher Grafik oder wenn die Galaxie nicht sichtbar ist.
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Billboard, Line, Stars, useTexture } from "@react-three/drei";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import * as THREE from "three";
 import type { GalaxieRing } from "@/lib/catalog/galaxie";
+import {
+  ARM_E,
+  armLage,
+  armMaxRadius,
+  bahnPunkte,
+  kameraReise,
+  staubPunkte,
+  type V3,
+} from "@/lib/catalog/galaxie-arm";
 
-/** Ellipsen-Stauchung (Blick schräg von oben) */
-const E = 0.4;
 /** Gold bleibt unter dem Himmel: hinten fast weg, vorn nur ein ruhiger Saum. */
 const GOLD = new THREE.Color("#c6a15a");
 const GOLD_LEISE = new THREE.Color("#6d5428");
@@ -28,6 +43,8 @@ export interface SzeneProps {
   maxProRing: number;
   /** Galaxie im sichtbaren Bereich (sonst keine Eigendrehung) */
   sichtbar: boolean;
+  /** Wechselt, wenn ein anderes Produkt nach vorn kommt. Dann fliegt die Kamera. */
+  reise: string;
   onWaehle: (ring: number, produkt: number) => void;
 }
 
@@ -49,33 +66,43 @@ function weicheTextur(stops: [number, string][]) {
   return t;
 }
 
-/** Kamera-Abstand per Halbierung: kleinster Abstand, bei dem Ringränder, Logo und vorderstes
- *  Podest mit Rand ins Bild passen → die Galaxie füllt jede Bühnengröße möglichst groß. */
-function KameraPassung({ rMax, einzeln }: { rMax: number; einzeln: boolean }) {
+type KameraZiel = { pos: THREE.Vector3; look: THREE.Vector3 };
+
+/** Kamera-Abstand per Halbierung: kleinster Abstand, bei dem Armränder, Sonne und vorderstes
+ *  Podest mit Rand ins Bild passen. Das Ziel liegt im Ref, die Reise setzt die Kamera. */
+function KameraPassung({
+  rMax,
+  einzeln,
+  zielRef,
+}: {
+  rMax: number;
+  einzeln: boolean;
+  zielRef: MutableRefObject<KameraZiel | null>;
+}) {
   const { size, invalidate, get } = useThree();
   useEffect(() => {
-    // Kamera im Effekt holen (nicht den Hook-Rückgabewert verändern); Seitenverhältnis setzt R3F
     const cam = get().camera as THREE.PerspectiveCamera;
-    const logoOben = (einzeln ? 1.35 : 1.55) + (einzeln ? 0.62 : 0.78) * 1.45;
-    const vorneMedaillon = einzeln ? 1.3 : 0.95; // Medaillon steht über dem Podest
+    const sunY = einzeln ? 0.85 : 1.05;
+    const sunS = einzeln ? 0.5 : 0.62;
+    const logoOben = sunY + sunS * 1.35;
+    const vorneMedaillon = einzeln ? 1.3 : 1.15;
     const punkte = [
-      // seitlich Platz für die Medaillons an den Ringenden (Kategorieseite: größere Medaillons)
-      new THREE.Vector3(-rMax * (einzeln ? 1.22 : 1.08), 0.5, 0),
-      new THREE.Vector3(rMax * (einzeln ? 1.22 : 1.08), 0.5, 0),
+      new THREE.Vector3(-rMax * (einzeln ? 1.22 : 1.02), 0.45, 0),
+      new THREE.Vector3(rMax * (einzeln ? 1.22 : 1.02), 0.45, 0),
       new THREE.Vector3(0, logoOben, 0),
-      new THREE.Vector3(0, -0.15, rMax * E * 1.1),
-      new THREE.Vector3(0, vorneMedaillon, rMax * E),
-      new THREE.Vector3(0, 0, -rMax * E),
+      new THREE.Vector3(0, vorneMedaillon, rMax * ARM_E),
+      new THREE.Vector3(0, 0.15, -rMax * ARM_E),
     ];
-    const ziel = new THREE.Vector3(0, einzeln ? 0.5 : 0.65, 0);
+    const look = new THREE.Vector3(0, einzeln ? 0.5 : 0.65, 0);
     const passt = (d: number) => {
-      cam.position.set(0, d * 0.42, d * 0.91);
-      cam.lookAt(ziel);
+      // Flach genug, dass die offenen Arme die breite Bühne füllen.
+      cam.position.set(0, d * 0.32, d * 0.95);
+      cam.lookAt(look);
       cam.updateProjectionMatrix();
       cam.updateMatrixWorld(true);
       return punkte.every((p) => {
         const v = p.clone().project(cam);
-        return Math.abs(v.x) <= 0.92 && v.y <= 0.9 && v.y >= -0.9;
+        return Math.abs(v.x) <= 0.9 && v.y <= 0.88 && v.y >= -0.88;
       });
     };
     let lo = 2;
@@ -86,60 +113,186 @@ function KameraPassung({ rMax, einzeln }: { rMax: number; einzeln: boolean }) {
       else lo = mid;
     }
     passt(hi);
+    zielRef.current = { pos: cam.position.clone(), look: look.clone() };
     invalidate();
-  }, [get, size.width, size.height, rMax, einzeln, invalidate]);
+  }, [get, size.width, size.height, rMax, einzeln, invalidate, zielRef]);
   return null;
 }
 
-function Sonne({ gross }: { gross: boolean }) {
-  // Farbraum im Lade-Callback setzen (Texturen beim Rendern nicht verändern)
-  const logo = useTexture("/logo-galaxie.webp", (t) => {
-    t.colorSpace = THREE.SRGBColorSpace;
+/** Fliegt bei jedem neuen Produkt von der Seite auf die eingepasste Ansicht. */
+function KameraReise({
+  zielRef,
+  reise,
+  ruhig,
+}: {
+  zielRef: MutableRefObject<KameraZiel | null>;
+  reise: string;
+  ruhig: boolean;
+}) {
+  const { camera, invalidate } = useThree();
+  const e = useRef(1);
+  const letzte = useRef("");
+  const fitted = useRef(new THREE.Vector3());
+  const look = useRef(new THREE.Vector3());
+  useFrame((_, dt) => {
+    const z = zielRef.current;
+    if (!z) return;
+    fitted.current.copy(z.pos);
+    look.current.copy(z.look);
+    if (reise !== letzte.current) {
+      letzte.current = reise;
+      e.current = ruhig ? 1 : 0;
+    }
+    if (!ruhig && e.current < 1) {
+      e.current = Math.min(1, e.current + Math.min(dt, 0.05) / 2.05);
+    }
+    const p = kameraReise(
+      v3(fitted.current),
+      v3(look.current),
+      ruhig ? 1 : e.current,
+    );
+    camera.position.set(p.x, p.y, p.z);
+    camera.lookAt(look.current);
+    if (e.current < 1) invalidate();
   });
+  return null;
+}
+
+function v3(v: THREE.Vector3): V3 {
+  return { x: v.x, y: v.y, z: v.z };
+}
+
+function Sonne({ gross, ruhig }: { gross: boolean; ruhig: boolean }) {
+  const [root, setRoot] = useState<THREE.Object3D | null>(null);
+  const planeten = useRef<THREE.Object3D[]>([]);
+  const dreh = useRef(0);
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    let live = true;
+    const loader = new GLTFLoader();
+    loader.load(
+      "/models/sonne.glb",
+      (gltf) => {
+        if (!live) return;
+        const list: THREE.Object3D[] = [];
+        gltf.scene.traverse((o) => {
+          if (!o.name.startsWith("Planet")) return;
+          o.scale.multiplyScalar(1.65);
+          o.userData.bahn = Math.hypot(o.position.x, o.position.z) || 1;
+          o.userData.phase = list.length * 1.7;
+          list.push(o);
+        });
+        planeten.current = list;
+        setRoot(gltf.scene);
+        invalidate();
+        new THREE.TextureLoader().load(
+          "/models/sonne.png",
+          (tex) => {
+            if (!live) {
+              tex.dispose();
+              return;
+            }
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.anisotropy = 4;
+            const kern = gltf.scene.getObjectByName("Sonne") as
+              | THREE.Mesh
+              | undefined;
+            const alt = kern?.material as THREE.Material | undefined;
+            if (kern) {
+              kern.material = new THREE.MeshBasicMaterial({
+                map: tex,
+                color: "#fff6df",
+                toneMapped: false,
+              });
+              alt?.dispose();
+            } else {
+              tex.dispose();
+            }
+            invalidate();
+          },
+          undefined,
+          (err) => console.error("Sonnen-Textur fehlt", err),
+        );
+      },
+      undefined,
+      (err) => console.error("Sonnen-Modell fehlt", err),
+    );
+    return () => {
+      live = false;
+    };
+  }, [invalidate]);
   const glow = useMemo(
     () =>
       weicheTextur([
-        [0, "rgba(255,214,150,0.42)"],
-        [0.32, "rgba(196,150,60,0.12)"],
-        [0.62, "rgba(160,110,40,0.03)"],
-        [1, "rgba(160,110,40,0)"],
+        [0, "rgba(255,196,110,0.28)"],
+        [0.28, "rgba(196,120,40,0.08)"],
+        [0.6, "rgba(140,70,20,0.02)"],
+        [1, "rgba(140,70,20,0)"],
       ]),
     [],
   );
+  useFrame((_, dt) => {
+    if (ruhig || !root) return;
+    dreh.current += Math.min(dt, 0.05) * 0.22;
+    const kern = root.getObjectByName("Sonne");
+    if (kern) kern.rotation.y = dreh.current * 0.6;
+    for (const p of planeten.current) {
+      const a =
+        dreh.current * (0.28 + (p.userData.phase as number) * 0.04) +
+        (p.userData.phase as number);
+      const r = p.userData.bahn as number;
+      p.position.set(
+        Math.cos(a) * r,
+        Math.sin(a * 2) * 0.05,
+        Math.sin(a) * r * 0.62,
+      );
+    }
+  });
   const s = gross ? 0.62 : 0.5;
   return (
-    <Billboard position={[0, gross ? 1.35 : 1.2, 0]} renderOrder={1}>
-      <mesh scale={[3.1 * s, 3.1 * s, 1]} renderOrder={1}>
-        <planeGeometry />
-        <meshBasicMaterial map={glow} transparent depthWrite={false} />
-      </mesh>
-      <mesh
-        position={[0, 0, 0.01]}
-        scale={[2.15 * s, 2.15 * s, 1]}
-        renderOrder={1}
-      >
-        <planeGeometry />
-        <meshBasicMaterial map={logo} transparent depthWrite={false} />
-      </mesh>
-    </Billboard>
+    <group position={[0, gross ? 1.05 : 0.85, 0]} scale={s}>
+      <Billboard>
+        <mesh scale={[2.5, 2.5, 1]} position={[0, 0, -0.15]} renderOrder={1}>
+          <planeGeometry />
+          <meshBasicMaterial map={glow} transparent depthWrite={false} />
+        </mesh>
+      </Billboard>
+      {root ? (
+        <primitive object={root} />
+      ) : (
+        <mesh>
+          <sphereGeometry args={[1, 32, 24]} />
+          <meshBasicMaterial color="#ffb347" />
+        </mesh>
+      )}
+    </group>
   );
 }
 
-function Bahn({ r, hell }: { r: number; hell: boolean }) {
+function Bahn({
+  ring,
+  basis,
+  hell,
+}: {
+  ring: number;
+  basis: number;
+  hell: boolean;
+}) {
   const { punkte, farben } = useMemo(() => {
-    const p: [number, number, number][] = [];
-    const c: [number, number, number][] = [];
+    const p = bahnPunkte(ring, basis);
     const gold = hell ? GOLD : GOLD_LEISE;
-    for (let k = 0; k <= 160; k++) {
-      const a = (k / 160) * Math.PI * 2;
-      const z = Math.sin(a) * r * E;
-      p.push([Math.cos(a) * r, 0, z]);
-      const t = (z / (r * E) + 1) / 2;
-      const licht = hell ? 0.1 + t * t * 0.28 : 0.04 + t * 0.08;
-      c.push([gold.r * licht, gold.g * licht, gold.b * licht]);
-    }
+    const zMax = basis * ARM_E;
+    const c = p.map((punkt) => {
+      const t = Math.max(0, Math.min(1, (punkt[2] / zMax + 1) / 2));
+      const licht = hell ? 0.42 + t * t * 0.58 : 0.05 + t * 0.06;
+      return [gold.r * licht, gold.g * licht, gold.b * licht] as [
+        number,
+        number,
+        number,
+      ];
+    });
     return { punkte: p, farben: c };
-  }, [r, hell]);
+  }, [ring, basis, hell]);
   return (
     <Line
       points={punkte}
@@ -171,7 +324,7 @@ function Medaillon({
       {/* goldenes Podest */}
       <mesh
         position={[0, -0.03, 0]}
-        scale={[0.62, 1, 0.62 * E * 1.7]}
+        scale={[0.62, 1, 0.62 * ARM_E * 1.7]}
         userData={{ rolle: "podest" }}
       >
         <cylinderGeometry args={[1, 1, 0.05, 48]} />
@@ -216,7 +369,7 @@ function Kranz({ r, einzeln }: { r: number; einzeln: boolean }) {
   const g = einzeln ? 2.4 : 1.6;
   return (
     <mesh
-      position={[0, -0.02, r * E]}
+      position={[0, -0.02, r * ARM_E]}
       rotation={[-Math.PI / 2, 0, 0]}
       scale={[g, g * 0.55, 1]}
     >
@@ -259,15 +412,17 @@ function Ring({
       const g = gruppen.current[k];
       if (!g) continue;
       const a = (k / n) * Math.PI * 2 + drehung + auto.current;
-      const z = Math.sin(a) * r * E;
-      g.position.set(Math.cos(a) * r, 0, z);
-      const vorne = (z / (r * E) + 1) / 2; // 0 hinten … 1 vorne
+      const lage = armLage(index, a, r);
+      g.position.set(lage.x, lage.y, lage.z);
+      const vorne = lage.vorne; // 0 hinten … 1 vorne
       const nah = vorne * vorne;
       const s = einzeln
         ? (0.5 + nah * 0.95) * dichte
         : hell
-          ? 0.28 + nah * 0.78
-          : 0.18 + vorne * 0.16;
+          ? 0.26 + nah * 0.9
+          : vorne > 0.84
+            ? 0.2
+            : 0.001;
       g.scale.setScalar(s);
       // Nur das vorderste Stück liegt vor dem Logo. Der Rest bleibt in der Bahn.
       const ordnung = vorne > 0.82 ? 3 : 0;
@@ -306,18 +461,19 @@ function Ring({
 
   return (
     <group>
-      <Bahn r={r} hell={hell} />
+      {hell && <Bahn ring={index} basis={r} hell={hell} />}
       {hell && <Kranz r={r} einzeln={einzeln} />}
       {liste.map((p, k) => (
-        <Medaillon
-          key={p.sku}
-          url={p.medaillon}
-          hell={hell}
-          gruppe={(g) => {
-            gruppen.current[k] = g;
-          }}
-          onClick={() => onWaehle(index, k)}
-        />
+        <Suspense key={p.sku} fallback={null}>
+          <Medaillon
+            url={p.medaillon}
+            hell={hell}
+            gruppe={(g) => {
+              gruppen.current[k] = g;
+            }}
+            onClick={() => onWaehle(index, k)}
+          />
+        </Suspense>
       ))}
     </group>
   );
@@ -330,9 +486,41 @@ function Neuzeichnen({ dep }: { dep: unknown[] }) {
   return null;
 }
 
+function Staub({ rMax, schwach }: { rMax: number; schwach: boolean }) {
+  const pos = useMemo(
+    () => staubPunkte(schwach ? 420 : 1100, rMax),
+    [rMax, schwach],
+  );
+  const geo = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    return g;
+  }, [pos]);
+  return (
+    <points geometry={geo}>
+      <pointsMaterial
+        color="#cbb98a"
+        size={0.07}
+        transparent
+        opacity={0.5}
+        depthWrite={false}
+        sizeAttenuation
+      />
+    </points>
+  );
+}
+
 export default function GalaxieSzene(props: SzeneProps) {
-  const { ringe, aktiv, drehung, einzeln, maxProRing, sichtbar, onWaehle } =
-    props;
+  const {
+    ringe,
+    aktiv,
+    drehung,
+    einzeln,
+    maxProRing,
+    sichtbar,
+    reise,
+    onWaehle,
+  } = props;
   const [schwach, setSchwach] = useState(false);
   const [ruhig, setRuhig] = useState(false);
   useEffect(() => {
@@ -343,13 +531,20 @@ export default function GalaxieSzene(props: SzeneProps) {
     return () => m.removeEventListener?.("change", set);
   }, []);
   const bewegt = sichtbar && !schwach && !ruhig && !einzeln;
+  useEffect(() => {
+    for (const ring of ringe) {
+      for (const p of ring.produkte.slice(0, maxProRing))
+        useTexture.preload(p.medaillon);
+    }
+  }, [ringe, maxProRing]);
   const anzahl = einzeln ? 1 : ringe.length;
-  const rMax = radius(einzeln ? 0 : anzahl - 1, einzeln);
+  const rMax = armMaxRadius(radius(einzeln ? 0 : anzahl - 1, einzeln));
+  const kameraZiel = useRef<KameraZiel | null>(null);
 
   return (
     <div style={{ position: "absolute", inset: 0 }} aria-hidden="true">
       <Canvas
-        frameloop={bewegt ? "always" : "demand"}
+        frameloop={sichtbar && !ruhig ? "always" : "demand"}
         dpr={schwach ? 1 : [1, 1.75]}
         camera={{ position: [0, 5, 11], fov: 40 }}
         gl={{
@@ -374,7 +569,16 @@ export default function GalaxieSzene(props: SzeneProps) {
         }}
         style={{ background: "transparent" }}
       >
-        <KameraPassung rMax={rMax} einzeln={einzeln} />
+        <KameraPassung rMax={rMax} einzeln={einzeln} zielRef={kameraZiel} />
+        <KameraReise zielRef={kameraZiel} reise={reise} ruhig={ruhig} />
+        <ambientLight intensity={0.55} color="#4a4034" />
+        <pointLight
+          position={[0, 1.2, 0.6]}
+          intensity={8}
+          distance={12}
+          color="#ffc98a"
+          decay={2}
+        />
         <Stars
           radius={70}
           depth={40}
@@ -384,25 +588,24 @@ export default function GalaxieSzene(props: SzeneProps) {
           fade
           speed={0}
         />
-        <Suspense fallback={null}>
-          <Sonne gross={!einzeln} />
-          {ringe.map((ring, i) =>
-            einzeln && i !== aktiv ? null : (
-              <Ring
-                key={ring.id}
-                ring={ring}
-                index={einzeln ? 0 : i}
-                hell={einzeln || i === aktiv}
-                einzeln={einzeln}
-                drehung={drehung[i] ?? 0}
-                maxProRing={maxProRing}
-                bewegt={bewegt}
-                onWaehle={(_, k) => onWaehle(i, k)}
-              />
-            ),
-          )}
-        </Suspense>
-        <Neuzeichnen dep={[aktiv, drehung]} />
+        <Staub rMax={rMax} schwach={schwach} />
+        <Sonne gross={!einzeln} ruhig={ruhig} />
+        {ringe.map((ring, i) =>
+          einzeln && i !== aktiv ? null : (
+            <Ring
+              key={ring.id}
+              ring={ring}
+              index={einzeln ? 0 : i}
+              hell={einzeln || i === aktiv}
+              einzeln={einzeln}
+              drehung={drehung[i] ?? 0}
+              maxProRing={maxProRing}
+              bewegt={bewegt}
+              onWaehle={(_, k) => onWaehle(i, k)}
+            />
+          ),
+        )}
+        <Neuzeichnen dep={[aktiv, drehung, reise]} />
       </Canvas>
     </div>
   );

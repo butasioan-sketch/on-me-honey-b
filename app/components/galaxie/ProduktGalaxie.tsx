@@ -242,6 +242,7 @@ export default function ProduktGalaxie({
             einzeln={einzeln}
             maxProRing={maxProRing}
             sichtbar={sichtbar}
+            reise={`${aktiv}-${vorne[aktiv] ?? 0}`}
             onWaehle={waehle}
           />
         </div>

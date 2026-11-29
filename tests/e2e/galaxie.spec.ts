@@ -35,8 +35,9 @@ test("all products page shows the galaxy with logo canvas, categories and a pric
   const karte = g.getByTestId("galaxie-karte");
   await expect(karte).toContainText(ringe[0].produkte[0].name);
   await expect(karte).toContainText(euro(ringe[0].produkte[0].preis));
-  // Medaillons und Logo werden ausgeliefert
+  // Medaillons, Markenlogo und die Sonne in der Mitte werden ausgeliefert
   expect((await request.get("/logo-galaxie.webp")).ok()).toBe(true);
+  expect((await request.get("/models/sonne.glb")).ok()).toBe(true);
   expect((await request.get(ringe[0].produkte[0].medaillon)).ok()).toBe(true);
 });
 
