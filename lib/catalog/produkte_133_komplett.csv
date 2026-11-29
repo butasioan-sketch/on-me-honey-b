@@ -63,7 +63,7 @@ sku,name,category,family,blank,preis_vk,status,printShape,machbarkeit,hasGLB,has
 065,Untersetzer Kork,C,coaster,"Untersetzer aus weißem Marmor und Kork – Kreis",20.90,offen,panel,bedingt,true,false,40,front
 066,Untersetzer Aluminium,C,coaster,"Untersetzer aus Aluminium mit Korkrücken  95 × 95 mm",20.90,offen,panel,bedingt,true,false,60,front
 067,Kleine Wandbilder Aluminium,C,panel,"Aluminiumschild 150 × 200 mm",27.90,offen,panel,bedingt,true,false,80,front
-068,Fotoschilder,C,panel,"Fotoschild (offen)",,offen,panel,bedingt,true,false,70,front
+068,Fotoschilder,C,panel,"Fotoschild aus Aluminium  weiß glänzend  15 × 20 cm",21.90,offen,panel,bedingt,true,false,70,front
 069,Sublimations-Fotopaneele,C,panel,"Sperrholz-Fotopanel 203x254x5",27.90,offen,panel,bedingt,true,false,70,front
 070,Dekorative MDF-Schilder,C,panel,"Gartenschild aus MDF  10 x 17 cm",21.90,offen,panel,bedingt,true,false,90,front
 071,Türschilder,C,panel,"Türschild aus Kunststoff  oval",21.90,offen,panel,bedingt,true,false,60,front
