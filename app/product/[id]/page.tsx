@@ -14,6 +14,7 @@ import { PRINT_SPEC, getGarmentProfile } from "@/lib/print-spec";
 import { getProduct, getProductName, SHIRT_COLORS } from "@/lib/products";
 import { getProductById } from "@/lib/catalog/families";
 import CatalogProductView from "@/app/components/CatalogProductView";
+import ProduktAnsicht from "@/app/components/ProduktAnsicht";
 
 const GlbStudio = dynamic(() => import("@/app/components/GlbStudio"), {
   ssr: false,
@@ -401,6 +402,14 @@ export default function ProductPage() {
               )
             </p>
           </div>
+
+          {!catalogProduct.shopId && (
+            <ProduktAnsicht
+              sku={catalogProduct.sku}
+              farbe={activeColor.key}
+              name={productName}
+            />
+          )}
 
           {colorChoices.length > 1 && (
             <div>

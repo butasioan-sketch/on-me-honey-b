@@ -87,7 +87,18 @@ for (const sku of proFamilie) {
     await expect(page.locator(".catalog-details")).toContainText(
       SORTIMENT[sku].rohling.slice(0, 12),
     );
-    await expect(page.locator('main img[src*="/products/"]')).toHaveCount(0);
+    await expect(
+      page.locator(
+        'main img[src*="/products/"]:not([data-testid="produkt-ansicht"])',
+      ),
+    ).toHaveCount(0);
+    // KI-Beispielansicht: wenn vorhanden, dann gekennzeichnet
+    if (SORTIMENT[sku].ansichten.length > 0) {
+      await expect(page.getByTestId("produkt-ansicht")).toBeVisible();
+      await expect(
+        page.getByText(/KI-generierte Beispielansicht/),
+      ).toBeVisible();
+    }
     await expect(
       page.getByRole("button", { name: /in den warenkorb|jetzt kaufen/i }),
     ).toHaveCount(0);

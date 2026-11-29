@@ -49,7 +49,11 @@ for (const [sku, name] of [
     await expect(
       page.getByRole("button", { name: /Bild hierher ziehen/ }),
     ).toBeVisible();
-    await expect(page.locator('main img[src*="/products/"]')).toHaveCount(0);
+    await expect(
+      page.locator(
+        'main img[src*="/products/"]:not([data-testid="produkt-ansicht"])',
+      ),
+    ).toHaveCount(0);
   });
 }
 

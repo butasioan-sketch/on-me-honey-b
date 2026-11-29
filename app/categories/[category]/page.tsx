@@ -9,6 +9,7 @@ import { CATEGORY_COPY } from "@/lib/catalog/category-copy";
 import { getSortiment } from "@/lib/catalog/sortiment";
 import { getProduct } from "@/lib/products";
 import { formatEuro } from "@/lib/format-price";
+import { ansichtSrc } from "@/app/components/ProduktAnsicht";
 import type { Product133 } from "@/lib/products-all-133";
 
 /** Kaufbar = aktives Laufzeitprodukt (Live-Shop-ID oder freigegebene Sortiment-SKU). */
@@ -192,7 +193,8 @@ export default async function CategoryPage({
                 }}
               >
                 <Image
-                  src={catalogFrontSrc(product.sku)}
+                  // KI-Beispielansicht, sonst 3D-Rendering
+                  src={ansichtSrc(product.sku) ?? catalogFrontSrc(product.sku)}
                   alt={product.name.de}
                   width={400}
                   height={400}

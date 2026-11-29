@@ -1,6 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useState } from "react";
+import ProduktAnsicht from "./ProduktAnsicht";
 import SiteHeader from "./SiteHeader";
 import { categoryForSku, type ProductRecord } from "@/lib/catalog/families";
 import { PREVIEW_PROFILE_ID } from "@/lib/print-spec";
@@ -35,6 +37,7 @@ export default function CatalogProductView({
 }) {
   const category = categoryForSku(product.sku);
   const s = getSortiment(product.sku);
+  const [farbe, setFarbe] = useState<string>(s?.farben[0] ?? "weiss");
   const details: [string, string][] = s
     ? (
         [
@@ -109,6 +112,26 @@ export default function CatalogProductView({
               </p>
             </div>
           )}
+          {s && s.farben.length > 1 && (
+            <div
+              style={{ display: "flex", gap: "0.4rem" }}
+              role="group"
+              aria-label="Farbe"
+            >
+              {s.farben.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  aria-pressed={farbe === f}
+                  onClick={() => setFarbe(f)}
+                  className={`plt-size-btn${farbe === f ? " plt-size-btn-active" : ""}`}
+                >
+                  {FARBE[f] ?? f}
+                </button>
+              ))}
+            </div>
+          )}
+          <ProduktAnsicht sku={product.sku} farbe={farbe} name={product.name} />
           {details.length > 0 && (
             <dl
               className="catalog-details"
