@@ -26,7 +26,7 @@ export interface SzeneProps {
 
 /** Bahnradius je Ring */
 export function radius(i: number, einzeln: boolean): number {
-  return einzeln ? 5.2 : 2.6 + i * 0.95;
+  return einzeln ? 5.4 : 2.3 + i * 0.62;
 }
 
 function Sonne({ gross }: { gross: boolean }) {
@@ -44,9 +44,9 @@ function Sonne({ gross }: { gross: boolean }) {
     g.fillRect(0, 0, 256, 256);
     return new THREE.CanvasTexture(c);
   }, []);
-  const s = gross ? 1 : 0.75;
+  const s = gross ? 0.72 : 0.6;
   return (
-    <Billboard position={[0, gross ? 1.15 : 1.9, 0]}>
+    <Billboard position={[0, gross ? 1.7 : 2.6, 0]}>
       <mesh scale={[5.2 * s, 5.2 * s, 1]}>
         <planeGeometry />
         <meshBasicMaterial
@@ -170,7 +170,12 @@ function Ringe({
               const z = Math.sin(a) * r * E;
               // vorne (z groß) größer, hinten kleiner
               const vorne = (z / (r * E) + 1) / 2;
-              const g = einzeln ? 0.75 + vorne * 0.75 : 0.42 + vorne * 0.3;
+              const dichte = Math.min(1, 16 / n);
+              const g = einzeln
+                ? (0.6 + vorne * 0.65) * dichte
+                : hell
+                  ? 0.5 + vorne * 0.35
+                  : 0.3 + vorne * 0.16;
               return (
                 <Medaillon
                   key={p.sku}
@@ -200,7 +205,7 @@ export default function GalaxieSzene(props: SzeneProps) {
       <Canvas
         frameloop="demand"
         dpr={[1, 1.5]}
-        camera={{ position: [0, 5.2, props.einzeln ? 9.5 : 10.5], fov: 45 }}
+        camera={{ position: [0, 5.6, props.einzeln ? 10 : 11.5], fov: 45 }}
         gl={{ antialias: true, alpha: true }}
         onCreated={({ camera }) =>
           camera.lookAt(0, props.einzeln ? 0.6 : 0.3, 0)
