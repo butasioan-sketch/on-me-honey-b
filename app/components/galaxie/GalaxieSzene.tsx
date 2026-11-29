@@ -70,7 +70,7 @@ function KameraPassung({ rMax, einzeln }: { rMax: number; einzeln: boolean }) {
       cam.updateMatrixWorld(true);
       return punkte.every((p) => {
         const v = p.clone().project(cam);
-        return Math.abs(v.x) <= 0.94 && v.y <= 0.92 && v.y >= -0.94;
+        return Math.abs(v.x) <= 0.92 && v.y <= 0.9 && v.y >= -0.9;
       });
     };
     let lo = 2;

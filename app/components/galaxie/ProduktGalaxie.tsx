@@ -245,68 +245,70 @@ export default function ProduktGalaxie({
             onWaehle={waehle}
           />
         </div>
-        <button
-          type="button"
-          className="galaxie-pfeil galaxie-pfeil-links"
-          aria-label="Vorheriges Produkt"
-          onClick={() => weiter(-1)}
-        >
-          <span aria-hidden="true">‹</span>
-        </button>
-        <button
-          type="button"
-          className="galaxie-pfeil galaxie-pfeil-rechts"
-          aria-label="Nächstes Produkt"
-          onClick={() => weiter(1)}
-        >
-          <span aria-hidden="true">›</span>
-        </button>
       </div>
 
       {/* Zone 3: Produktkarte, Kategorien, Hinweis */}
       <div className="galaxie-fuss">
         {produkt && ziel && (
-          <div
-            className="galaxie-karte"
-            data-testid="galaxie-karte"
-            aria-live="polite"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              className="galaxie-karte-bild"
-              src={produkt.medaillon}
-              alt=""
-              width={88}
-              height={88}
-            />
-            <div className="galaxie-karte-text">
-              {!einzeln && (
-                <p className="galaxie-karte-kat">
-                  {ringe[aktiv].name} · {produkteText(ringe[aktiv].anzahl)}
+          <div className="galaxie-zeile">
+            <button
+              type="button"
+              className="galaxie-pfeil"
+              aria-label="Vorheriges Produkt"
+              onClick={() => weiter(-1)}
+            >
+              <span aria-hidden="true">‹</span>
+            </button>
+            <div
+              className="galaxie-karte"
+              data-testid="galaxie-karte"
+              aria-live="polite"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                className="galaxie-karte-bild"
+                src={produkt.medaillon}
+                alt=""
+                width={88}
+                height={88}
+              />
+              <div className="galaxie-karte-text">
+                {!einzeln && (
+                  <p className="galaxie-karte-kat">
+                    {ringe[aktiv].name} · {produkteText(ringe[aktiv].anzahl)}
+                  </p>
+                )}
+                <p className="galaxie-karte-name">{produkt.name}</p>
+                <p className="galaxie-karte-preis">
+                  {formatEuro(produkt.preis, "de")}
                 </p>
-              )}
-              <p className="galaxie-karte-name">{produkt.name}</p>
-              <p className="galaxie-karte-preis">
-                {formatEuro(produkt.preis, "de")}
-              </p>
-              <p className="galaxie-karte-pangv">
-                inkl. MwSt., zzgl. <Link href="/versand">Versandkosten</Link>
-              </p>
-              <p className="galaxie-farben">
-                {produkt.farben.map((f) => (
-                  <i
-                    key={f}
-                    className={`galaxie-farbe galaxie-farbe-${f}`}
-                    aria-hidden="true"
-                  />
-                ))}
-                {produkt.farben.map((f) => FARBE[f]).join(" · ")}
-                {!produkt.kaufbar && <em>Bald verfügbar</em>}
-              </p>
+                <p className="galaxie-karte-pangv">
+                  inkl. MwSt., zzgl. <Link href="/versand">Versandkosten</Link>
+                </p>
+                <p className="galaxie-farben">
+                  {produkt.farben.map((f) => (
+                    <i
+                      key={f}
+                      className={`galaxie-farbe galaxie-farbe-${f}`}
+                      aria-hidden="true"
+                    />
+                  ))}
+                  {produkt.farben.map((f) => FARBE[f]).join(" · ")}
+                  {!produkt.kaufbar && <em>Bald verfügbar</em>}
+                </p>
+              </div>
+              <Link href={ziel.href} className="galaxie-knopf">
+                {ziel.text}
+              </Link>
             </div>
-            <Link href={ziel.href} className="galaxie-knopf">
-              {ziel.text}
-            </Link>
+            <button
+              type="button"
+              className="galaxie-pfeil"
+              aria-label="Nächstes Produkt"
+              onClick={() => weiter(1)}
+            >
+              <span aria-hidden="true">›</span>
+            </button>
           </div>
         )}
 

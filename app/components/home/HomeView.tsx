@@ -134,8 +134,8 @@ export default function HomeView({ locale }: { locale: Locale }) {
               style={{
                 display: "inline-block",
                 padding: "0.875rem 2.5rem",
-                background: "linear-gradient(135deg, #D4AF37, #a00014)",
-                color: "#fff",
+                background: "linear-gradient(180deg, #f2cf6b, #d4af37)",
+                color: "#16120a",
                 borderRadius: "999px",
                 fontSize: "0.95rem",
                 fontWeight: 700,

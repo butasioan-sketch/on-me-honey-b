@@ -86,26 +86,22 @@ export default function ChatWidget({ locale = "de" }: Props) {
         className="chat-toggle-button"
         style={{
           position: "fixed",
-          bottom: "1.5rem",
+          bottom: "var(--chat-rand)",
           right: "1.5rem",
           zIndex: 1000,
-          width: "56px",
-          height: "56px",
+          width: "var(--chat-groesse)",
+          height: "var(--chat-groesse)",
           borderRadius: "50%",
-          background: open
-            ? "#1a1a1a"
-            : "linear-gradient(135deg, #D4AF37, #a00014)",
-          color: "#fff",
-          border: "none",
+          background: "#120f0c",
+          color: "#f3d27a",
+          border: "1.5px solid rgba(212, 175, 55, 0.85)",
           cursor: "pointer",
-          fontSize: "1.5rem",
+          fontSize: "1.35rem",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          boxShadow: open
-            ? "0 4px 24px rgba(0,0,0,0.5)"
-            : "0 6px 28px rgba(226,0,26,0.45)",
-          transition: "all 0.2s",
+          boxShadow: "0 8px 24px rgba(0,0,0,0.45)",
+          transition: "background 0.2s, color 0.2s",
         }}
       >
         {open ? "×" : "💬"}
@@ -117,11 +113,11 @@ export default function ChatWidget({ locale = "de" }: Props) {
           className="chat-window"
           style={{
             position: "fixed",
-            bottom: "5rem",
+            bottom: "calc(var(--chat-frei))",
             right: "1.5rem",
             zIndex: 999,
-            width: "340px",
-            maxHeight: "500px",
+            width: "min(340px, calc(100vw - 3rem))",
+            maxHeight: "min(500px, calc(100svh - var(--chat-frei) - 1rem))",
             background: "#111",
             border: "1px solid #222",
             borderRadius: "16px",
@@ -146,7 +142,7 @@ export default function ChatWidget({ locale = "de" }: Props) {
               style={{
                 width: "36px",
                 height: "36px",
-                background: "linear-gradient(135deg, #D4AF37, #a00014)",
+                background: "linear-gradient(180deg, #f2cf6b, #d4af37)",
                 borderRadius: "50%",
                 display: "flex",
                 alignItems: "center",
