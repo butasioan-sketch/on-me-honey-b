@@ -169,12 +169,17 @@ test.describe("Smoke Tests", () => {
       ["caps", "F"],
       ["teller", "G"],
       ["stifte", "H"],
-      ["schuhe", "I"],
+      // Schuhe (I) seit 29.11.2026 ohne Produkte → entfällt
     ];
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator(".category-card-link")).toHaveCount(
       categories.length,
     );
+    // entfernte Kategorie ist weder verlinkt noch erreichbar
+    await expect(
+      page.locator('.category-card-link[href="/categories/schuhe"]'),
+    ).toHaveCount(0);
+    expect((await request.get("/categories/I")).status()).toBe(404);
     await Promise.all(
       categories.map(async ([slug, id]) => {
         const path = `/categories/${slug}`;

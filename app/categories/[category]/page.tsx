@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { CATEGORIES } from "@/lib/categories";
 import Link from "next/link";
 import Image from "next/image";
 import { getProductsByCategory, type Category } from "@/lib/products-all-133";
@@ -41,6 +42,15 @@ const STATUS_BADGES = {
   pruefen: { label: "Wird geprüft", color: "bg-yellow-100 text-yellow-800" },
 } as const;
 
+/** Nur vorhandene Kategorien mit Produkten werden erzeugt; alles andere ist ein echter 404
+ *  (wie bei /product/[id]). Nötig, weil app/loading.tsx dynamische Seiten streamt und ein
+ *  notFound() während des Renderns sonst mit Status 200 ausgeliefert würde. */
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return CATEGORIES.map((c) => ({ category: c.id }));
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -49,10 +59,13 @@ export async function generateMetadata({
   const { category } = await params;
   const categoryUpper = category.toUpperCase() as Category;
 
-  if (!CATEGORY_INFO[categoryUpper]) {
-    return {
-      title: "Kategorie nicht gefunden",
-    };
+  // Unbekannte oder leere Kategorie (z. B. Schuhe seit 29.11.2026): echter 404-Status.
+  // notFound() muss schon hier greifen – in der Seite selbst ist der Status bereits gesendet.
+  if (
+    !CATEGORY_INFO[categoryUpper] ||
+    getProductsByCategory(categoryUpper).length === 0
+  ) {
+    notFound();
   }
 
   const info = CATEGORY_INFO[categoryUpper];
@@ -85,6 +98,8 @@ export default async function CategoryPage({
 
   const categoryKey = category as Category;
   const products = getProductsByCategory(categoryKey);
+  // Kategorie ohne Produkte (z. B. Schuhe seit 29.11.2026) gibt es nicht mehr
+  if (products.length === 0) notFound();
   const info = CATEGORY_INFO[categoryKey];
   const copy = CATEGORY_COPY[categoryKey];
 

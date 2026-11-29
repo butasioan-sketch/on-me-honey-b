@@ -66,7 +66,7 @@ test("Kategorieseiten haben eigenen Einleitungstext und eigene Beschreibung @smo
   request,
 }) => {
   const seen = new Set<string>();
-  for (const c of ["A", "E", "I"]) {
+  for (const c of ["A", "E", "H"]) {
     const html = await (await request.get(`/categories/${c}`)).text();
     const desc =
       html.match(/<meta name="description" content="([^"]+)"/)?.[1] ?? "";

@@ -695,49 +695,6 @@
       "basis": "Rendering des eigenen 360°-Modells (Schätzmaße), kein Maßblatt, kein Testdruck"
     },
     {
-      "sku": "019",
-      "kind": "bottom",
-      "photoWidth": 1024,
-      "photoHeight": 1536,
-      "frameHeightMm": 714.4,
-      "overlay": {
-        "front": {
-          "top": 30.4,
-          "left": 55.66,
-          "width": 32.6,
-          "height": 30.74,
-          "widthMm": 155.3,
-          "heightMm": 219.6
-        },
-        "back": {
-          "top": 30.4,
-          "left": 55.66,
-          "width": 32.6,
-          "height": 30.74,
-          "widthMm": 155.3,
-          "heightMm": 219.6
-        }
-      },
-      "placement": {
-        "front": {
-          "top": 30.4,
-          "left": 51.66,
-          "width": 40.6,
-          "height": 36.74
-        },
-        "back": {
-          "top": 30.4,
-          "left": 51.66,
-          "width": 40.6,
-          "height": 36.74
-        }
-      },
-      "frontSrc": "/products/019/render-front.png",
-      "backSrc": "/products/019/render-back.png",
-      "status": "vorlaeufig",
-      "basis": "Rendering des eigenen 360°-Modells (Schätzmaße), kein Maßblatt, kein Testdruck"
-    },
-    {
       "sku": "020",
       "kind": "top",
       "photoWidth": 1024,

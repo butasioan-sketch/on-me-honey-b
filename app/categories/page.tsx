@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SiteHeader from "@/app/components/SiteHeader";
 import { PRODUCTS_133 } from "@/lib/products-all-133";
+import { CATEGORIES } from "@/lib/categories";
 import { getAllProducts } from "@/lib/products";
 
 const ANZAHL = PRODUCTS_133.length;
@@ -21,17 +22,12 @@ export const metadata: Metadata = {
   },
 };
 
-const categories = [
-  { id: "A", icon: "👕", count: 31 },
-  { id: "B", icon: "👜", count: 19 },
-  { id: "C", icon: "🏠", count: 27 },
-  { id: "D", icon: "🎁", count: 24 },
-  { id: "E", icon: "☕", count: 15 },
-  { id: "F", icon: "🧢", count: 6 },
-  { id: "G", icon: "🍽️", count: 4 },
-  { id: "H", icon: "✒️", count: 3 },
-  { id: "I", icon: "👟", count: 4 },
-] as const;
+// Anzahl je Kategorie aus dem Katalog, leere Kategorien entfallen (lib/categories.ts)
+const categories = CATEGORIES.map(({ id, icon, count }) => ({
+  id: id as "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I",
+  icon,
+  count,
+}));
 
 export default async function CategoriesPage() {
   const categoryNames = {
