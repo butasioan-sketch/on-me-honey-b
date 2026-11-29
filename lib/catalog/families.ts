@@ -134,13 +134,6 @@ export const CATALOG: Record<string, ProductRecord> = {
     name: "Edelstahl-Trinkbecher",
     shop_live: false,
   },
-  "111": {
-    sku: "111",
-    shopId: null,
-    familyId: "tumbler",
-    name: "Thermobecher",
-    shop_live: false,
-  },
   "112": {
     sku: "112",
     shopId: null,
@@ -153,13 +146,6 @@ export const CATALOG: Record<string, ProductRecord> = {
     shopId: null,
     familyId: "bottle",
     name: "Aluminium-Trinkflaschen",
-    shop_live: false,
-  },
-  "114": {
-    sku: "114",
-    shopId: null,
-    familyId: "mug",
-    name: "Campingbecher",
     shop_live: false,
   },
   "115": {
