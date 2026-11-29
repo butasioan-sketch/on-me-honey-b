@@ -22,7 +22,7 @@ sku,name,category,family,blank,preis_vk,status,printShape,machbarkeit,hasGLB,has
 021,Hoodies,A,hoodie,"Just Hoods College Hoodie",51.99,offen,a4_partial,eingeschraenkt,true,false,280,front
 022,Sweatshirts,A,hoodie,"Gildan Heavy Blend™ Adult Crewneck Sweatshirt",43.90,offen,a4_partial,eingeschraenkt,true,false,265,front
 023,Unterhemden,A,tee,"Fruit of the Loom Valueweight Athletic Vest",33.90,anker,a4_flat,bedingt,true,false,160,front
-024,Polyester-Socken,A,socks,"Mr. Socks Tennissocken  sublimierbarer Schaft  2 Größen",22.90,offen,a4_flat,bedingt,true,false,80,front
+024,Polyester-Socken,A,socks,"Tennissocken mit bedruckbarem Schaft",22.90,offen,a4_flat,bedingt,true,false,80,front
 025,Stirnbänder,A,soft-head,"K-up Stirnband aus Bio-Baumwolle",24.90,offen,a4_flat,bedingt,true,false,140,front
 026,Schweißbänder,A,soft-head,"Daiber Terry Wristband",24.90,offen,a4_flat,bedingt,true,false,50,front
 027,Bandanas,A,soft-head,"K-up Fiesta - Bandana",24.90,offen,a4_flat,bedingt,true,false,95,front
@@ -30,76 +30,76 @@ sku,name,category,family,blank,preis_vk,status,printShape,machbarkeit,hasGLB,has
 029,Halstücher,A,soft-head,"Daiber Bandana",33.90,offen,a4_flat,bedingt,true,false,80,front
 030,Polyester-Schals,A,soft-head,"Beechfield Recycled Fleece Scarf",26.90,offen,a4_flat,bedingt,true,false,120,front
 031,Stoff-Aufnäher / Patches,A,patch,"Patch zum aufbügeln",19.99,offen,panel,bedingt,true,false,100,front
-032,Stofftragetaschen,B,tote,"Sublistar Einkaufstasche weiß mit Henkel 30x35 cm",21.90,offen,a4_flat,bedingt,true,false,140,front
-033,Einkaufstaschen / Shopper,B,tote,"Sublistar Einkaufstasche weiß mit Henkel 30x35 cm",20.90,anker,a4_flat,bedingt,true,false,140,front
-034,Turnbeutel,B,drawstring,"Sublistar Sportbeutel weiß 350x440 mm  schwarze Kordel",20.90,offen,a4_flat,bedingt,true,false,120,front
-035,Sportbeutel,B,drawstring,"Sublistar Sportbeutel weiß 350x440 mm  schwarze Kordel",20.90,offen,a4_flat,bedingt,true,false,120,front
+032,Stofftragetaschen,B,tote,"Einkaufstasche weiß mit Henkel 30x35 cm",21.90,offen,a4_flat,bedingt,true,false,140,front
+033,Einkaufstaschen / Shopper,B,tote,"Einkaufstasche weiß mit Henkel 30x35 cm",20.90,anker,a4_flat,bedingt,true,false,140,front
+034,Turnbeutel,B,drawstring,"Sportbeutel weiß 350x440 mm  schwarze Kordel",20.90,offen,a4_flat,bedingt,true,false,120,front
+035,Sportbeutel,B,drawstring,"Sportbeutel weiß 350x440 mm  schwarze Kordel",20.90,offen,a4_flat,bedingt,true,false,120,front
 037,Kosmetiktaschen,B,pouch,"Kosmetiktasche PARIS  bedruckbare Frontlasche 220x130x70",21.90,offen,a4_flat,bedingt,true,false,100,front
 038,Kulturbeutel,B,pouch,"Kulturbeutel schwarz  Frontlasche 220x150 mm",21.90,offen,a4_flat,bedingt,true,false,120,front
-039,Federmäppchen,B,pouch,"Sublistar Federmäppchen inkl. Stifte 210x160",21.90,offen,a4_flat,bedingt,true,false,80,front
-040,Stiftemäppchen,B,pouch,"Sublistar Stiftebox 230x90x70",21.90,offen,a4_flat,bedingt,true,false,80,front
+039,Federmäppchen,B,pouch,"Federmäppchen inkl. Stifte 210x160",21.90,offen,a4_flat,bedingt,true,false,80,front
+040,Stiftemäppchen,B,pouch,"Stiftebox 230x90x70",21.90,offen,a4_flat,bedingt,true,false,80,front
 041,Kleine Geldbörsen,B,pouch,"Geldbörse Klettverschluss 130x90",21.99,offen,a4_flat,bedingt,true,false,90,front
-042,Brillenetuis,B,pouch,"Brillen-Beutel Sublimation",21.99,offen,a4_flat,bedingt,true,false,70,front
+042,Brillenetuis,B,pouch,"Brillenbeutel",21.99,offen,a4_flat,bedingt,true,false,70,front
 043,Laptop-Hüllen,B,laptop,"BagBase Essential 13  Laptop Case",27.99,offen,a4_partial,eingeschraenkt,true,false,140,front
 044,Tablet-Hüllen,B,pouch,"BagBase Essential 13  Laptop Case",25.90,offen,a4_flat,bedingt,true,false,100,front
 045,Dokumententaschen,B,pouch,"Dokumententasche (offen)",,offen,a4_flat,bedingt,true,false,110,front
-046,Reisepasshüllen,B,pouch,"Filz Passhülle Subli",21.99,offen,panel,bedingt,true,false,60,front
-047,Kofferanhänger,B,pouch,"Kofferanhänger (offen)",,offen,panel,bedingt,true,false,50,front
-048,Schlüsselbänder / Lanyards,B,patch,"Schlüsselband",18.90,offen,panel,bedingt,true,false,30,front
-049,Schlüsselanhänger Polyester,B,hard-small,"Subli Leather Kunstleder eckig  Fläche 40x70",18.90,offen,panel,bedingt,true,false,20,front
-050,Kartenetuis,B,pouch,"Kartenetui (offen)",,offen,a4_flat,bedingt,true,false,70,front
-051,Dekokissenbezüge,C,pillow,"Kissenbezug weiß satiniert 40x40 / schwarz mit weißem Druckfeld 36x36 (45x45)",19.90,pilot,a4_flat,bedingt,true,false,180,front+back
-052,Kopfkissenbezüge,C,pillow,"Link Kitchen Wear Pillow Case Sublimation",19.99,offen,a4_flat,bedingt,true,false,180,front
+046,Reisepasshüllen,B,pouch,"Lederhülle für den Reisepass – weiß",21.99,offen,panel,bedingt,true,false,60,front
+047,Kofferanhänger,B,pouch,"Lederanhänger für Gepäck – weiß mit schwarzer Kordel  kuppelförmig",19.90,offen,panel,bedingt,true,false,50,front
+048,Schlüsselbänder / Lanyards,B,patch,"Schlüsselband aus Polyester",18.90,offen,panel,bedingt,true,false,30,front
+049,Schlüsselanhänger Polyester,B,hard-small,"Kunstleder-Anhänger  Druckfläche 40 × 70 mm",18.90,offen,panel,bedingt,true,false,20,front
+050,Kartenetuis,B,pouch,"Visitenkartenetui",21.99,offen,a4_flat,bedingt,true,false,70,front
+051,Dekokissenbezüge,C,pillow,"Kissenbezug 40 × 40 cm mit Reißverschluss",19.90,pilot,a4_flat,bedingt,true,false,180,front+back
+052,Kopfkissenbezüge,C,pillow,"Kissenbezug aus Polyester",19.99,offen,a4_flat,bedingt,true,false,180,front
 053,Zierkissenbezüge,C,pillow,"Kissenbezug weiß strukturiert 40x40",21.90,offen,a4_flat,bedingt,true,false,160,front
 054,Polyester-Küchentücher,C,towel,"The One Towelling® Kitchen Towel",21.90,offen,a4_flat,bedingt,true,false,500,front
 055,Geschirrtücher,C,towel,"Towel City Tea Towel",21.90,offen,a4_flat,bedingt,true,false,140,front
 056,Sporthandtücher Mikrofaser,C,towel,"Walkfrottier-Handtuch mit bedruckbarer PES-Bordüre",21.90,offen,a4_flat,bedingt,true,false,160,front
 057,Gästehandtücher,C,towel,"Walkfrottier-Handtuch mit bedruckbarer PES-Bordüre",21.90,offen,a4_flat,bedingt,true,false,150,front
 058,Tischsets,C,table-textile,"Hochglanz-Tischset Kunststoff  Korkrücken 395x285",24.90,offen,a4_flat,bedingt,true,false,120,front
-059,Tischläufer,C,table-textile,"Tischläufer (offen)",,offen,a4_flat,bedingt,true,false,140,front
-060,Stoffservietten,C,table-textile,"Stoffserviette",21.90,offen,panel,bedingt,true,false,80,front
-061,Kleine Tischdecken,C,table-textile,"Tischdecke (offen)",,offen,a4_flat,bedingt,true,false,180,front
+059,Tischläufer,C,table-textile,"Tischläufer aus Polyester  40 x 120 cm",28.90,offen,a4_flat,bedingt,true,false,140,front
+060,Stoffservietten,C,table-textile,"Stoffserviette aus Polyester",21.90,offen,panel,bedingt,true,false,80,front
+061,Kleine Tischdecken,C,table-textile,"Kleine Tischdecke",28.90,offen,a4_flat,bedingt,true,false,180,front
 062,Küchen- und Grillschürzen,C,apron,"Latzschürze weiß / schwarz (Fläche 235x255) 60x85",26.99,offen,a4_flat,bedingt,true,false,160,front
-063,Topflappen,C,potholder,"Topflappen für Sublimation (Topflappen-Set)",20.90,offen,panel,bedingt,true,false,100,front
-064,Untersetzer MDF,C,coaster,"Sublistar Hardboard-Untersetzer 100x100x3 glänzend weiß",20.90,offen,panel,bedingt,true,false,50,front
-065,Untersetzer Kork,C,coaster,"Untersetzer Kork (offen)",,offen,panel,bedingt,true,false,40,front
+063,Topflappen,C,potholder,"Topflappen aus Polyester  17 × 17 cm",20.90,offen,panel,bedingt,true,false,100,front
+064,Untersetzer MDF,C,coaster,"Hardboard-Untersetzer 100x100x3 glänzend weiß",20.90,offen,panel,bedingt,true,false,50,front
+065,Untersetzer Kork,C,coaster,"Untersetzer aus weißem Marmor und Kork – Kreis",20.90,offen,panel,bedingt,true,false,40,front
 066,Untersetzer Aluminium,C,coaster,"Untersetzer Alu (offen)",,offen,panel,bedingt,true,false,60,front
-067,Kleine Wandbilder Aluminium,C,panel,"Aluschild für Sublimation",27.90,offen,panel,bedingt,true,false,80,front
+067,Kleine Wandbilder Aluminium,C,panel,"Aluminiumschild 150 × 200 mm",27.90,offen,panel,bedingt,true,false,80,front
 068,Fotoschilder,C,panel,"Fotoschild (offen)",,offen,panel,bedingt,true,false,70,front
 069,Sublimations-Fotopaneele,C,panel,"Sperrholz-Fotopanel 203x254x5",27.90,offen,panel,bedingt,true,false,70,front
-070,Dekorative MDF-Schilder,C,panel,"MDF-Schild (offen)",,offen,panel,bedingt,true,false,90,front
-071,Türschilder,C,panel,"Türschild",21.90,offen,panel,bedingt,true,false,60,front
-072,Namensschilder,C,panel,"Namensschild (offen)",,offen,panel,bedingt,true,false,40,front
-073,Tischschilder,C,panel,"Tischschild (offen)",,offen,panel,bedingt,true,false,50,front
+070,Dekorative MDF-Schilder,C,panel,"Gartenschild aus MDF  10 x 17 cm",21.90,offen,panel,bedingt,true,false,90,front
+071,Türschilder,C,panel,"Türschild aus Kunststoff  oval",21.90,offen,panel,bedingt,true,false,60,front
+072,Namensschilder,C,panel,"Acryl-Namensschild 7 6 x 4 5 cm",21.90,offen,panel,bedingt,true,false,40,front
+073,Tischschilder,C,panel,"Acryl-Tischschild 10 x 15 cm mit Sockel",21.90,offen,panel,bedingt,true,false,50,front
 074,Wanduhrenrohlinge,C,clock,"Glaswanduhr Ø 290 inkl. Uhrwerk",29.90,offen,panel,bedingt,true,false,100,front
-075,Kleine Dekofahnen,C,flag,"Dekofahne (offen)",,offen,a4_flat,bedingt,true,false,100,front
-076,Wimpel,C,flag,"Wimpel Subli",22.90,offen,panel,bedingt,true,false,80,front
-077,Kleine Stoffbanner,C,flag,"Stoffbanner (offen)",,offen,a4_flat,bedingt,true,false,120,front
+075,Kleine Dekofahnen,C,flag,"Flagge 45 x 30 cm",22.90,offen,a4_flat,bedingt,true,false,100,front
+076,Wimpel,C,flag,"Wimpel in Leinenoptik",22.90,offen,panel,bedingt,true,false,80,front
+077,Kleine Stoffbanner,C,flag,"Fahne 68 x 47 cm",22.90,offen,a4_flat,bedingt,true,false,120,front
 078,Mauspads,D,mousepad,"Textil-Mousepad 230x190  schwarze Gummirückseite",17.90,offen,a4_flat,bedingt,true,false,80,front
-081,Handyhüllen,D,phone,"Sublimations-Handyhüllen-Rohlinge für iPhone  glänzend  6er-Set",20.90,offen,panel,bedingt,true,false,40,front
-082,Schlüsselanhänger Metall,D,hard-small,"Sublimation Schlüsselanhänger – Metall",18.90,offen,panel,bedingt,true,false,30,front
-083,Schlüsselanhänger MDF,D,hard-small,"Sublistar MDF-Schlüsselanhänger 40x60 beidseitig",18.90,offen,panel,bedingt,true,false,20,front
+081,Handyhüllen,D,phone,"Handyhülle mit Aluminium-Druckeinleger (iPhone)",20.90,offen,panel,bedingt,true,false,40,front
+082,Schlüsselanhänger Metall,D,hard-small,"Schlüsselanhänger aus Aluminium",18.90,offen,panel,bedingt,true,false,30,front
+083,Schlüsselanhänger MDF,D,hard-small,"MDF-Schlüsselanhänger 40x60 beidseitig",18.90,offen,panel,bedingt,true,false,20,front
 084,Kühlschrankmagnete,D,hard-small,"Metallmagnet 60x60 mit weißem Alu-Einsatz",18.90,offen,panel,bedingt,true,false,20,front
 085,Flaschenöffner,D,hard-small,"Flaschenöffner mit Holzgriff 174x40",18.90,offen,panel,bedingt,true,false,40,front
-086,Lesezeichen Aluminium,D,hard-small,"Lesezeichen",18.90,offen,panel,bedingt,true,false,30,front
+086,Lesezeichen Aluminium,D,hard-small,"Lesezeichen aus Aluminium  32 × 128 mm",18.90,offen,panel,bedingt,true,false,30,front
 087,Foto-Puzzles bis A4,D,puzzle,"Postkartonpuzzle 110x165 (nicht A4)",20.90,offen,a4_flat,bedingt,true,false,200,front
-088,Untersetzer-Sets,D,coaster,"Untersetzer-Set (offen)",,offen,panel,bedingt,true,false,50,front
-089,Visitenkarten Metall,D,hard-small,"Visitenkarte Metall (offen)",,offen,panel,bedingt,true,false,30,front
-090,Kleine Ausweisschilder,D,hard-small,"Ausweisschild (offen)",,offen,panel,bedingt,true,false,30,front
-091,Namensplaketten,D,hard-small,"Namensplakette (offen)",,offen,panel,bedingt,true,false,40,front
-092,Notizbücher,D,notebook,"Notizbuch (offen)",,offen,a4_flat,bedingt,true,false,200,front
+088,Untersetzer-Sets,D,coaster,"Hartfaser-Untersetzer 100 × 100 mm  4er-Set",23.90,offen,panel,bedingt,true,false,50,front
+089,Visitenkarten Metall,D,hard-small,"Visitenkarte aus Metall  weiß",18.90,offen,panel,bedingt,true,false,30,front
+090,Kleine Ausweisschilder,D,hard-small,"Leder-Ausweis 8 2 x 4 4 cm – weiß",18.90,offen,panel,bedingt,true,false,30,front
+091,Namensplaketten,D,hard-small,"Acryl-Namensschild 7 6 x 4 5 cm – oval",18.90,offen,panel,bedingt,true,false,40,front
+092,Notizbücher,D,notebook,"A6-Notizbuch mit Spiralbindung und PET-Einband",18.90,offen,a4_flat,bedingt,true,false,200,front
 093,Dekorative Fototafeln,D,panel,"Sperrholz-Fotopanel 203x254x5",21.90,offen,panel,bedingt,true,false,100,front
-094,Weihnachtsanhänger,D,hard-small,"Weihnachtsanhänger (offen)",,offen,panel,bedingt,true,false,20,front
-095,Weihnachtsbaum-Ornamente,D,hard-small,"Weihnachtsornament (offen)",,offen,panel,bedingt,true,false,25,front
-096,Geschenkanhänger,D,hard-small,"Geschenkanhänger (offen)",,offen,panel,bedingt,true,false,15,front
-097,Hundemarken,D,hard-small,"Sublimationsrohling Hundemarke in Knochenform aus Aluminium",18.90,offen,panel,bedingt,true,false,30,front
-098,Haustier-Namensschilder,D,hard-small,"Anhänger Herz für Tiere",18.90,offen,panel,bedingt,true,false,30,front
+094,Weihnachtsanhänger,D,hard-small,"Holz-Weihnachtsbaumanhänger – Bäumchen",18.90,offen,panel,bedingt,true,false,20,front
+095,Weihnachtsbaum-Ornamente,D,hard-small,"Metall-Weihnachtsbaumanhänger – Stern",18.90,offen,panel,bedingt,true,false,25,front
+096,Geschenkanhänger,D,hard-small,"Geschenkanhänger",18.90,offen,panel,bedingt,true,false,15,front
+097,Hundemarken,D,hard-small,"Hundemarke aus Aluminium in Knochenform",18.90,offen,panel,bedingt,true,false,30,front
+098,Haustier-Namensschilder,D,hard-small,"Herz-Anhänger aus Aluminium",18.90,offen,panel,bedingt,true,false,30,front
 099,Kleine Bilderrahmen,D,hard-small,"Sperrholz-Bilderrahmen 203x254  Ausschnitt 102x152",21.90,offen,panel,bedingt,true,false,100,front
-100,Schmuckanhänger,D,hard-small,"Schmuckanhänger (offen)",,offen,panel,bedingt,true,false,20,front
+100,Schmuckanhänger,D,hard-small,"Anhänger in Form eines Kreises an einer Kette",18.90,offen,panel,bedingt,true,false,20,front
 101,Kleine Fotokacheln Keramik,D,hard-small,"Keramikfliese 108x108x5 hochglänzend",19.90,offen,panel,bedingt,true,false,80,front
 102,Keramiktassen 6 oz,E,mug,"Keramiktasse 6 oz inkl. Unterteller  H 70 Ø 73",21.90,pruefen,wrap_cylinder,pruefen,true,false,300,wrap
 103,Keramiktassen 9 oz,E,mug,"Schlanke Keramiktasse 10 oz  H 105 Ø 74",21.90,pruefen,wrap_cylinder,pruefen,true,false,320,wrap
-104,Keramiktassen 11 oz,E,mug,"Keramiktasse 11 oz weiß / schwarz NORA  H 95 Ø 82",20.99,pruefen,wrap_cylinder,pruefen,true,false,340,wrap
+104,Keramiktassen 11 oz,E,mug,"Keramiktasse 11 oz  H 95 mm  Ø 82 mm",20.99,pruefen,wrap_cylinder,pruefen,true,false,340,wrap
 105,Keramiktassen 12 oz,E,mug,"Konische Keramiktasse 12 oz  H 100 Ø 89 oben",21.90,pruefen,wrap_cylinder,pruefen,true,false,360,wrap
 106,Zweifarbige Tassen,E,mug,"Keramiktasse TWO TONES 11 oz schwarz",22.90,pruefen,wrap_cylinder,pruefen,true,false,340,wrap
 107,Magic Mugs,E,mug,"Farbwechseltasse 11 oz schwarz",24.90,pruefen,wrap_cylinder,pruefen,true,false,340,wrap
@@ -111,20 +111,20 @@ sku,name,category,family,blank,preis_vk,status,printShape,machbarkeit,hasGLB,has
 113,Aluminium-Trinkflaschen,E,bottle,"Aluminium-Trinkflasche 400–600 ml mit Karabiner",26.90,pruefen,wrap_cylinder,pruefen,true,false,320,wrap
 114,Campingbecher,E,mug,"Emailletasse 18 oz weiß  schwarzer Rand  H 90 Ø 90",21.90,pruefen,wrap_cylinder,pruefen,true,false,300,wrap
 115,Kinderbecher,E,mug,"Kunststofftasse 6 oz  H 73 Ø 72",22.99,pruefen,wrap_cylinder,pruefen,true,false,280,wrap
-116,Stiftehalter in Becherform,E,mug,"Stiftebecher für Sublimation",21.90,pruefen,wrap_cylinder,pruefen,true,false,320,wrap
+116,Stiftehalter in Becherform,E,mug,"Stiftebecher aus Keramik",21.90,pruefen,wrap_cylinder,pruefen,true,false,320,wrap
 117,Basecaps,F,cap,"Beechfield Ultimate 6 Panel Cap",23.90,pruefen,cap_front,pruefen,true,false,120,front
 118,Trucker-Caps,F,cap,"Beechfield Snapback Trucker",24.90,pruefen,cap_front,pruefen,true,false,110,front
 119,5-Panel-Caps,F,cap,"Beechfield Original 5 Panel Cap",23.90,pruefen,cap_front,pruefen,true,false,115,front
 120,Sportcaps,F,cap,"Result Headwear Sport Cap",23.90,pruefen,cap_front,pruefen,true,false,100,front
 121,Kindercaps,F,cap,"K-up Orlando Kids - 6-Panel-Kappe",23.90,pruefen,cap_front,pruefen,true,false,260,front
 122,Visors,F,visor,"Beechfield Sports Visor",23.90,pruefen,cap_front,pruefen,true,false,80,front
-123,Runde Sublimationsteller,G,plate,"Sublimationsteller rund (offen)",,pruefen,circle,pruefen,true,false,400,front
-124,Kleine Dekorationsteller,G,plate,"Dekorationsteller klein (offen)",,pruefen,circle,pruefen,true,false,300,front
-125,Große Dekorationsteller,G,plate,"Dekorationsteller groß (offen)",,pruefen,circle,pruefen,true,false,500,front
-126,Unterteller,G,plate,"Unterteller (offen)",,pruefen,circle,pruefen,true,false,250,front
-127,Kugelschreiber,H,pen,"Kugelschreiber (offen)",,pruefen,wrap_cylinder,pruefen,true,false,20,wrap
-128,Werbestifte,H,pen,"Werbestift (offen)",,pruefen,wrap_cylinder,pruefen,true,false,18,wrap
-129,Schreibgeräte hitzefest,H,pen,"Schreibgerät hitzefest (offen)",,pruefen,wrap_cylinder,pruefen,true,false,22,wrap
+123,Runde Sublimationsteller,G,plate,"Teller 20 5 cm mit Unterteller",24.90,pruefen,circle,pruefen,true,false,400,front
+124,Kleine Dekorationsteller,G,plate,"Teller 15 5 cm mit Untersetzer",24.90,pruefen,circle,pruefen,true,false,300,front
+125,Große Dekorationsteller,G,plate,"Großer Teller  27 cm  mit Untersetzer",28.90,pruefen,circle,pruefen,true,false,500,front
+126,Unterteller,G,plate,"18-cm-Teller mit Unterteller",24.90,pruefen,circle,pruefen,true,false,250,front
+127,Kugelschreiber,H,pen,"Kugelschreiber – weißer Schaft",18.90,pruefen,wrap_cylinder,pruefen,true,false,20,wrap
+128,Werbestifte,H,pen,"Kugelschreiber mit quadratischem Schaft",18.90,pruefen,wrap_cylinder,pruefen,true,false,18,wrap
+129,Schreibgeräte hitzefest,H,pen,"Kugelschreiber mit weißem Schaft",18.90,pruefen,wrap_cylinder,pruefen,true,false,22,wrap
 130,Polyester-Sneaker,I,shoe,"Polyester-Sneaker (offen)",,pruefen,shoe,pruefen,true,false,400,panel
 131,Leichte Stoffschuhe,I,shoe,"Stoffschuh (offen)",,pruefen,shoe,pruefen,true,false,350,panel
 132,Schuhoberteile,I,shoe,"Schuhoberteil (offen)",,pruefen,shoe,pruefen,true,false,200,panel
