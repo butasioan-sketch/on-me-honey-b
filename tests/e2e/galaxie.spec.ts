@@ -41,6 +41,33 @@ test("all products page shows the galaxy with logo canvas, categories and a pric
   expect((await request.get(ringe[0].produkte[0].medaillon)).ok()).toBe(true);
 });
 
+test("galaxy gives the scene its own space on desktop and mobile @smoke", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  const galaxy = page.getByTestId("produkt-galaxie");
+  const scene = galaxy.locator(".galaxie-buehne");
+  const card = galaxy.getByTestId("galaxie-karte");
+  const desktopScene = (await scene.boundingBox())!;
+  const desktopCard = (await card.boundingBox())!;
+  expect(desktopScene.height).toBeGreaterThanOrEqual(180);
+  expect(desktopCard.x).toBeGreaterThanOrEqual(
+    desktopScene.x + desktopScene.width,
+  );
+
+  await page.setViewportSize({ width: 390, height: 720 });
+  const mobileScene = (await scene.boundingBox())!;
+  const mobileCard = (await card.boundingBox())!;
+  expect(mobileScene.height).toBeGreaterThanOrEqual(180);
+  expect(mobileCard.y).toBeGreaterThanOrEqual(
+    mobileScene.y + mobileScene.height,
+  );
+  await expect(
+    card.getByRole("link", { name: "Kategorie entdecken" }),
+  ).toBeVisible();
+});
+
 test("galaxy turns with arrow button, keyboard and category buttons @smoke", async ({
   page,
 }) => {

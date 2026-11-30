@@ -486,7 +486,16 @@ function Neuzeichnen({ dep }: { dep: unknown[] }) {
   return null;
 }
 
-function Staub({ rMax, schwach }: { rMax: number; schwach: boolean }) {
+function Staub({
+  rMax,
+  schwach,
+  bewegt,
+}: {
+  rMax: number;
+  schwach: boolean;
+  bewegt: boolean;
+}) {
+  const punkte = useRef<THREE.Points>(null);
   const pos = useMemo(
     () => staubPunkte(schwach ? 420 : 1100, rMax),
     [rMax, schwach],
@@ -494,19 +503,27 @@ function Staub({ rMax, schwach }: { rMax: number; schwach: boolean }) {
   const geo = useMemo(() => {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.scale(1, 1, 1 / ARM_E);
     return g;
   }, [pos]);
+  useFrame((_, dt) => {
+    if (bewegt && punkte.current) {
+      punkte.current.rotation.y += Math.min(dt, 0.05) * 0.045;
+    }
+  });
   return (
-    <points geometry={geo}>
-      <pointsMaterial
-        color="#cbb98a"
-        size={0.07}
-        transparent
-        opacity={0.5}
-        depthWrite={false}
-        sizeAttenuation
-      />
-    </points>
+    <group scale={[1, 1, ARM_E]}>
+      <points ref={punkte} geometry={geo}>
+        <pointsMaterial
+          color="#cbb98a"
+          size={0.09}
+          transparent
+          opacity={0.64}
+          depthWrite={false}
+          sizeAttenuation
+        />
+      </points>
+    </group>
   );
 }
 
@@ -593,7 +610,7 @@ export default function GalaxieSzene(props: SzeneProps) {
           fade
           speed={0}
         />
-        <Staub rMax={rMax} schwach={schwach} />
+        <Staub rMax={rMax} schwach={schwach} bewegt={bewegt && !zahlung} />
         <Sonne gross={!einzeln} ruhig={ruhig} />
         {ringe.map((ring, i) =>
           einzeln && i !== aktiv ? null : (
