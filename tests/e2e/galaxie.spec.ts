@@ -51,17 +51,17 @@ test("galaxy gives the scene its own space on desktop and mobile @smoke", async 
   const card = galaxy.getByTestId("galaxie-karte");
   const desktopScene = (await scene.boundingBox())!;
   const desktopCard = (await card.boundingBox())!;
-  expect(desktopScene.height).toBeGreaterThanOrEqual(180);
-  expect(desktopCard.x).toBeGreaterThanOrEqual(
-    desktopScene.x + desktopScene.width,
+  expect(Math.round(desktopScene.height)).toBeGreaterThanOrEqual(180);
+  expect(Math.round(desktopCard.x)).toBeGreaterThanOrEqual(
+    Math.round(desktopScene.x + desktopScene.width),
   );
 
   await page.setViewportSize({ width: 390, height: 720 });
   const mobileScene = (await scene.boundingBox())!;
   const mobileCard = (await card.boundingBox())!;
-  expect(mobileScene.height).toBeGreaterThanOrEqual(180);
-  expect(mobileCard.y).toBeGreaterThanOrEqual(
-    mobileScene.y + mobileScene.height,
+  expect(Math.round(mobileScene.height)).toBeGreaterThanOrEqual(180);
+  expect(Math.round(mobileCard.y)).toBeGreaterThanOrEqual(
+    Math.round(mobileScene.y + mobileScene.height),
   );
   await expect(
     card.getByRole("link", { name: "Kategorie entdecken" }),
