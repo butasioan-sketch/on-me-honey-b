@@ -105,6 +105,10 @@ export default async function CategoryPage({
   const info = CATEGORY_INFO[categoryKey];
   const copy = CATEGORY_COPY[categoryKey];
   const ringe = galaxieRinge();
+  const ring = ringe.find((r) => r.id === categoryKey);
+  // nur Farben nennen, die es in dieser Kategorie wirklich gibt
+  const hatSchwarz = !!ring?.produkte.some((p) => p.farben.includes("schwarz"));
+  const farbText = hatSchwarz ? "Weiß und Schwarz" : "Weiß";
 
   return (
     <>
@@ -118,8 +122,8 @@ export default async function CategoryPage({
           )}
           einzeln
           kicker="Kategorie"
-          titel={info.name}
-          untertitel={`${products.length} Produkte · Weiß & Schwarz · dreh die Bahn und wähle dein Produkt`}
+          titel={ring?.name ?? info.name}
+          untertitel={`${products.length} ${products.length === 1 ? "Produkt" : "Produkte"} in ${farbText}. Dreh die Bahn und entdecke dein Lieblingsstück.`}
         />
         <div
           style={{ padding: "3rem 2rem", maxWidth: "1400px", margin: "0 auto" }}
