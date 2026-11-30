@@ -34,6 +34,10 @@ const PODEST_HINTEN = new THREE.Color("#3a2c14");
 const PODEST_VORN = new THREE.Color("#a6843c");
 /** Eigendrehung inaktiver Bahnen (rad/s), abwechselnde Richtung */
 const AUTO = 0.06;
+const SONNE = {
+  gesamt: { y: 1.1, scale: 0.82 },
+  kategorie: { y: 0.85, scale: 0.65 },
+};
 
 export interface SzeneProps {
   ringe: GalaxieRing[];
@@ -82,9 +86,8 @@ function KameraPassung({
   const { size, invalidate, get } = useThree();
   useEffect(() => {
     const cam = get().camera as THREE.PerspectiveCamera;
-    const sunY = einzeln ? 0.85 : 1.05;
-    const sunS = einzeln ? 0.5 : 0.62;
-    const logoOben = sunY + sunS * 1.35;
+    const sonne = einzeln ? SONNE.kategorie : SONNE.gesamt;
+    const logoOben = sonne.y + sonne.scale * 1.35;
     const vorneMedaillon = einzeln ? 1.3 : 1.15;
     const punkte = [
       new THREE.Vector3(-rMax * (einzeln ? 1.22 : 1.02), 0.45, 0),
@@ -248,9 +251,9 @@ function Sonne({ gross, ruhig }: { gross: boolean; ruhig: boolean }) {
       );
     }
   });
-  const s = gross ? 0.62 : 0.5;
+  const sonne = gross ? SONNE.gesamt : SONNE.kategorie;
   return (
-    <group position={[0, gross ? 1.05 : 0.85, 0]} scale={s}>
+    <group position={[0, sonne.y, 0]} scale={sonne.scale}>
       <Billboard>
         <mesh scale={[2.5, 2.5, 1]} position={[0, 0, -0.15]} renderOrder={1}>
           <planeGeometry />
