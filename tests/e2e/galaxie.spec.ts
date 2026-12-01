@@ -63,9 +63,7 @@ test("galaxy gives the scene its own space on desktop and mobile @smoke", async 
   expect(Math.round(mobileCard.y)).toBeGreaterThanOrEqual(
     Math.round(mobileScene.y + mobileScene.height),
   );
-  await expect(
-    card.getByRole("button", { name: "Scheibe öffnen" }),
-  ).toBeVisible();
+  await expect(card.locator("a.galaxie-knopf")).toBeVisible();
 });
 
 test("galaxy turns with arrow button, keyboard and category buttons @smoke", async ({
@@ -127,41 +125,36 @@ test("fast clicks during the turn animation move exactly one product each @smoke
   await expect(name).toHaveText(ringe[0].produkte[1].name);
 });
 
-test("home cryptex: arrows pick a disc, opening shows its products, back and Escape close it @smoke", async ({
+test("home cryptex: a disc picks its category, the orbit turns, the card links the product @smoke", async ({
   page,
 }) => {
   await page.goto("/");
   const g = page.getByTestId("produkt-galaxie");
   await expect(g).toHaveAttribute("data-bereit", "1");
-  await expect(g).toHaveAttribute("data-cryptex", "zu");
   const karte = g.getByTestId("galaxie-karte");
-  await expect(karte).toContainText(`Scheibe 01 von ${ringe.length}`);
-  await expect(karte).toContainText(ringe[0].name);
-  // geschlossen wählen die Pfeile die Scheibe, nicht das Produkt
-  await g.getByRole("button", { name: "Nächste Kategorie" }).click();
-  await expect(karte).toContainText(ringe[1].name);
-  await karte.getByRole("button", { name: "Scheibe öffnen" }).click();
-  await expect(g).toHaveAttribute("data-cryptex", "offen");
   const name = karte.locator(".galaxie-karte-name");
-  await expect(name).toHaveText(ringe[1].produkte[0].name);
-  await expect(karte.locator("a.galaxie-knopf")).toHaveAttribute(
+  // Beim Laden ist die erste Scheibe offen
+  await expect(name).toHaveText(ringe[0].produkte[0].name);
+  await expect(karte.locator(".galaxie-karte-kat a")).toHaveAttribute(
     "href",
-    ringe[1].produkte[0].href,
+    `/categories/${ringe[0].id}`,
   );
-  await expect(karte).toContainText(euro(ringe[1].produkte[0].preis));
-  // offen drehen die Pfeile die Bahn
-  await g.getByRole("button", { name: "Nächstes Produkt" }).click();
-  await expect(name).toHaveText(ringe[1].produkte[1].name);
-  await g.getByRole("button", { name: /Zurück zum Cryptex/ }).click();
-  await expect(g).toHaveAttribute("data-cryptex", "zu");
-  // Pille öffnet direkt, Escape schließt
+  // Scheibe (Pille) wählen: Bahn dieser Kategorie, vorderes Produkt mit Preis und Link
   await g
     .getByRole("navigation", { name: "Kategorien" })
     .getByRole("button", { name: ringe[2].name })
     .click();
-  await expect(g).toHaveAttribute("data-cryptex", "offen");
   await expect(name).toHaveText(ringe[2].produkte[0].name);
-  await g.focus();
-  await page.keyboard.press("Escape");
-  await expect(g).toHaveAttribute("data-cryptex", "zu");
+  await expect(karte).toContainText(euro(ringe[2].produkte[0].preis));
+  await expect(karte.locator("a.galaxie-knopf")).toHaveAttribute(
+    "href",
+    ringe[2].produkte[0].href,
+  );
+  await expect(karte.locator(".galaxie-karte-kat a")).toHaveAttribute(
+    "href",
+    `/categories/${ringe[2].id}`,
+  );
+  // Pfeil dreht die Bahn um genau ein Produkt
+  await g.getByRole("button", { name: "Nächstes Produkt" }).click();
+  await expect(name).toHaveText(ringe[2].produkte[1].name);
 });

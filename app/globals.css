@@ -1459,37 +1459,6 @@ textarea {
   line-height: 1.7;
   margin: 0;
 }
-/* Cryptex (01.12.2026): Rückweg aus der geöffneten Scheibe */
-.galaxie-zurueck {
-  position: absolute;
-  top: 0.6rem;
-  left: clamp(0.75rem, 3vw, 3rem);
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 44px;
-  padding: 0.45rem 0.95rem;
-  border-radius: 999px;
-  border: 1.5px solid rgba(212, 175, 55, 0.85);
-  background: rgba(10, 9, 7, 0.88);
-  color: var(--gold-hell);
-  font-size: 0.88rem;
-  cursor: pointer;
-}
-.galaxie-zurueck span {
-  font-size: 1.3rem;
-  line-height: 1;
-}
-.galaxie-zurueck:hover,
-.galaxie-zurueck:focus-visible {
-  background: var(--gold);
-  color: #111;
-}
-.galaxie-cryptex[data-cryptex="zu"] .galaxie-buehne {
-  cursor: default;
-  touch-action: auto;
-}
 .galaxie-karte-kat a {
   color: inherit;
   text-decoration: underline;
@@ -1499,4 +1468,8 @@ button.galaxie-knopf {
   font-family: inherit;
   border: 0;
   cursor: pointer;
+}
+.galaxie-pille-zahl {
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
 }
