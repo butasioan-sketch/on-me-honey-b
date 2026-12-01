@@ -90,9 +90,10 @@ export default function HomeView({ locale }: { locale: Locale }) {
       <ProduktGalaxie
         ringe={galaxieRinge()}
         ebene="h2"
-        kicker="Entdecke unsere Produkt-Galaxie"
+        cryptex
+        kicker="Der ON ME HONEY B Cryptex"
         titel={`${totalProducts} Produkte`}
-        untertitel={`${categories.length} Kategorien, eine Galaxie: Dreh die Bahnen und entdecke dein Lieblingsstück – gestaltet mit deinem eigenen Motiv.`}
+        untertitel={`${categories.length} Scheiben, ${categories.length} Kategorien: Öffne eine Scheibe und ihre Produkte kreisen um unser Logo – gestaltet mit deinem eigenen Motiv.`}
       />
 
       <ProductHeroSection locale={locale} />

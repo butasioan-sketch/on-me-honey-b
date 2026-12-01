@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
   type MutableRefObject,
+  type ReactNode,
 } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Billboard, Line, Stars, useTexture } from "@react-three/drei";
@@ -26,6 +27,7 @@ import {
   staubPunkte,
   type V3,
 } from "@/lib/catalog/galaxie-arm";
+import { CRYPTEX, Cryptex, cryptexBreite } from "./Cryptex";
 
 /** Gold bleibt unter dem Himmel: hinten fast weg, vorn nur ein ruhiger Saum. */
 const GOLD = new THREE.Color("#c6a15a");
@@ -50,6 +52,13 @@ export interface SzeneProps {
   /** Wechselt, wenn ein anderes Produkt nach vorn kommt. Dann fliegt die Kamera. */
   reise: string;
   onWaehle: (ring: number, produkt: number) => void;
+  /** Startseite: Cryptex. Geschlossen stehen die Kategorien als Scheiben, offen ist die
+   *  gewählte Scheibe die Umlaufbahn ihrer Produkte. */
+  cryptex?: {
+    offen: boolean;
+    onOeffne: (ring: number) => void;
+    istGezogen: () => boolean;
+  };
 }
 
 /** Bahnradius je Ring */
@@ -78,10 +87,13 @@ function KameraPassung({
   rMax,
   einzeln,
   zielRef,
+  cryptexB,
 }: {
   rMax: number;
   einzeln: boolean;
   zielRef: MutableRefObject<KameraZiel | null>;
+  /** Breite des geschlossenen Cryptex (dann wird er statt der Bahnen eingepasst) */
+  cryptexB?: number;
 }) {
   const { size, invalidate, get } = useThree();
   useEffect(() => {
@@ -89,17 +101,39 @@ function KameraPassung({
     const sonne = einzeln ? SONNE.kategorie : SONNE.gesamt;
     const logoOben = sonne.y + sonne.scale * 1.35;
     const vorneMedaillon = einzeln ? 1.3 : 1.15;
-    const punkte = [
-      new THREE.Vector3(-rMax * (einzeln ? 1.22 : 1.02), 0.45, 0),
-      new THREE.Vector3(rMax * (einzeln ? 1.22 : 1.02), 0.45, 0),
-      new THREE.Vector3(0, logoOben, 0),
-      new THREE.Vector3(0, vorneMedaillon, rMax * ARM_E),
-      new THREE.Vector3(0, 0.15, -rMax * ARM_E),
-    ];
-    const look = new THREE.Vector3(0, einzeln ? 0.5 : 0.65, 0);
+    const R = CRYPTEX.R * 1.15;
+    const punkte = cryptexB
+      ? [
+          new THREE.Vector3(-cryptexB / 2, 0, 0),
+          new THREE.Vector3(cryptexB / 2, 0, 0),
+          new THREE.Vector3(0, R, R * 0.4),
+          new THREE.Vector3(0, -R, R * 0.4),
+        ]
+      : [
+          new THREE.Vector3(-rMax * (einzeln ? 1.22 : 1.02), 0.45, 0),
+          new THREE.Vector3(rMax * (einzeln ? 1.22 : 1.02), 0.45, 0),
+          new THREE.Vector3(0, logoOben, 0),
+          new THREE.Vector3(0, vorneMedaillon, rMax * ARM_E),
+          new THREE.Vector3(0, 0.15, -rMax * ARM_E),
+        ];
+    const look = cryptexB
+      ? new THREE.Vector3(0, 0, 0)
+      : new THREE.Vector3(0, einzeln ? 0.5 : 0.65, 0);
+    // Der Cryptex ist breit und flach: horizontal höchstens ~38° Blickwinkel, sonst
+    // verzerren die äußeren Scheiben. Die Bahnen behalten 40° senkrecht.
+    const aspekt = size.width / Math.max(1, size.height);
+    cam.fov = cryptexB
+      ? Math.min(
+          40,
+          (2 * Math.atan(Math.tan((38 * Math.PI) / 360) / aspekt) * 180) /
+            Math.PI,
+        )
+      : 40;
+    cam.updateProjectionMatrix();
     const passt = (d: number) => {
-      // Flach genug, dass die offenen Arme die breite Bühne füllen.
-      cam.position.set(0, d * 0.32, d * 0.95);
+      // Flach genug, dass die offenen Arme die breite Bühne füllen; den Cryptex leicht von oben.
+      if (cryptexB) cam.position.set(0, d * 0.2, d * 0.98);
+      else cam.position.set(0, d * 0.32, d * 0.95);
       cam.lookAt(look);
       cam.updateProjectionMatrix();
       cam.updateMatrixWorld(true);
@@ -118,7 +152,16 @@ function KameraPassung({
     passt(hi);
     zielRef.current = { pos: cam.position.clone(), look: look.clone() };
     invalidate();
-  }, [get, size.width, size.height, rMax, einzeln, invalidate, zielRef]);
+  }, [
+    get,
+    size.width,
+    size.height,
+    rMax,
+    einzeln,
+    invalidate,
+    zielRef,
+    cryptexB,
+  ]);
   return null;
 }
 
@@ -530,6 +573,108 @@ function Staub({
   );
 }
 
+/** Treibt den Öffnungsfortschritt (0 zu, 1 offen) und ruft dabei neue Bilder ab. */
+function CryptexUhr({
+  offen,
+  aktiv,
+  ruhig,
+  fortschrittRef,
+}: {
+  offen: boolean;
+  aktiv: number;
+  ruhig: boolean;
+  fortschrittRef: MutableRefObject<number>;
+}) {
+  const invalidate = useThree((s) => s.invalidate);
+  const roh = useRef(offen ? 1 : 0);
+  const letzteKat = useRef(aktiv);
+  useEffect(() => {
+    // Kategorie wechselt im offenen Zustand: neue Scheibe löst sich von vorn
+    if (aktiv !== letzteKat.current) {
+      letzteKat.current = aktiv;
+      if (offen) roh.current = 0;
+    }
+    invalidate();
+  }, [aktiv, offen, invalidate]);
+  useFrame((_, dt) => {
+    const ziel = offen ? 1 : 0;
+    if (ruhig) roh.current = ziel;
+    else if (roh.current !== ziel) {
+      const s = Math.min(dt, 0.05) / 1.1;
+      roh.current =
+        ziel > roh.current
+          ? Math.min(ziel, roh.current + s)
+          : Math.max(ziel, roh.current - s);
+    }
+    const x = roh.current;
+    fortschrittRef.current =
+      x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    if (roh.current !== ziel) invalidate();
+  });
+  return null;
+}
+
+/** Sonne: geschlossen sitzt sie klein in der Mitte des Cryptex, offen über der Bahn. */
+function SonnenLage({
+  fortschrittRef,
+  children,
+}: {
+  fortschrittRef: MutableRefObject<number>;
+  children: ReactNode;
+}) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (!g.current) return;
+    const e = fortschrittRef.current;
+    // geschlossen: Mittelpunkt y=0, Größe 0,9 der Kategorie-Sonne
+    const s = 0.9 + 0.1 * e;
+    g.current.scale.setScalar(s);
+    g.current.position.y = -SONNE.kategorie.y * 0.9 * (1 - e);
+  });
+  return <group ref={g}>{children}</group>;
+}
+
+/** Markenlogo in der Mitte (Jonny 01.12.2026: „in die Mitte muss ON ME HONEY B stehen“) */
+function Logo() {
+  const tex = useTexture("/logo-galaxie.webp", (t) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+  });
+  const s = SONNE.kategorie.scale * 2.5;
+  return (
+    <Billboard position={[0, SONNE.kategorie.y, 0]}>
+      <mesh scale={[s, s, 1]} position={[0, 0, 0.9]} renderOrder={2}>
+        <planeGeometry />
+        <meshBasicMaterial
+          map={tex}
+          transparent
+          toneMapped={false}
+          depthWrite={false}
+        />
+      </mesh>
+    </Billboard>
+  );
+}
+
+/** Produkte der Bahn entfalten sich aus der Mitte, wenn die Scheibe liegt. */
+function Entfalten({
+  fortschrittRef,
+  children,
+}: {
+  fortschrittRef: MutableRefObject<number>;
+  children: ReactNode;
+}) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (!g.current) return;
+    const t = Math.max(0, Math.min(1, (fortschrittRef.current - 0.45) / 0.55));
+    const s = t * t * (3 - 2 * t);
+    g.current.visible = s > 0.002;
+    g.current.scale.setScalar(Math.max(0.001, s));
+  });
+  return <group ref={g}>{children}</group>;
+}
+
 export default function GalaxieSzene(props: SzeneProps) {
   const {
     ringe,
@@ -540,7 +685,9 @@ export default function GalaxieSzene(props: SzeneProps) {
     sichtbar,
     reise,
     onWaehle,
+    cryptex,
   } = props;
+  const fortschrittRef = useRef(cryptex?.offen ? 1 : 0);
   const [schwach, setSchwach] = useState(false);
   const [ruhig, setRuhig] = useState(false);
   // Die Zahlungsseite nutzt eine gesteuerte Uhr. Ein endloser Animationsrahmen
@@ -557,13 +704,16 @@ export default function GalaxieSzene(props: SzeneProps) {
   }, []);
   const bewegt = sichtbar && !schwach && !ruhig && !einzeln;
   useEffect(() => {
+    // Vorladen nur der ersten Produkte je Ring, der Rest lädt mit der Bahn
     for (const ring of ringe) {
-      for (const p of ring.produkte.slice(0, maxProRing))
+      for (const p of ring.produkte.slice(0, Math.min(maxProRing, 8)))
         useTexture.preload(p.medaillon);
     }
   }, [ringe, maxProRing]);
-  const anzahl = einzeln ? 1 : ringe.length;
-  const rMax = armMaxRadius(radius(einzeln ? 0 : anzahl - 1, einzeln));
+  // Im Cryptex ist die geöffnete Scheibe eine einzelne Kategorie-Bahn
+  const alsEinzeln = einzeln || !!cryptex;
+  const anzahl = alsEinzeln ? 1 : ringe.length;
+  const rMax = armMaxRadius(radius(alsEinzeln ? 0 : anzahl - 1, alsEinzeln));
   const kameraZiel = useRef<KameraZiel | null>(null);
 
   return (
@@ -594,7 +744,14 @@ export default function GalaxieSzene(props: SzeneProps) {
         }}
         style={{ background: "transparent" }}
       >
-        <KameraPassung rMax={rMax} einzeln={einzeln} zielRef={kameraZiel} />
+        <KameraPassung
+          rMax={rMax}
+          einzeln={alsEinzeln}
+          zielRef={kameraZiel}
+          cryptexB={
+            cryptex && !cryptex.offen ? cryptexBreite(ringe.length) : undefined
+          }
+        />
         <KameraReise zielRef={kameraZiel} reise={reise} ruhig={ruhig} />
         <ambientLight intensity={0.55} color="#4a4034" />
         <pointLight
@@ -614,23 +771,63 @@ export default function GalaxieSzene(props: SzeneProps) {
           speed={0}
         />
         <Staub rMax={rMax} schwach={schwach} bewegt={bewegt && !zahlung} />
-        <Sonne gross={!einzeln} ruhig={ruhig} />
-        {ringe.map((ring, i) =>
-          einzeln && i !== aktiv ? null : (
-            <Ring
-              key={ring.id}
-              ring={ring}
-              index={einzeln ? 0 : i}
-              hell={einzeln || i === aktiv}
-              einzeln={einzeln}
-              drehung={drehung[i] ?? 0}
-              maxProRing={maxProRing}
-              bewegt={bewegt}
-              onWaehle={(_, k) => onWaehle(i, k)}
+        {cryptex ? (
+          <>
+            <CryptexUhr
+              offen={cryptex.offen}
+              aktiv={aktiv}
+              ruhig={ruhig}
+              fortschrittRef={fortschrittRef}
             />
-          ),
+            <SonnenLage fortschrittRef={fortschrittRef}>
+              <Sonne gross={false} ruhig={ruhig} />
+              <Suspense fallback={null}>
+                <Logo />
+              </Suspense>
+            </SonnenLage>
+            <Cryptex
+              ringe={ringe}
+              aktiv={aktiv}
+              fortschrittRef={fortschrittRef}
+              bewegt={bewegt && !zahlung}
+              zielRadius={radius(0, true)}
+              onOeffne={cryptex.onOeffne}
+              istGezogen={cryptex.istGezogen}
+            />
+            <Entfalten fortschrittRef={fortschrittRef}>
+              <Ring
+                key={ringe[aktiv].id}
+                ring={ringe[aktiv]}
+                index={0}
+                hell
+                einzeln
+                drehung={drehung[aktiv] ?? 0}
+                maxProRing={maxProRing}
+                bewegt={bewegt}
+                onWaehle={(_, k) => onWaehle(aktiv, k)}
+              />
+            </Entfalten>
+          </>
+        ) : (
+          <Sonne gross={!einzeln} ruhig={ruhig} />
         )}
-        <Neuzeichnen dep={[aktiv, drehung, reise]} />
+        {!cryptex &&
+          ringe.map((ring, i) =>
+            einzeln && i !== aktiv ? null : (
+              <Ring
+                key={ring.id}
+                ring={ring}
+                index={einzeln ? 0 : i}
+                hell={einzeln || i === aktiv}
+                einzeln={einzeln}
+                drehung={drehung[i] ?? 0}
+                maxProRing={maxProRing}
+                bewegt={bewegt}
+                onWaehle={(_, k) => onWaehle(i, k)}
+              />
+            ),
+          )}
+        <Neuzeichnen dep={[aktiv, drehung, reise, cryptex?.offen]} />
       </Canvas>
     </div>
   );
