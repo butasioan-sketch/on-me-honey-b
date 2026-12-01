@@ -64,7 +64,7 @@ test("galaxy gives the scene its own space on desktop and mobile @smoke", async 
     Math.round(mobileScene.y + mobileScene.height),
   );
   await expect(
-    card.getByRole("link", { name: "Kategorie entdecken" }),
+    card.getByRole("button", { name: "Scheibe öffnen" }),
   ).toBeVisible();
 });
 
@@ -125,4 +125,43 @@ test("fast clicks during the turn animation move exactly one product each @smoke
   await expect(name).toHaveText(ringe[0].produkte[2].name);
   await g.getByRole("button", { name: "Vorheriges Produkt" }).click();
   await expect(name).toHaveText(ringe[0].produkte[1].name);
+});
+
+test("home cryptex: arrows pick a disc, opening shows its products, back and Escape close it @smoke", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const g = page.getByTestId("produkt-galaxie");
+  await expect(g).toHaveAttribute("data-bereit", "1");
+  await expect(g).toHaveAttribute("data-cryptex", "zu");
+  const karte = g.getByTestId("galaxie-karte");
+  await expect(karte).toContainText(`Scheibe 01 von ${ringe.length}`);
+  await expect(karte).toContainText(ringe[0].name);
+  // geschlossen wählen die Pfeile die Scheibe, nicht das Produkt
+  await g.getByRole("button", { name: "Nächste Kategorie" }).click();
+  await expect(karte).toContainText(ringe[1].name);
+  await karte.getByRole("button", { name: "Scheibe öffnen" }).click();
+  await expect(g).toHaveAttribute("data-cryptex", "offen");
+  const name = karte.locator(".galaxie-karte-name");
+  await expect(name).toHaveText(ringe[1].produkte[0].name);
+  await expect(karte.locator("a.galaxie-knopf")).toHaveAttribute(
+    "href",
+    ringe[1].produkte[0].href,
+  );
+  await expect(karte).toContainText(euro(ringe[1].produkte[0].preis));
+  // offen drehen die Pfeile die Bahn
+  await g.getByRole("button", { name: "Nächstes Produkt" }).click();
+  await expect(name).toHaveText(ringe[1].produkte[1].name);
+  await g.getByRole("button", { name: /Zurück zum Cryptex/ }).click();
+  await expect(g).toHaveAttribute("data-cryptex", "zu");
+  // Pille öffnet direkt, Escape schließt
+  await g
+    .getByRole("navigation", { name: "Kategorien" })
+    .getByRole("button", { name: ringe[2].name })
+    .click();
+  await expect(g).toHaveAttribute("data-cryptex", "offen");
+  await expect(name).toHaveText(ringe[2].produkte[0].name);
+  await g.focus();
+  await page.keyboard.press("Escape");
+  await expect(g).toHaveAttribute("data-cryptex", "zu");
 });

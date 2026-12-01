@@ -128,3 +128,31 @@ export function armSelbsttest(): string[] {
   if (r1 <= r0) fehler.push("staubradius waechst nicht");
   return fehler;
 }
+
+/** Cryptex (01.12.2026): geschlossene Ellipse um das Logo, gleiche Einrastung (π/2 = vorn). */
+export const CRYPTEX_BAHN = 4.4;
+
+export function kreisLage(
+  winkel: number,
+  basis: number,
+): { x: number; y: number; z: number; r: number; vorne: number } {
+  return {
+    x: Math.cos(winkel) * basis,
+    y: 0.06 * Math.sin(winkel * 3),
+    z: Math.sin(winkel) * basis * ARM_E,
+    r: basis,
+    vorne: (Math.sin(winkel) + 1) / 2,
+  };
+}
+
+export function kreisPunkte(
+  basis: number,
+  schritte = 160,
+): [number, number, number][] {
+  const punkte: [number, number, number][] = [];
+  for (let i = 0; i <= schritte; i++) {
+    const p = kreisLage((i / schritte) * Math.PI * 2, basis);
+    punkte.push([p.x, p.y, p.z]);
+  }
+  return punkte;
+}

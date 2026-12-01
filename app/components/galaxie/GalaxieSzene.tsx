@@ -23,6 +23,9 @@ import {
   armLage,
   armMaxRadius,
   bahnPunkte,
+  CRYPTEX_BAHN,
+  kreisLage,
+  kreisPunkte,
   kameraReise,
   staubPunkte,
   type V3,
@@ -319,13 +322,15 @@ function Bahn({
   ring,
   basis,
   hell,
+  kreis = false,
 }: {
   ring: number;
   basis: number;
   hell: boolean;
+  kreis?: boolean;
 }) {
   const { punkte, farben } = useMemo(() => {
-    const p = bahnPunkte(ring, basis);
+    const p = kreis ? kreisPunkte(basis) : bahnPunkte(ring, basis);
     const gold = hell ? GOLD : GOLD_LEISE;
     const zMax = basis * ARM_E;
     const c = p.map((punkt) => {
@@ -338,7 +343,7 @@ function Bahn({
       ];
     });
     return { punkte: p, farben: c };
-  }, [ring, basis, hell]);
+  }, [ring, basis, hell, kreis]);
   return (
     <Line
       points={punkte}
@@ -434,6 +439,7 @@ function Ring({
   maxProRing,
   bewegt,
   onWaehle,
+  kreis = false,
 }: {
   ring: GalaxieRing;
   index: number;
@@ -443,8 +449,10 @@ function Ring({
   maxProRing: number;
   bewegt: boolean;
   onWaehle: (ring: number, produkt: number) => void;
+  /** Cryptex: geschlossene Ellipse um das Logo statt offenem Arm */
+  kreis?: boolean;
 }) {
-  const r = radius(einzeln ? 0 : index, einzeln);
+  const r = kreis ? CRYPTEX_BAHN : radius(einzeln ? 0 : index, einzeln);
   const liste = ring.produkte.slice(0, maxProRing);
   const n = liste.length;
   const gruppen = useRef<(THREE.Group | null)[]>([]);
@@ -458,7 +466,7 @@ function Ring({
       const g = gruppen.current[k];
       if (!g) continue;
       const a = (k / n) * Math.PI * 2 + drehung + auto.current;
-      const lage = armLage(index, a, r);
+      const lage = kreis ? kreisLage(a, r) : armLage(index, a, r);
       g.position.set(lage.x, lage.y, lage.z);
       const vorne = lage.vorne; // 0 hinten … 1 vorne
       const nah = vorne * vorne;
@@ -507,7 +515,7 @@ function Ring({
 
   return (
     <group>
-      {hell && <Bahn ring={index} basis={r} hell={hell} />}
+      {hell && <Bahn ring={index} basis={r} hell={hell} kreis={kreis} />}
       {hell && <Kranz r={r} einzeln={einzeln} />}
       {liste.map((p, k) => (
         <Suspense key={p.sku} fallback={null}>
@@ -630,6 +638,11 @@ function SonnenLage({
     const s = 0.9 + 0.1 * e;
     g.current.scale.setScalar(s);
     g.current.position.y = -SONNE.kategorie.y * 0.9 * (1 - e);
+    // Planeten kreisen erst, wenn die Bahn offen ist; geschlossen liefen sie durch die Scheiben
+    const sichtbar = e > 0.6;
+    g.current.traverse((o) => {
+      if (o.name.startsWith("Planet")) o.visible = sichtbar;
+    });
   });
   return <group ref={g}>{children}</group>;
 }
@@ -713,7 +726,9 @@ export default function GalaxieSzene(props: SzeneProps) {
   // Im Cryptex ist die geöffnete Scheibe eine einzelne Kategorie-Bahn
   const alsEinzeln = einzeln || !!cryptex;
   const anzahl = alsEinzeln ? 1 : ringe.length;
-  const rMax = armMaxRadius(radius(alsEinzeln ? 0 : anzahl - 1, alsEinzeln));
+  const rMax = cryptex
+    ? CRYPTEX_BAHN
+    : armMaxRadius(radius(alsEinzeln ? 0 : anzahl - 1, alsEinzeln));
   const kameraZiel = useRef<KameraZiel | null>(null);
 
   return (
@@ -790,7 +805,7 @@ export default function GalaxieSzene(props: SzeneProps) {
               aktiv={aktiv}
               fortschrittRef={fortschrittRef}
               bewegt={bewegt && !zahlung}
-              zielRadius={radius(0, true)}
+              zielRadius={CRYPTEX_BAHN}
               onOeffne={cryptex.onOeffne}
               istGezogen={cryptex.istGezogen}
             />
@@ -805,6 +820,7 @@ export default function GalaxieSzene(props: SzeneProps) {
                 maxProRing={maxProRing}
                 bewegt={bewegt}
                 onWaehle={(_, k) => onWaehle(aktiv, k)}
+                kreis
               />
             </Entfalten>
           </>
