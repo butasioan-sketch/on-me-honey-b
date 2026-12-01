@@ -40,8 +40,8 @@ export function cryptexBreite(n: number): number {
   return n * CRYPTEX.abstand + 2 * (CRYPTEX.kappe + CRYPTEX.spitze);
 }
 
-/** Vier Beschriftungsfelder rund um den Mantel; Feldmitte bei u = 1/8 + k/4. */
-const FELDER = 4;
+/** Drei Beschriftungsfelder rund um den Mantel: die sichtbare Vorderseite zeigt genau eins. */
+const FELDER = 3;
 /** Drehung um die eigene Achse, damit ein Feld genau nach vorn zeigt. */
 const DREH_BASIS = -Math.PI / FELDER;
 
@@ -154,7 +154,7 @@ function namensZeilen(
 ): { zeilen: string[]; px: number } {
   // „&“ bleibt am vorderen Wort
   const teile = name.replace(" & ", " & ").split(" ");
-  for (let px = 46; px >= 24; px -= 2) {
+  for (let px = 58; px >= 26; px -= 2) {
     g.font = `700 ${px}px Georgia, "Times New Roman", serif`;
     const zeilen: string[] = [];
     let z = "";
@@ -172,7 +172,7 @@ function namensZeilen(
       zeilen.every((l) => g.measureText(l).width <= breite);
     if (passt) return { zeilen, px };
   }
-  return { zeilen: [name], px: 24 };
+  return { zeilen: [name], px: 26 };
 }
 
 /** Mantel einer Scheibe: Pergament-Messing mit vier Feldern (Symbol, Name, Anzahl).
@@ -207,12 +207,12 @@ function mantelTextur(ring: GalaxieRing): THREE.CanvasTexture {
     g.translate(k * feld + feld / 2, H / 2);
     g.rotate(-Math.PI / 2);
     // lokal: x = Bildschirm rechts (Breite H), y = Bildschirm unten (Höhe feld)
-    const b = H * 0.74;
+    const b = H * 0.8;
     g.fillStyle = "#3b2508";
     g.strokeStyle = "#3b2508";
     g.save();
-    g.translate(0, -feld * 0.3);
-    g.scale(0.9, 0.9);
+    g.translate(0, -feld * 0.27);
+    g.scale(1.25, 1.25);
     (SYMBOLE[ring.slug] ?? SYMBOLE.geschenke)(g);
     g.restore();
     const { zeilen, px } = namensZeilen(g, ring.name, b);
@@ -223,11 +223,11 @@ function mantelTextur(ring: GalaxieRing): THREE.CanvasTexture {
     const y0 = -feld * 0.04 - ((zeilen.length - 1) * zh) / 2;
     zeilen.forEach((z, i) => g.fillText(z.replace(" ", " "), 0, y0 + i * zh));
     // Linie, Anzahl, „Produkte“
-    g.fillRect(-b * 0.36, feld * 0.15, b * 0.72, 3);
-    g.font = `700 62px Georgia, "Times New Roman", serif`;
-    g.fillText(String(ring.anzahl), 0, feld * 0.26);
-    g.font = `400 30px Georgia, "Times New Roman", serif`;
-    g.fillText(ring.anzahl === 1 ? "Produkt" : "Produkte", 0, feld * 0.37);
+    g.fillRect(-b * 0.36, feld * 0.14, b * 0.72, 4);
+    g.font = `700 84px Georgia, "Times New Roman", serif`;
+    g.fillText(String(ring.anzahl), 0, feld * 0.24);
+    g.font = `400 40px Georgia, "Times New Roman", serif`;
+    g.fillText(ring.anzahl === 1 ? "Produkt" : "Produkte", 0, feld * 0.34);
     g.restore();
   }
   const t = new THREE.CanvasTexture(c);
@@ -395,13 +395,13 @@ export function Cryptex({
       const vor = i === aktiv ? 1.05 : hover === i ? 1.03 : 1;
       m.scale.set(vor, 1, vor);
       const mats = m.material as THREE.MeshBasicMaterial[];
-      mats[0].color.setScalar(i === aktiv || hover === i ? 1 : 0.78);
+      mats[0].color.setScalar(i === aktiv ? 1 : hover === i ? 0.95 : 0.72);
     }
     const gl = glanz.current;
     if (gl) {
       gl.position.x = scheibenX(aktiv, n);
       (gl.material as THREE.MeshBasicMaterial).opacity =
-        0.28 + 0.12 * Math.sin(zeit.current * 2.2);
+        0.5 + 0.15 * Math.sin(zeit.current * 2.2);
     }
     // gelöste Scheibe: gleitet nach unten, kippt um 90°, weitet sich zur Bahn
     const f = flieger.current;

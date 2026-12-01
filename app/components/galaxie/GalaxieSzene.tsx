@@ -33,7 +33,7 @@ import {
 import { CRYPTEX, Cryptex, cryptexBreite } from "./Cryptex";
 
 /** Höhe der Cryptex-Achse über der Umlaufbahn */
-const CRYPTEX_Y = 3.3;
+const CRYPTEX_Y = 3.05;
 
 /** Gold bleibt unter dem Himmel: hinten fast weg, vorn nur ein ruhiger Saum. */
 const GOLD = new THREE.Color("#c6a15a");
@@ -218,7 +218,16 @@ function v3(v: THREE.Vector3): V3 {
   return { x: v.x, y: v.y, z: v.z };
 }
 
-function Sonne({ gross, ruhig }: { gross: boolean; ruhig: boolean }) {
+function Sonne({
+  gross,
+  ruhig,
+  ohnePlaneten = false,
+}: {
+  gross: boolean;
+  ruhig: boolean;
+  /** Cryptex: nur Sonne und Logo, die Planeten liefen durch die Produkte */
+  ohnePlaneten?: boolean;
+}) {
   const [root, setRoot] = useState<THREE.Object3D | null>(null);
   const planeten = useRef<THREE.Object3D[]>([]);
   const dreh = useRef(0);
@@ -233,6 +242,10 @@ function Sonne({ gross, ruhig }: { gross: boolean; ruhig: boolean }) {
         const list: THREE.Object3D[] = [];
         gltf.scene.traverse((o) => {
           if (!o.name.startsWith("Planet")) return;
+          if (ohnePlaneten) {
+            o.visible = false;
+            return;
+          }
           o.scale.multiplyScalar(1.65);
           o.userData.bahn = Math.hypot(o.position.x, o.position.z) || 1;
           o.userData.phase = list.length * 1.7;
@@ -276,7 +289,7 @@ function Sonne({ gross, ruhig }: { gross: boolean; ruhig: boolean }) {
     return () => {
       live = false;
     };
-  }, [invalidate]);
+  }, [invalidate, ohnePlaneten]);
   const glow = useMemo(
     () =>
       weicheTextur([
@@ -477,13 +490,15 @@ function Ring({
       g.position.set(lage.x, lage.y, lage.z);
       const vorne = lage.vorne; // 0 hinten … 1 vorne
       const nah = vorne * vorne;
-      const s = einzeln
-        ? (0.5 + nah * 0.95) * dichte
-        : hell
-          ? 0.26 + nah * 0.9
-          : vorne > 0.84
-            ? 0.2
-            : 0.001;
+      const s = kreis
+        ? (0.42 + nah * 0.55) * dichte
+        : einzeln
+          ? (0.5 + nah * 0.95) * dichte
+          : hell
+            ? 0.26 + nah * 0.9
+            : vorne > 0.84
+              ? 0.2
+              : 0.001;
       g.scale.setScalar(s);
       // Nur das vorderste Stück liegt vor dem Logo. Der Rest bleibt in der Bahn.
       const ordnung = vorne > 0.82 ? 3 : 0;
@@ -628,9 +643,9 @@ function Logo() {
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
   });
-  const s = SONNE.kategorie.scale * 2.5;
+  const s = SONNE.kategorie.scale * 3;
   return (
-    <Billboard position={[0, SONNE.kategorie.y, 0]}>
+    <Billboard position={[0, SONNE.kategorie.y + 0.25, 0]}>
       <mesh scale={[s, s, 1]} position={[0, 0, 0.9]} renderOrder={2}>
         <planeGeometry />
         <meshBasicMaterial
@@ -766,7 +781,7 @@ export default function GalaxieSzene(props: SzeneProps) {
               ruhig={ruhig}
               fortschrittRef={fortschrittRef}
             />
-            <Sonne gross={false} ruhig={ruhig} />
+            <Sonne gross={false} ruhig={ruhig} ohnePlaneten />
             <Suspense fallback={null}>
               <Logo />
             </Suspense>
