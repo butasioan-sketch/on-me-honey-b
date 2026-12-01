@@ -90,9 +90,10 @@ export default function HomeView({ locale }: { locale: Locale }) {
       <ProduktGalaxie
         ringe={galaxieRinge()}
         ebene="h2"
-        kicker="Entdecke unsere Produkt-Galaxie"
+        cryptex
+        kicker="Der ON ME HONEY B Cryptex"
         titel={`${totalProducts} Produkte`}
-        untertitel={`${categories.length} Kategorien · Dreh die Bahnen und wähle dein Produkt – in Weiß oder Schwarz.`}
+        untertitel={`${categories.length} Scheiben, ${categories.length} Kategorien: Öffne eine Scheibe und ihre Produkte kreisen um unser Logo – gestaltet mit deinem eigenen Motiv.`}
       />
 
       <ProductHeroSection locale={locale} />
@@ -134,8 +135,8 @@ export default function HomeView({ locale }: { locale: Locale }) {
               style={{
                 display: "inline-block",
                 padding: "0.875rem 2.5rem",
-                background: "linear-gradient(135deg, #D4AF37, #a00014)",
-                color: "#fff",
+                background: "linear-gradient(180deg, #f2cf6b, #d4af37)",
+                color: "#16120a",
                 borderRadius: "999px",
                 fontSize: "0.95rem",
                 fontWeight: 700,

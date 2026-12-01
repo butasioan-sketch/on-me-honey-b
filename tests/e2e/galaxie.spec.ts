@@ -35,9 +35,35 @@ test("all products page shows the galaxy with logo canvas, categories and a pric
   const karte = g.getByTestId("galaxie-karte");
   await expect(karte).toContainText(ringe[0].produkte[0].name);
   await expect(karte).toContainText(euro(ringe[0].produkte[0].preis));
-  // Medaillons und Logo werden ausgeliefert
+  // Medaillons, Markenlogo und die Sonne in der Mitte werden ausgeliefert
   expect((await request.get("/logo-galaxie.webp")).ok()).toBe(true);
+  expect((await request.get("/models/sonne.glb")).ok()).toBe(true);
   expect((await request.get(ringe[0].produkte[0].medaillon)).ok()).toBe(true);
+});
+
+test("galaxy gives the scene its own space on desktop and mobile @smoke", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  const galaxy = page.getByTestId("produkt-galaxie");
+  const scene = galaxy.locator(".galaxie-buehne");
+  const card = galaxy.getByTestId("galaxie-karte");
+  const desktopScene = (await scene.boundingBox())!;
+  const desktopCard = (await card.boundingBox())!;
+  expect(Math.round(desktopScene.height)).toBeGreaterThanOrEqual(180);
+  expect(Math.round(desktopCard.x)).toBeGreaterThanOrEqual(
+    Math.round(desktopScene.x + desktopScene.width),
+  );
+
+  await page.setViewportSize({ width: 390, height: 720 });
+  const mobileScene = (await scene.boundingBox())!;
+  const mobileCard = (await card.boundingBox())!;
+  expect(Math.round(mobileScene.height)).toBeGreaterThanOrEqual(180);
+  expect(Math.round(mobileCard.y)).toBeGreaterThanOrEqual(
+    Math.round(mobileScene.y + mobileScene.height),
+  );
+  await expect(card.locator("a.galaxie-knopf")).toBeVisible();
 });
 
 test("galaxy turns with arrow button, keyboard and category buttons @smoke", async ({
@@ -45,7 +71,9 @@ test("galaxy turns with arrow button, keyboard and category buttons @smoke", asy
 }) => {
   await page.goto("/categories");
   const g = page.getByTestId("produkt-galaxie");
+  await expect(g).toHaveAttribute("data-bereit", "1");
   const name = g.getByTestId("galaxie-karte").locator(".galaxie-karte-name");
+  const knopf = g.getByTestId("galaxie-karte").locator("a.galaxie-knopf");
   await expect(name).toHaveText(ringe[0].produkte[0].name);
   await g.getByRole("button", { name: "Nächstes Produkt" }).click();
   await expect(name).toHaveText(ringe[0].produkte[1].name);
@@ -59,9 +87,7 @@ test("galaxy turns with arrow button, keyboard and category buttons @smoke", asy
     .nth(tassen)
     .click();
   await expect(name).toHaveText(ringe[tassen].produkte[0].name);
-  await expect(
-    g.getByTestId("galaxie-karte").getByRole("link"),
-  ).toHaveAttribute("href", "/categories/E");
+  await expect(knopf).toHaveAttribute("href", "/categories/E");
 });
 
 test("category page galaxy links the front product with its real price @smoke", async ({
@@ -70,20 +96,16 @@ test("category page galaxy links the front product with its real price @smoke", 
   const ring = ringe.find((r) => r.id === "A")!;
   await page.goto("/categories/A");
   const g = page.getByTestId("produkt-galaxie");
+  await expect(g).toHaveAttribute("data-bereit", "1");
   await expect(g.getByRole("heading", { level: 1 })).toContainText(
     "Bekleidung",
   );
   const karte = g.getByTestId("galaxie-karte");
+  const knopf = karte.locator("a.galaxie-knopf");
   await expect(karte).toContainText(euro(ring.produkte[0].preis));
-  await expect(karte.getByRole("link")).toHaveAttribute(
-    "href",
-    ring.produkte[0].href,
-  );
+  await expect(knopf).toHaveAttribute("href", ring.produkte[0].href);
   await g.getByRole("button", { name: "Nächstes Produkt" }).click();
-  await expect(karte.getByRole("link")).toHaveAttribute(
-    "href",
-    ring.produkte[1].href,
-  );
+  await expect(knopf).toHaveAttribute("href", ring.produkte[1].href);
 });
 
 test("fast clicks during the turn animation move exactly one product each @smoke", async ({
@@ -91,6 +113,7 @@ test("fast clicks during the turn animation move exactly one product each @smoke
 }) => {
   await page.goto("/categories");
   const g = page.getByTestId("produkt-galaxie");
+  await expect(g).toHaveAttribute("data-bereit", "1");
   const name = g.getByTestId("galaxie-karte").locator(".galaxie-karte-name");
   await expect(name).toHaveText(ringe[0].produkte[0].name);
   const vor = g.getByRole("button", { name: "Nächstes Produkt" });
@@ -100,4 +123,38 @@ test("fast clicks during the turn animation move exactly one product each @smoke
   await expect(name).toHaveText(ringe[0].produkte[2].name);
   await g.getByRole("button", { name: "Vorheriges Produkt" }).click();
   await expect(name).toHaveText(ringe[0].produkte[1].name);
+});
+
+test("home cryptex: a disc picks its category, the orbit turns, the card links the product @smoke", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const g = page.getByTestId("produkt-galaxie");
+  await expect(g).toHaveAttribute("data-bereit", "1");
+  const karte = g.getByTestId("galaxie-karte");
+  const name = karte.locator(".galaxie-karte-name");
+  // Beim Laden ist die erste Scheibe offen
+  await expect(name).toHaveText(ringe[0].produkte[0].name);
+  await expect(karte.locator(".galaxie-karte-kat a")).toHaveAttribute(
+    "href",
+    `/categories/${ringe[0].id}`,
+  );
+  // Scheibe (Pille) wählen: Bahn dieser Kategorie, vorderes Produkt mit Preis und Link
+  await g
+    .getByRole("navigation", { name: "Kategorien" })
+    .getByRole("button", { name: ringe[2].name })
+    .click();
+  await expect(name).toHaveText(ringe[2].produkte[0].name);
+  await expect(karte).toContainText(euro(ringe[2].produkte[0].preis));
+  await expect(karte.locator("a.galaxie-knopf")).toHaveAttribute(
+    "href",
+    ringe[2].produkte[0].href,
+  );
+  await expect(karte.locator(".galaxie-karte-kat a")).toHaveAttribute(
+    "href",
+    `/categories/${ringe[2].id}`,
+  );
+  // Pfeil dreht die Bahn um genau ein Produkt
+  await g.getByRole("button", { name: "Nächstes Produkt" }).click();
+  await expect(name).toHaveText(ringe[2].produkte[1].name);
 });
