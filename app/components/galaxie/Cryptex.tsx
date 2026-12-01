@@ -146,12 +146,25 @@ const SYMBOLE: Record<string, Zeichner> = {
   },
 };
 
+/** Kurzname auf der Scheibe (groß lesbar); der volle Name steht in Leiste und Karte. */
+const KURZ: Record<string, string> = {
+  bekleidung: "Mode",
+  taschen: "Taschen",
+  wohnen: "Wohnen",
+  geschenke: "Geschenke",
+  tassen: "Tassen",
+  caps: "Caps",
+  teller: "Keramik",
+  stifte: "Stifte",
+};
+const kurzname = (r: GalaxieRing) => KURZ[r.slug] ?? r.name;
+
 /** Name in höchstens drei Zeilen, so groß wie es passt. */
 function namensZeilen(
   g: CanvasRenderingContext2D,
   name: string,
   breite: number,
-  maxPx = 58,
+  maxPx = 72,
 ): { zeilen: string[]; px: number } {
   // „&“ bleibt am vorderen Wort
   const teile = name.replace(" & ", " & ").split(" ");
@@ -186,7 +199,9 @@ const NAME_BREITE = MANTEL_H * 0.8;
 /** Eine Schriftgröße für alle Scheiben: die größte, in die jeder Name passt. */
 function gemeinsameSchrift(ringe: GalaxieRing[]): number {
   const g = document.createElement("canvas").getContext("2d")!;
-  return Math.min(...ringe.map((r) => namensZeilen(g, r.name, NAME_BREITE).px));
+  return Math.min(
+    ...ringe.map((r) => namensZeilen(g, kurzname(r), NAME_BREITE).px),
+  );
 }
 
 function mantelTextur(ring: GalaxieRing, schrift: number): THREE.CanvasTexture {
@@ -226,7 +241,7 @@ function mantelTextur(ring: GalaxieRing, schrift: number): THREE.CanvasTexture {
     g.scale(1.25, 1.25);
     (SYMBOLE[ring.slug] ?? SYMBOLE.geschenke)(g);
     g.restore();
-    const { zeilen, px } = namensZeilen(g, ring.name, b, schrift);
+    const { zeilen, px } = namensZeilen(g, kurzname(ring), b, schrift);
     g.font = `700 ${px}px Georgia, "Times New Roman", serif`;
     g.textAlign = "center";
     g.textBaseline = "middle";
