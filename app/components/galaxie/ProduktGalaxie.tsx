@@ -147,9 +147,15 @@ export default function ProduktGalaxie({
   const waehleScheibe = useCallback(
     (ring: number) => {
       setAktiv(ring);
-      einrasten(ring, drehungRef.current[ring]);
+      // immer das erste Produkt der Kategorie nach vorn, auf dem kürzesten Weg
+      // (der halbe Versatz ruhender Bahnen ließe die Rundung sonst kippen)
+      const jetzt = drehungRef.current[ring];
+      const d =
+        ((((vorneWinkel(ring, 0) - jetzt) % ZWEI_PI) + 3 * Math.PI) % ZWEI_PI) -
+        Math.PI;
+      einrasten(ring, jetzt + d);
     },
-    [einrasten],
+    [einrasten, vorneWinkel],
   );
 
   const waehle = useCallback(
