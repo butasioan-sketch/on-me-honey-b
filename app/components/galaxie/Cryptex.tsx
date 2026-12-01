@@ -151,10 +151,11 @@ function namensZeilen(
   g: CanvasRenderingContext2D,
   name: string,
   breite: number,
+  maxPx = 58,
 ): { zeilen: string[]; px: number } {
   // „&“ bleibt am vorderen Wort
   const teile = name.replace(" & ", " & ").split(" ");
-  for (let px = 58; px >= 26; px -= 2) {
+  for (let px = maxPx; px >= 26; px -= 2) {
     g.font = `700 ${px}px Georgia, "Times New Roman", serif`;
     const zeilen: string[] = [];
     let z = "";
@@ -178,9 +179,19 @@ function namensZeilen(
 /** Mantel einer Scheibe: Pergament-Messing mit vier Feldern (Symbol, Name, Anzahl).
  *  u läuft auf dem Bildschirm nach unten, v nach rechts – jedes Feld wird deshalb um −90°
  *  gedreht gezeichnet und steht dann aufrecht. */
-function mantelTextur(ring: GalaxieRing): THREE.CanvasTexture {
-  const W = 2048;
-  const H = Math.round((W * CRYPTEX.B) / (2 * Math.PI * CRYPTEX.R));
+const MANTEL_W = 2048;
+const MANTEL_H = Math.round((MANTEL_W * CRYPTEX.B) / (2 * Math.PI * CRYPTEX.R));
+const NAME_BREITE = MANTEL_H * 0.8;
+
+/** Eine Schriftgröße für alle Scheiben: die größte, in die jeder Name passt. */
+function gemeinsameSchrift(ringe: GalaxieRing[]): number {
+  const g = document.createElement("canvas").getContext("2d")!;
+  return Math.min(...ringe.map((r) => namensZeilen(g, r.name, NAME_BREITE).px));
+}
+
+function mantelTextur(ring: GalaxieRing, schrift: number): THREE.CanvasTexture {
+  const W = MANTEL_W;
+  const H = MANTEL_H;
   const c = document.createElement("canvas");
   c.width = W;
   c.height = H;
@@ -207,7 +218,7 @@ function mantelTextur(ring: GalaxieRing): THREE.CanvasTexture {
     g.translate(k * feld + feld / 2, H / 2);
     g.rotate(-Math.PI / 2);
     // lokal: x = Bildschirm rechts (Breite H), y = Bildschirm unten (Höhe feld)
-    const b = H * 0.8;
+    const b = NAME_BREITE;
     g.fillStyle = "#3b2508";
     g.strokeStyle = "#3b2508";
     g.save();
@@ -215,7 +226,7 @@ function mantelTextur(ring: GalaxieRing): THREE.CanvasTexture {
     g.scale(1.25, 1.25);
     (SYMBOLE[ring.slug] ?? SYMBOLE.geschenke)(g);
     g.restore();
-    const { zeilen, px } = namensZeilen(g, ring.name, b);
+    const { zeilen, px } = namensZeilen(g, ring.name, b, schrift);
     g.font = `700 ${px}px Georgia, "Times New Roman", serif`;
     g.textAlign = "center";
     g.textBaseline = "middle";
@@ -310,7 +321,10 @@ export function Cryptex({
   const flieger = useRef<THREE.Mesh>(null);
   const zeit = useRef(0);
 
-  const texturen = useMemo(() => ringe.map((r) => mantelTextur(r)), [ringe]);
+  const texturen = useMemo(() => {
+    const schrift = gemeinsameSchrift(ringe);
+    return ringe.map((r) => mantelTextur(r, schrift));
+  }, [ringe]);
   const kappe = useMemo(() => kappenTextur(), []);
   const materialien = useMemo(
     () =>
