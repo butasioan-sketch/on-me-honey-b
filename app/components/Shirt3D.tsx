@@ -232,7 +232,7 @@ function CustomerPrint({
             opacity={faellt ? 0 : 1}
             transparent
             polygonOffset
-            polygonOffsetFactor={-2 - layerIndex}
+            polygonOffsetFactor={-10 - layerIndex}
             depthWrite={false}
             roughness={0.6}
             toneMapped={false}
@@ -305,6 +305,8 @@ function GarmentModel({
   useEffect(() => {
     let bestMesh: THREE.Mesh | null = null;
     let bestCount = 0;
+    // Vorderansicht (Breite × Höhe im Szenenraum) je Mesh, für die Bezugsflächen-Prüfung unten
+    const flaechen = new Map<THREE.Mesh, number>();
     const matTemplate = preserveMaterials
       ? null
       : makeWhiteMaterial(shirtColor);
@@ -349,6 +351,8 @@ function GarmentModel({
       m.receiveShadow = true;
 
       const count = m.geometry.attributes.position?.count ?? 0;
+      const sb = szenenBox(scene, m);
+      flaechen.set(m, (sb.max.x - sb.min.x) * (sb.max.y - sb.min.y));
       if (count > bestCount) {
         bestMesh = m;
         bestCount = count;
@@ -356,6 +360,20 @@ function GarmentModel({
     });
 
     invalidateFrame(); // Farbwechsel sofort sichtbar, auch ohne Drehung
+    // Bezugsfläche: das Mesh mit den meisten Ecken – außer es ist von vorn kaum zu sehen
+    // (Buchrücken 092, Holzsockel 091, Lanyard-Band 048). Dann die größte Vorderansicht.
+    if (bestMesh) {
+      let groesste: THREE.Mesh | null = null;
+      let gf = 0;
+      flaechen.forEach((f, m) => {
+        if (f > gf) {
+          gf = f;
+          groesste = m;
+        }
+      });
+      if (groesste && (flaechen.get(bestMesh) ?? 0) < 0.25 * gf)
+        bestMesh = groesste;
+    }
     if (bestMesh) {
       const b = bestMesh as THREE.Mesh;
       b.geometry.computeBoundingBox();
