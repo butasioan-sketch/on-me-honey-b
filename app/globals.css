@@ -1529,7 +1529,9 @@ button.galaxie-knopf {
     min-height: 44px;
   }
 }
+/* als Flex-Kind würde das führende Leerzeichen verschluckt */
 .galaxie-pille-zahl {
+  white-space: pre;
   opacity: 0.75;
   font-variant-numeric: tabular-nums;
 }
