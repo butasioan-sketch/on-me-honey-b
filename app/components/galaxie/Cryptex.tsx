@@ -357,8 +357,8 @@ export function Cryptex({
   const flieger = useRef<THREE.Mesh>(null);
   const zeit = useRef(0);
 
-  // unter 560 px Canvasbreite wären Namen nur wenige Pixel hoch
-  const kompakt = useThree((s) => s.size.width < 560);
+  // unter 900 px Canvasbreite wären Namen nur wenige Pixel hoch (Firefox-Test 13.12.: 690 px unlesbar)
+  const kompakt = useThree((s) => s.size.width < 900);
   const texturen = useMemo(() => {
     const schrift = gemeinsameSchrift(ringe);
     return ringe.map((r) => mantelTextur(r, schrift, kompakt));
