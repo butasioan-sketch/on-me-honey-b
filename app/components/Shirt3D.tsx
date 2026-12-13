@@ -361,7 +361,8 @@ function GarmentModel({
 
     invalidateFrame(); // Farbwechsel sofort sichtbar, auch ohne Drehung
     // Bezugsfläche: das Mesh mit den meisten Ecken – außer es ist von vorn kaum zu sehen
-    // (Buchrücken 092, Holzsockel 091, Lanyard-Band 048). Dann die größte Vorderansicht.
+    // (< 40 %: Buchrücken 092, Holzsockel 091 mit 25,6 %, Lanyard-Band 048). Dann die größte
+    // Vorderansicht. Zwischen 25 und 60 % liegt sonst kein Modell (Messung 13.12.).
     if (bestMesh) {
       let groesste: THREE.Mesh | null = null;
       let gf = 0;
@@ -371,7 +372,7 @@ function GarmentModel({
           groesste = m;
         }
       });
-      if (groesste && (flaechen.get(bestMesh) ?? 0) < 0.25 * gf)
+      if (groesste && (flaechen.get(bestMesh) ?? 0) < 0.4 * gf)
         bestMesh = groesste;
     }
     if (bestMesh) {

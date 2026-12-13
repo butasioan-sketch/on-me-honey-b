@@ -45,7 +45,7 @@ for (const sku of skus) {
   }
   const wurzel = gltf.scene;
   wurzel.updateMatrixWorld(true);
-  // Bezugsfläche wie Shirt3D: meiste Ecken, außer Vorderansicht < 25 % der größten
+  // Bezugsfläche wie Shirt3D: meiste Ecken, außer Vorderansicht < 40 % der größten
   let haupt: THREE.Mesh | null = null;
   let bc = 0;
   const fl = new Map<THREE.Mesh, number>();
@@ -68,7 +68,7 @@ for (const sku of skus) {
       gr = m;
     }
   });
-  if (gr && (fl.get(haupt!) ?? 0) < 0.25 * gf) haupt = gr;
+  if (gr && (fl.get(haupt!) ?? 0) < 0.4 * gf) haupt = gr;
   const hb = szenenBox(wurzel, haupt!);
   const c = new THREE.Vector3();
   const s = new THREE.Vector3();
