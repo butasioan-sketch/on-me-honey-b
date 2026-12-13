@@ -8,17 +8,20 @@ import { test, expect } from "@playwright/test";
  * wiederhergestellt. Nie gegen Production laufen lassen.
  */
 const SKU = "003";
+// Gegen eine Vorschau gilt deren eigenes Passwort (ADMIN_PASSWORD_PREVIEW in .env.local)
+const ADMIN =
+  process.env.ADMIN_PASSWORD_PREVIEW || process.env.ADMIN_PASSWORD || "";
 
 test.describe("Produkt-Schalter (Admin)", () => {
   test.skip(
-    !process.env.E2E_SCHALTER || !process.env.ADMIN_PASSWORD,
+    !process.env.E2E_SCHALTER || !ADMIN,
     "Nur mit E2E_SCHALTER=1 und ADMIN_PASSWORD (schreibt in die DB)",
   );
 
   test.use({
     httpCredentials: {
       username: "admin",
-      password: process.env.ADMIN_PASSWORD ?? "",
+      password: ADMIN,
     },
   });
 
@@ -29,7 +32,8 @@ test.describe("Produkt-Schalter (Admin)", () => {
     expect(res.ok()).toBeTruthy();
     const data = (await res.json()) as { aus: unknown };
     expect(Array.isArray(data.aus)).toBe(true);
-    expect(res.headers()["cache-control"]).toContain("s-maxage=30");
+    // s-maxage wertet nur das Vercel-CDN aus; beim Client kommt "public" an (geprüft 13.12.)
+    expect(res.headers()["cache-control"]).toContain("public");
   });
 
   test("Schalter aus und wieder ein, Status als Text, API folgt", async ({
@@ -95,5 +99,87 @@ test.describe("Produkt-Schalter (Admin)", () => {
       has: page.getByTestId(`schalter-${SKU}`),
     });
     await expect(zeile.getByText("nicht freigegeben")).toBeVisible();
+  });
+});
+
+/**
+ * Wirkung im Shop mit einem KAUFBAREN Produkt (001 Tee): aus → API-Liste, Produktseite gesperrt,
+ * Checkout 400 produkt_ausgeschaltet; danach wieder ein. Nur mit E2E_SCHALTER_SHOP=1 (Vorschau!).
+ */
+test.describe("Produkt-Schalter: Wirkung im Shop", () => {
+  test.skip(
+    !process.env.E2E_SCHALTER_SHOP || !ADMIN,
+    "Nur mit E2E_SCHALTER_SHOP=1 (schaltet 001 kurz aus – nie gegen Production)",
+  );
+
+  test("001 aus: unsichtbar, Produktseite gesperrt, Checkout lehnt ab; danach wieder ein", async ({
+    page,
+    request,
+    baseURL,
+  }) => {
+    test.setTimeout(180_000);
+    const auth = {
+      Authorization: `Basic ${Buffer.from(`admin:${ADMIN}`).toString("base64")}`,
+      Origin: baseURL ?? "",
+      "Content-Type": "application/json",
+    };
+    const schalte = (aktiv: boolean) =>
+      request.patch("/admin/api/produkt-schalter", {
+        headers: auth,
+        data: { sku: "001", aktiv },
+      });
+    expect(baseURL).not.toContain("on-me-honey-b.vercel.app");
+    try {
+      const aus = await schalte(false);
+      expect(aus.status(), await aus.text()).toBe(200);
+
+      // öffentliche Liste (CDN bis 30 s) – mit Cache-Brecher
+      await expect
+        .poll(
+          async () =>
+            (
+              await (
+                await request.get(`/api/produkt-schalter?t=${Date.now()}`)
+              ).json()
+            ).aus,
+          { timeout: 60_000 },
+        )
+        .toContain("001");
+
+      const kauf = await request.post("/api/payments/create-checkout", {
+        data: {
+          paymentMethod: "card",
+          items: [
+            {
+              productId: "1",
+              designId: "e2e-schalter",
+              quantity: 1,
+              size: "M",
+            },
+          ],
+        },
+      });
+      expect(kauf.status()).toBe(400);
+      expect((await kauf.json()).code).toBe("produkt_ausgeschaltet");
+
+      await page.goto(`/product/1?t=${Date.now()}`);
+      await expect(page.getByTestId("produkt-nicht-verfuegbar")).toBeVisible({
+        timeout: 30_000,
+      });
+    } finally {
+      const ein = await schalte(true);
+      expect(ein.status(), await ein.text()).toBe(200);
+    }
+    await expect
+      .poll(
+        async () =>
+          (
+            await (
+              await request.get(`/api/produkt-schalter?t=${Date.now()}`)
+            ).json()
+          ).aus,
+        { timeout: 60_000 },
+      )
+      .not.toContain("001");
   });
 });

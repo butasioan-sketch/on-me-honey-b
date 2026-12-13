@@ -1,2 +1,5 @@
 # <sku> [YAW] [PITCH] – YAW leer = vier Probe-Drehungen
-027
+027 0
+025
+026
+029
