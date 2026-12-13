@@ -9,25 +9,39 @@ const PNG = Buffer.from(
 test.use({ serviceWorkers: "block" });
 
 for (const id of ["1", "2"]) {
-  test(`Produkt ${id}: nur 3D-Modell + Upload, keine Produktfotos @smoke`, async ({ page }) => {
+  test(`Produkt ${id}: nur 3D-Modell + Upload, keine Produktfotos @smoke`, async ({
+    page,
+  }) => {
     await page.goto(`/product/${id}`);
-    await expect(page.locator('[data-testid="glb-viewer"] canvas')).toBeVisible({ timeout: 20000 });
-    await expect(page.getByRole("button", { name: /Bild hierher ziehen/ })).toBeVisible();
-    const photoSrcs = await page.locator("main img").evaluateAll((els) =>
-      els.map((el) => (el as HTMLImageElement).getAttribute("src") || ""),
+    await expect(page.locator('[data-testid="glb-viewer"] canvas')).toBeVisible(
+      { timeout: 20000 },
     );
-    expect(photoSrcs.filter((src) => /airfit|\/products\//.test(src))).toEqual([]);
+    await expect(
+      page.getByRole("button", { name: /Bild hierher ziehen/ }),
+    ).toBeVisible();
+    const photoSrcs = await page
+      .locator("main img")
+      .evaluateAll((els) =>
+        els.map((el) => (el as HTMLImageElement).getAttribute("src") || ""),
+      );
+    expect(photoSrcs.filter((src) => /airfit|\/products\//.test(src))).toEqual(
+      [],
+    );
   });
 }
 
-test("Studio: Motiv per Tastatur in Größe und Position ändern @smoke", async ({ page }) => {
+test("Studio: Motiv per Tastatur in Größe und Position ändern @smoke", async ({
+  page,
+}) => {
   await page.goto("/product/1");
   await page.locator('[data-testid="glb-upload-input"]').setInputFiles({
     name: "motiv.png",
     mimeType: "image/png",
     buffer: PNG,
   });
-  await expect(page.getByRole("button", { name: "Bild 1", exact: true })).toHaveAttribute("aria-pressed", "true", {
+  await expect(
+    page.getByRole("button", { name: "Bild 1", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true", {
     timeout: 20000,
   });
   await expect(page.getByTestId("design-status")).toContainText("Vorderseite");
@@ -47,5 +61,27 @@ test("Studio: Motiv per Tastatur in Größe und Position ändern @smoke", async 
   expect(Number(await x.inputValue())).toBe(0);
 
   await page.getByRole("button", { name: "Entfernen: Bild 1" }).click();
-  await expect(page.getByRole("button", { name: "Bild 1", exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Bild 1", exact: true }),
+  ).toHaveCount(0);
 });
+
+// Echtes Motiv (1600×1600, kein Auflösungshinweis): das Studio meldet erst „bereit“, wenn die
+// Textur geladen ist und als Decal auf dem 3D-Modell liegt (data-print-ready).
+for (const id of ["1", "051"]) {
+  test(`Produkt ${id}: hochgeladenes Motiv liegt auf dem 3D-Modell @smoke`, async ({
+    page,
+  }) => {
+    await page.goto(`/product/${id}`);
+    const viewer = page.getByTestId("glb-viewer");
+    await expect(viewer.locator("canvas")).toBeVisible({ timeout: 30000 });
+    await page
+      .locator('[data-testid="glb-upload-input"]')
+      .setInputFiles("tests/fixtures/motiv-test.png");
+    await expect(viewer).toHaveAttribute("data-print-ready", "1", {
+      timeout: 30000,
+    });
+    await expect(viewer).toHaveAttribute("data-print-count", "1");
+    await expect(page.locator(".glb-studio-hint[role=alert]")).toHaveCount(0);
+  });
+}
