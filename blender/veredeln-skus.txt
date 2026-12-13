@@ -1,0 +1,2 @@
+# SKUs für .github/workflows/veredeln-models.yml (Probe: je Oberflächenart eines)
+064 067 072 097 101 104 112 127 041 046

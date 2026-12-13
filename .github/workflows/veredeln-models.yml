@@ -1,0 +1,56 @@
+name: Modelle veredeln
+
+# Grobe SKU-Modelle in der Cloud veredeln (Fasen, weiche Normalen; Form/Maße/UVs bleiben)
+# und Vorher/Nachher rendern. Laptop hat 4 GB RAM – Blender läuft nur hier.
+# Ergebnis als Artifact „veredelt“: <sku>-v1.glb, <sku>-vorher.png, <sku>-nachher.png, Logs.
+# Abholen: gh run download <run-id> -n veredelt -D <ordner>
+# Auslöser: Push, der blender/veredeln-skus.txt ändert (workflow_dispatch ginge erst, wenn die
+# Datei auf main liegt).
+on:
+  push:
+    paths:
+      - 'blender/veredeln-skus.txt'
+      - 'blender/lib/veredeln.py'
+      - '.github/workflows/veredeln-models.yml'
+
+jobs:
+  veredeln:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - run: npm ci
+
+      - name: Blender installieren
+        run: sudo apt-get update -q && sudo apt-get install -y -q blender python3-numpy && blender --version | head -1
+
+      - name: Veredeln und rendern
+        run: |
+          SKUS=$(grep -v '^#' blender/veredeln-skus.txt | tr -s ' \n' ' ')
+          echo "SKUs: $SKUS"
+          mkdir -p out
+          for s in $SKUS; do
+            case "$s" in *[!0-9]*|'') echo "::error::ungültige SKU $s"; fail=1; continue;; esac
+            node scripts/glb-undraco.mjs "public/models/sku/$s-v1.glb" "/tmp/$s-ein.glb"
+            blender -b -t 4 --python blender/lib/veredeln.py -- "/tmp/$s-ein.glb" "out/$s-v1.glb" > "out/$s-veredeln.log" 2>&1 || true
+            if [ ! -s "out/$s-v1.glb" ]; then echo "::error::$s: kein GLB"; tail -8 "out/$s-veredeln.log"; fail=1; continue; fi
+            node scripts/glb-bounds.mjs "/tmp/$s-ein.glb" > "out/$s-masse-vorher.txt" 2>&1 || true
+            node scripts/glb-bounds.mjs "out/$s-v1.glb" > "out/$s-masse-nachher.txt" 2>&1 || true
+            blender -b -t 4 --python blender/lib/render_studio.py -- "/tmp/$s-ein.glb" "out/$s-vorher.png" 32 > /dev/null 2>&1 || true
+            blender -b -t 4 --python blender/lib/render_studio.py -- "out/$s-v1.glb" "out/$s-nachher.png" 32 > /dev/null 2>&1 || true
+          done
+          ls -la out
+          exit ${fail:-0}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: veredelt
+          path: out/
+          retention-days: 14
