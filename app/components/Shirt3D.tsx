@@ -10,9 +10,14 @@ import {
   ContactShadows,
 } from "@react-three/drei";
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { getDecalDimensions, getDecalPosition } from "@/lib/print-position";
 import { baueDruckGeometrie, szenenBox } from "@/lib/druck-decal";
+import {
+  druckWerte,
+  oberflaecheFuer,
+  studioSzene,
+  veredle,
+} from "@/lib/oberflaeche";
 import { getViewerAspect } from "@/lib/print-spec";
 import {
   getAtelierModelPath,
@@ -99,7 +104,7 @@ function CustomerPrint({
   const tex = useTexture(print.src);
   const invalidate = useThree((st) => st.invalidate);
   const schluessel = print.id ?? `${front ? "f" : "b"}-${layerIndex}`;
-  const decalMat = useRef<THREE.MeshStandardMaterial>(null);
+  const decalMat = useRef<THREE.MeshPhysicalMaterial>(null);
   const flieger = useRef<THREE.Mesh>(null);
   const fliegerMat = useRef<THREE.MeshBasicMaterial>(null);
   // beim Einhängen festgelegt: landet dieses Motiv (dann startet es unsichtbar)?
@@ -223,7 +228,7 @@ function CustomerPrint({
           userData={{ druck: true }}
           renderOrder={2 + layerIndex}
         >
-          <meshStandardMaterial
+          <meshPhysicalMaterial
             ref={decalMat}
             map={tex}
             emissiveMap={tex}
@@ -234,8 +239,9 @@ function CustomerPrint({
             polygonOffset
             polygonOffsetFactor={-10 - layerIndex}
             depthWrite={false}
-            roughness={0.6}
-            toneMapped={false}
+            // Druck wirkt wie die Oberfläche: matt im Stoff, glänzend unter Glasur und Lack
+            // (vorher toneMapped=false: Motiv wirkte leuchtend aufgeklebt)
+            {...druckWerte(oberflaecheFuer(productId))}
             side={THREE.DoubleSide}
           />
         </mesh>
@@ -272,12 +278,18 @@ function GarmentModel({
   landeId,
   onPrintCount,
   ruhig,
+  onBoden,
 }: Shirt3DProps & {
   modelPath: string;
   productId: string;
   preserveMaterials: boolean;
   ruhig: boolean;
+  onBoden?: (b: { y: number; groesse: number }) => void;
 }) {
+  const meldeBoden = useRef(onBoden);
+  useEffect(() => {
+    meldeBoden.current = onBoden;
+  });
   // Zählt Motive, deren Textur geladen ist und die als Decal am Modell hängen (Prüfsignal)
   const gemalt = useRef(new Set<string>());
   const melde = useRef(onPrintCount);
@@ -311,6 +323,18 @@ function GarmentModel({
       ? null
       : makeWhiteMaterial(shirtColor);
     const tinted: THREE.Material[] = [];
+    const art = oberflaecheFuer(productId);
+    // Live-Produkte (Tee/Shorts): ein veredeltes Stoffmaterial je UV-Variante
+    const vorlagen = new Map<boolean, THREE.Material>();
+    const veredelt = (vorlage: THREE.Material, hatUV: boolean) => {
+      let v = vorlagen.get(hatUV);
+      if (!v) {
+        v = veredle(vorlage, "stoff", shirtColor, hatUV);
+        vorlagen.set(hatUV, v);
+        tinted.push(v);
+      }
+      return v;
+    };
 
     scene.traverse((o) => {
       if (!(o as THREE.Mesh).isMesh) return;
@@ -324,7 +348,8 @@ function GarmentModel({
         m.geometry.computeVertexNormals();
       }
 
-      if (matTemplate) m.material = matTemplate;
+      const hatUV = !!m.geometry.attributes.uv;
+      if (matTemplate) m.material = veredelt(matTemplate, hatUV);
       else {
         // Kalibrierte SKU-Modelle behalten Texturen; nur die Grundfarbe folgt der Rohlingfarbe.
         // Originalmaterial einmal sichern, damit Weiß nach Schwarz wieder das Original zeigt.
@@ -333,19 +358,34 @@ function GarmentModel({
         const original = m.userData.originalMaterial as
           | THREE.Material
           | THREE.Material[];
-        if (shirtColor.toLowerCase() === "#ffffff") {
-          m.material = original;
-        } else {
-          const tint = (mat: THREE.Material) => {
+        const weiss = shirtColor.toLowerCase() === "#ffffff";
+        const tint = (mat: THREE.Material) => {
+          const o = mat as THREE.MeshStandardMaterial;
+          // Nur der helle Rohling wird veredelt; Kordeln, Ringe, Griffe, Korkrücken behalten
+          // ihr Originalmaterial (dunkel oder metallisch).
+          const rohling =
+            !!o.color &&
+            o.color.getHSL({ h: 0, s: 0, l: 0 }).l > 0.55 &&
+            (o.metalness ?? 0) < 0.5;
+          if (!rohling) {
+            if (weiss || !o.color) return mat;
             const c = mat.clone() as THREE.MeshStandardMaterial;
-            if (c.color) c.color.set(shirtColor);
+            c.color.set(shirtColor);
             tinted.push(c);
             return c;
-          };
-          m.material = Array.isArray(original)
-            ? original.map(tint)
-            : tint(original);
-        }
+          }
+          const c = veredle(
+            mat,
+            art,
+            weiss ? `#${o.color.getHexString()}` : shirtColor,
+            hatUV,
+          );
+          tinted.push(c);
+          return c;
+        };
+        m.material = Array.isArray(original)
+          ? original.map(tint)
+          : tint(original);
       }
       m.castShadow = true;
       m.receiveShadow = true;
@@ -374,6 +414,17 @@ function GarmentModel({
       });
       if (groesste && (flaechen.get(bestMesh) ?? 0) < 0.4 * gf)
         bestMesh = groesste;
+    }
+    // Boden und Größe für den Kontaktschatten (Modelle sind in Metern: Untersetzer 0,1 m –
+    // der feste Schatten bei y = −0,85 lag weit darunter und war unsichtbar)
+    {
+      const kiste = new THREE.Box3().setFromObject(scene);
+      const g = new THREE.Vector3();
+      kiste.getSize(g);
+      meldeBoden.current?.({
+        y: kiste.min.y,
+        groesse: Math.max(g.x, g.y, g.z),
+      });
     }
     if (bestMesh) {
       const b = bestMesh as THREE.Mesh;
@@ -513,9 +564,18 @@ function StudioEnvironment({ onReady }: { onReady: (ready: boolean) => void }) {
     const scene = get().scene; // three.js-Szene ist ein veränderliches Objekt, kein React-State
     const build = () => {
       pmrem = new THREE.PMREMGenerator(gl);
-      env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      // Fotostudio (Softbox oben vorn, Streiflichter, Kante) statt Allzweck-Raum
+      const studio = studioSzene();
+      env = pmrem.fromScene(studio, 0.02).texture;
+      studio.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) {
+          m.geometry.dispose();
+          (m.material as THREE.Material).dispose();
+        }
+      });
       scene.environment = env;
-      scene.environmentIntensity = 0.85;
+      scene.environmentIntensity = 1;
       onReady(true);
       invalidate();
     };
@@ -632,6 +692,10 @@ export default function Shirt3D({
   // Ohne GPU (Software-Rendering, schwache Geräte) kostet jedes Bild mit Schattenkarte +
   // Kontaktschatten über 1 s Hauptthread (Lighthouse 24.11.: TBT 11 s mobil). Dort ohne Schatten.
   const [lowPower, setLowPower] = useState(false);
+  // Unterkante und Größe des Modells für den Kontaktschatten (setBoden ist stabil)
+  const [boden, setBoden] = useState<{ y: number; groesse: number } | null>(
+    null,
+  );
 
   if (!requestedId || !modelPath) {
     return (
@@ -657,26 +721,28 @@ export default function Shirt3D({
     <Canvas
       shadows={!lowPower}
       camera={{ position: cam.cameraPos, fov: cam.fov }}
-      dpr={lowPower ? 1 : [1, 1.5]}
+      dpr={lowPower ? 1 : [1, 2]}
       onCreated={({ gl }) => setLowPower(isSoftwareRenderer(gl))}
       frameloop={autoRotate ? "always" : "demand"}
       style={{ width: "100%", height: "100%", background: "transparent" }}
       gl={{
         antialias: true,
         alpha: true,
-        toneMapping: THREE.ACESFilmicToneMapping,
+        // Khronos PBR Neutral: Weiß bleibt Weiß, Farben wie im Produktfoto (ACES vergraute
+        // und verschob Farbtöne)
+        toneMapping: THREE.NeutralToneMapping,
         toneMappingExposure: 1.0,
       }}
     >
       <Suspense fallback={<ModelLoadingSkeleton productId={productId} />}>
         <StudioEnvironment onReady={setEnvReady} />
         {/* Mit Studio-Umgebung genügt wenig Grundlicht; ohne (Software-Rendering) wie bisher heller */}
-        <ambientLight intensity={envReady ? 0.25 : 0.75} />
+        <ambientLight intensity={envReady ? 0.08 : 0.75} />
         <directionalLight
           position={[2.5, 4, 3]}
-          intensity={1.2}
+          intensity={envReady ? 0.9 : 1.2}
           castShadow
-          shadow-mapSize={[1024, 1024]}
+          shadow-mapSize={[2048, 2048]}
           shadow-camera-far={15}
           shadow-camera-left={-3}
           shadow-camera-right={3}
@@ -684,8 +750,14 @@ export default function Shirt3D({
           shadow-camera-bottom={-3}
           shadow-bias={-0.0001}
         />
-        <directionalLight position={[-2.5, 2, -2]} intensity={0.5} />
-        <directionalLight position={[0, 1, 4]} intensity={0.4} />
+        <directionalLight
+          position={[-2.5, 2, -2]}
+          intensity={envReady ? 0.35 : 0.5}
+        />
+        <directionalLight
+          position={[0, 1, 4]}
+          intensity={envReady ? 0.15 : 0.4}
+        />
 
         {preserveMaterials ? (
           <Bounds fit clip margin={1.2}>
@@ -696,6 +768,7 @@ export default function Shirt3D({
                 productId={productId}
                 preserveMaterials
                 ruhig={ruhig}
+                onBoden={setBoden}
               />
             </SideGroup>
           </Bounds>
@@ -710,6 +783,7 @@ export default function Shirt3D({
                 productId={productId}
                 preserveMaterials={false}
                 ruhig={ruhig}
+                onBoden={setBoden}
               />
             </SideGroup>
           </Bounds>
@@ -718,11 +792,21 @@ export default function Shirt3D({
         {/* Weiche Kontaktschatten (rendern die Szene pro Bild erneut) – nur mit GPU */}
         {!lowPower && (
           <ContactShadows
-            position={[0, -0.85, 0]}
-            opacity={0.3}
-            scale={3}
-            blur={2}
-            far={2}
+            key={
+              boden
+                ? `${boden.y.toFixed(4)}-${boden.groesse.toFixed(4)}`
+                : "ohne"
+            }
+            position={[
+              0,
+              (boden?.y ?? -0.85) - (boden?.groesse ?? 1) * 0.002,
+              0,
+            ]}
+            opacity={0.42}
+            scale={(boden?.groesse ?? 1) * 3}
+            blur={2.4}
+            far={(boden?.groesse ?? 1) * 0.8}
+            resolution={512}
           />
         )}
         <OrbitControls
