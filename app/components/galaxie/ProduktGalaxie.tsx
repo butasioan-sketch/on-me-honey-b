@@ -336,7 +336,12 @@ export default function ProduktGalaxie({
             >
               <span aria-hidden="true">‹</span>
             </button>
-            <div className="galaxie-karte" data-testid="galaxie-karte">
+            <div
+              // neue Kategorie: Karte blendet ein, während die Scheibe sich entfaltet
+              key={cryptex ? aktiv : undefined}
+              className="galaxie-karte"
+              data-testid="galaxie-karte"
+            >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 className="galaxie-karte-bild"

@@ -1530,6 +1530,20 @@ button.galaxie-knopf {
   }
 }
 /* als Flex-Kind würde das führende Leerzeichen verschluckt */
+.galaxie-cryptex .galaxie-karte {
+  animation: galaxie-karte-ein 0.45s ease-out 0.3s both;
+}
+@keyframes galaxie-karte-ein {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .galaxie-cryptex .galaxie-karte {
+    animation: none;
+  }
+}
 .galaxie-pille-zahl {
   white-space: pre;
   opacity: 0.75;

@@ -7,6 +7,7 @@
 import {
   Suspense,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -307,10 +308,16 @@ function Sonne({
       ]),
     [],
   );
+  // einmal suchen, nicht in jedem Bild
+  const kernRef = useRef<{ von: THREE.Object3D; kern?: THREE.Object3D } | null>(
+    null,
+  );
   useFrame((_, dt) => {
     if (ruhig || !root) return;
     dreh.current += Math.min(dt, 0.05) * 0.22;
-    const kern = root.getObjectByName("Sonne");
+    if (kernRef.current?.von !== root)
+      kernRef.current = { von: root, kern: root.getObjectByName("Sonne") };
+    const kern = kernRef.current.kern;
     if (kern) kern.rotation.y = dreh.current * 0.6;
     for (const p of planeten.current) {
       const a =
@@ -511,16 +518,26 @@ function Ring({
       g.scale.setScalar(s);
       // Nur das vorderste Stück liegt vor dem Logo. Der Rest bleibt in der Bahn.
       const ordnung = vorne > 0.82 ? 3 : 0;
-      let podest: THREE.Mesh | undefined;
-      let muenze: THREE.Mesh | undefined;
-      let bild: THREE.Mesh | undefined;
-      g.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (!m.isMesh) return;
-        if (m.userData.rolle === "podest") podest = m;
-        else if (m.userData.rolle === "muenze") muenze = m;
-        else if (m.userData.rolle === "bild") bild = m;
-      });
+      // Teile einmal je Medaillon suchen und merken (nicht 40× traverse pro Bild)
+      type Teile = {
+        podest?: THREE.Mesh;
+        muenze?: THREE.Mesh;
+        bild?: THREE.Mesh;
+      };
+      let teile = g.userData.teile as Teile | undefined;
+      if (!teile) {
+        const t: Teile = {};
+        g.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (!m.isMesh) return;
+          const rolle = m.userData.rolle as keyof Teile | undefined;
+          if (rolle === "podest" || rolle === "muenze" || rolle === "bild")
+            t[rolle] = m;
+        });
+        if (t.bild) g.userData.teile = t;
+        teile = t;
+      }
+      const { podest, muenze, bild } = teile;
       const podMat = podest?.material as THREE.MeshBasicMaterial | undefined;
       const muenzMat = muenze?.material as THREE.MeshBasicMaterial | undefined;
       const bildMat = bild?.material as THREE.MeshBasicMaterial | undefined;
@@ -644,7 +661,8 @@ function CryptexUhr({
   const invalidate = useThree((s) => s.invalidate);
   const roh = useRef(0);
   const letzteKat = useRef(aktiv);
-  useEffect(() => {
+  // Layout-Effekt: zurücksetzen, bevor das nächste Bild die neue Bahn voll entfaltet zeigt
+  useLayoutEffect(() => {
     if (aktiv !== letzteKat.current) {
       letzteKat.current = aktiv;
       roh.current = 0;
