@@ -475,7 +475,8 @@ export function Cryptex({
     if (sw) {
       const t = Math.min(1, e / 0.7);
       sw.visible = !ruhig && e < 0.7;
-      sw.position.x = -breite * 0.6 + breite * 1.2 * glatt(t);
+      // nur über den Scheiben, nicht über die Endkappen hinaus
+      sw.position.x = -breite * 0.42 + breite * 0.84 * glatt(t);
       (sw.material as THREE.MeshBasicMaterial).opacity =
         0.85 * Math.sin(Math.PI * t);
     }
