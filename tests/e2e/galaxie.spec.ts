@@ -2,6 +2,12 @@ import { test, expect } from "@playwright/test";
 import { PRODUCTS_133 } from "../../lib/products-all-133";
 import { SORTIMENT } from "../../lib/catalog/sortiment";
 import { galaxieRinge } from "../../lib/catalog/galaxie";
+import { kameraTakt } from "../../lib/catalog/galaxie-arm";
+import {
+  AKZENTE,
+  akzentFuer,
+  kontrast,
+} from "../../lib/catalog/galaxie-farben";
 
 // Produkt-Galaxie (Jonny 29.11.2026): Logo in der Mitte, Kategorien als drehbare Bahnen.
 const euro = (v: number) => v.toFixed(2).replace(".", ",");
@@ -187,4 +193,29 @@ test("home cryptex: keyboard switches category, status is announced, motion can 
   await expect(
     g.getByRole("button", { name: "Bewegung fortsetzen" }),
   ).toHaveAttribute("aria-pressed", "true");
+});
+
+test("honey-night palette: every category accent passes WCAG AA on night and with dark text @smoke", () => {
+  for (const r of ringe) {
+    const a = akzentFuer(r.slug);
+    expect(Object.values(AKZENTE), r.slug).toContain(a);
+    expect(kontrast(a, "#0a0a0a"), r.slug).toBeGreaterThanOrEqual(4.5);
+    expect(kontrast(a, "#16120a"), r.slug).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test("camera beat: rests exactly on the fitted view and swings toward the chosen side @smoke", () => {
+  const pos = { x: 0, y: 3, z: 10 };
+  const look = { x: 0, y: 1, z: 0 };
+  // Ruhe (Entfaltung 1, Zeiger mittig) = eingepasste Ansicht, nichts verrutscht
+  const ruhe = kameraTakt(pos, look, 1, 1, 0, 0);
+  expect(ruhe.x).toBeCloseTo(0, 6);
+  expect(ruhe.y).toBeCloseTo(3, 6);
+  expect(ruhe.z).toBeCloseTo(10, 6);
+  // mitten in der Entfaltung: Schwung zur gewählten Seite und näher heran
+  const rechts = kameraTakt(pos, look, 0.5, 1);
+  const links = kameraTakt(pos, look, 0.5, -1);
+  expect(rechts.x).toBeGreaterThan(0.5);
+  expect(links.x).toBeLessThan(-0.5);
+  expect(Math.hypot(rechts.x, rechts.z)).toBeLessThan(10);
 });

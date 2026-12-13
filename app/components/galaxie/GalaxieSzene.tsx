@@ -28,10 +28,12 @@ import {
   kreisLage,
   kreisPunkte,
   kameraReise,
+  kameraTakt,
   staubPunkte,
   type V3,
 } from "@/lib/catalog/galaxie-arm";
 import { CRYPTEX, Cryptex, cryptexBreite } from "./Cryptex";
+import { akzentFuer, HONIG } from "@/lib/catalog/galaxie-farben";
 
 /** Höhe der Cryptex-Achse über der Umlaufbahn */
 const CRYPTEX_Y = 3.05;
@@ -188,17 +190,25 @@ function KameraReise({
   zielRef,
   reise,
   ruhig,
+  takt,
 }: {
   zielRef: MutableRefObject<KameraZiel | null>;
   reise: string;
   ruhig: boolean;
+  /** Cryptex: Kamera schwingt im Takt der Entfaltung, Parallaxe zum Zeiger */
+  takt?: {
+    fortschrittRef: MutableRefObject<number>;
+    richtungRef: MutableRefObject<number>;
+    parallaxe: boolean;
+  };
 }) {
   const { camera, invalidate } = useThree();
   const e = useRef(1);
   const letzte = useRef("");
   const fitted = useRef(new THREE.Vector3());
   const look = useRef(new THREE.Vector3());
-  useFrame((_, dt) => {
+  const zeiger = useRef({ x: 0, y: 0 });
+  useFrame((state, dt) => {
     const z = zielRef.current;
     if (!z) return;
     fitted.current.copy(z.pos);
@@ -210,14 +220,36 @@ function KameraReise({
     if (!ruhig && e.current < 1) {
       e.current = Math.min(1, e.current + Math.min(dt, 0.05) / 2.05);
     }
-    const p = kameraReise(
+    let p = kameraReise(
       v3(fitted.current),
       v3(look.current),
       ruhig ? 1 : e.current,
     );
+    let weiter = e.current < 1;
+    if (takt && !ruhig) {
+      // Zeiger weich nachführen (nur Maus; Finger ziehen die Bahn)
+      const zx = takt.parallaxe ? state.pointer.x : 0;
+      const zy = takt.parallaxe ? state.pointer.y : 0;
+      const k = 1 - Math.exp(-Math.min(dt, 0.05) * 4);
+      zeiger.current.x += (zx - zeiger.current.x) * k;
+      zeiger.current.y += (zy - zeiger.current.y) * k;
+      const f = takt.fortschrittRef.current;
+      p = kameraTakt(
+        p,
+        v3(look.current),
+        f,
+        takt.richtungRef.current,
+        zeiger.current.x,
+        zeiger.current.y,
+      );
+      weiter ||=
+        f < 1 ||
+        Math.abs(zx - zeiger.current.x) > 0.002 ||
+        Math.abs(zy - zeiger.current.y) > 0.002;
+    }
     camera.position.set(p.x, p.y, p.z);
     camera.lookAt(look.current);
-    if (e.current < 1) invalidate();
+    if (weiter) invalidate();
   });
   return null;
 }
@@ -357,15 +389,18 @@ function Bahn({
   basis,
   hell,
   kreis = false,
+  akzent,
 }: {
   ring: number;
   basis: number;
   hell: boolean;
   kreis?: boolean;
+  /** Kategorie-Akzent statt Gold (Cryptex) */
+  akzent?: string;
 }) {
   const { punkte, farben } = useMemo(() => {
     const p = kreis ? kreisPunkte(basis) : bahnPunkte(ring, basis);
-    const gold = hell ? GOLD : GOLD_LEISE;
+    const gold = akzent ? new THREE.Color(akzent) : hell ? GOLD : GOLD_LEISE;
     const zMax = basis * ARM_E;
     const c = p.map((punkt) => {
       const t = Math.max(0, Math.min(1, (punkt[2] / zMax + 1) / 2));
@@ -377,7 +412,7 @@ function Bahn({
       ];
     });
     return { punkte: p, farben: c };
-  }, [ring, basis, hell, kreis]);
+  }, [ring, basis, hell, kreis, akzent]);
   return (
     <Line
       points={punkte}
@@ -443,7 +478,15 @@ function Medaillon({
 /** Lichtkranz unter dem Produkt vorne auf der aktiven Bahn */
 // Einmal je Seite: der Kranz wird bei jedem Kategoriewechsel neu aufgebaut
 let kranzTextur: THREE.Texture | null = null;
-function Kranz({ r, einzeln }: { r: number; einzeln: boolean }) {
+function Kranz({
+  r,
+  einzeln,
+  akzent,
+}: {
+  r: number;
+  einzeln: boolean;
+  akzent?: string;
+}) {
   const tex = (kranzTextur ??= weicheTextur([
     [0, "rgba(212,175,55,0.22)"],
     [0.42, "rgba(180,140,50,0.06)"],
@@ -457,7 +500,13 @@ function Kranz({ r, einzeln }: { r: number; einzeln: boolean }) {
       scale={[g, g * 0.55, 1]}
     >
       <planeGeometry />
-      <meshBasicMaterial map={tex} transparent depthWrite={false} />
+      <meshBasicMaterial
+        map={tex}
+        color={akzent ?? "#ffffff"}
+        transparent
+        depthWrite={false}
+        blending={akzent ? THREE.AdditiveBlending : THREE.NormalBlending}
+      />
     </mesh>
   );
 }
@@ -473,6 +522,7 @@ function Ring({
   bewegt,
   onWaehle,
   kreis = false,
+  akzent,
 }: {
   ring: GalaxieRing;
   index: number;
@@ -486,6 +536,7 @@ function Ring({
   onWaehle: (ring: number, produkt: number) => void;
   /** Cryptex: geschlossene Ellipse um das Logo statt offenem Arm */
   kreis?: boolean;
+  akzent?: string;
 }) {
   const r = kreis ? CRYPTEX_BAHN : radius(einzeln ? 0 : index, einzeln);
   const liste = ring.produkte.slice(0, maxProRing);
@@ -563,8 +614,16 @@ function Ring({
 
   return (
     <group>
-      {hell && <Bahn ring={index} basis={r} hell={hell} kreis={kreis} />}
-      {hell && <Kranz r={r} einzeln={einzeln} />}
+      {hell && (
+        <Bahn
+          ring={index}
+          basis={r}
+          hell={hell}
+          kreis={kreis}
+          akzent={akzent}
+        />
+      )}
+      {hell && <Kranz r={r} einzeln={einzeln} akzent={akzent} />}
       {liste.map((p, k) => (
         <Suspense key={p.sku} fallback={null}>
           <Medaillon
@@ -653,10 +712,13 @@ function CryptexUhr({
   aktiv,
   ruhig,
   fortschrittRef,
+  richtungRef,
 }: {
   aktiv: number;
   ruhig: boolean;
   fortschrittRef: MutableRefObject<number>;
+  /** −1 links, +1 rechts: dorthin schwingt die Kamera */
+  richtungRef: MutableRefObject<number>;
 }) {
   const invalidate = useThree((s) => s.invalidate);
   const roh = useRef(0);
@@ -664,11 +726,12 @@ function CryptexUhr({
   // Layout-Effekt: zurücksetzen, bevor das nächste Bild die neue Bahn voll entfaltet zeigt
   useLayoutEffect(() => {
     if (aktiv !== letzteKat.current) {
+      richtungRef.current = Math.sign(aktiv - letzteKat.current);
       letzteKat.current = aktiv;
       roh.current = 0;
     }
     invalidate();
-  }, [aktiv, invalidate]);
+  }, [aktiv, invalidate, richtungRef]);
   useFrame((_, dt) => {
     if (ruhig) roh.current = 1;
     else if (roh.current < 1) {
@@ -711,6 +774,133 @@ function Logo() {
 }
 
 /** Produkte der Bahn entfalten sich aus der Mitte, wenn die Scheibe liegt. */
+// deterministisches Rauschen (kein Math.random im Render)
+const rausch = (i: number, k: number) => {
+  const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+let funkenTextur: THREE.Texture | null = null;
+
+/** Honigfunken (Jonny 13.12.2026): kreisen in Kategoriefarbe um die Bahn; beim Wechsel
+ *  schießen sie im Takt der Entfaltung los und leuchten auf, dann beruhigen sie sich. */
+function Funken({
+  farbe,
+  fortschrittRef,
+  bewegt,
+  schwach,
+}: {
+  farbe: string;
+  fortschrittRef: MutableRefObject<number>;
+  bewegt: boolean;
+  schwach: boolean;
+}) {
+  const n = schwach ? 36 : 120;
+  // feste Eigenschaften je Funke (nur lesen); die Winkel laufen im Ref
+  const daten = useMemo(
+    () =>
+      Array.from({ length: n }, (_, i) => ({
+        tempo: 0.12 + rausch(i, 2) * 0.3,
+        h: (rausch(i, 3) - 0.5) * 0.55,
+        r: CRYPTEX_BAHN * (0.9 + rausch(i, 4) * 0.2),
+        phase: rausch(i, 5) * Math.PI * 2,
+      })),
+    [n],
+  );
+  const start = useMemo(() => new Float32Array(n * 3), [n]);
+  const winkel = useRef<Float32Array | null>(null);
+  const punkte = useRef<THREE.Points>(null);
+  const mat = useRef<THREE.PointsMaterial>(null);
+  const ziel = useMemo(() => new THREE.Color(farbe), [farbe]);
+  const zeit = useRef(0);
+  const tex = (funkenTextur ??= weicheTextur([
+    [0, "rgba(255,255,255,1)"],
+    [0.25, "rgba(255,240,200,0.55)"],
+    [1, "rgba(255,220,150,0)"],
+  ]));
+  useFrame((_, dt) => {
+    const f = fortschrittRef.current;
+    const schub = 1 - f; // 1 direkt nach dem Wechsel, 0 in Ruhe
+    const d = Math.min(dt, 0.05);
+    if (bewegt || schub > 0) zeit.current += d;
+    const pts = punkte.current;
+    if (!pts) return;
+    if (!winkel.current || winkel.current.length !== n) {
+      winkel.current = Float32Array.from(
+        { length: n },
+        (_, i) => rausch(i, 1) * Math.PI * 2,
+      );
+    }
+    const w = winkel.current;
+    const pos = pts.geometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < n; i++) {
+      const p = daten[i];
+      if (bewegt || schub > 0) w[i] += d * p.tempo * (1 + schub * 7);
+      const lage = kreisLage(w[i], p.r);
+      pos.setXYZ(
+        i,
+        lage.x,
+        lage.y + p.h + Math.sin(zeit.current * 1.3 + p.phase) * 0.06,
+        lage.z,
+      );
+    }
+    pos.needsUpdate = true;
+    const m = mat.current;
+    if (m) {
+      m.color.lerp(ziel, 1 - Math.exp(-d * 5));
+      m.opacity = 0.5 + 0.5 * schub;
+      m.size = 0.1 + 0.09 * schub;
+    }
+  });
+  return (
+    <points ref={punkte} frustumCulled={false} renderOrder={5}>
+      <bufferGeometry key={n}>
+        <bufferAttribute attach="attributes-position" args={[start, 3]} />
+      </bufferGeometry>
+      <pointsMaterial
+        ref={mat}
+        map={tex}
+        color={farbe}
+        size={0.1}
+        sizeAttenuation
+        transparent
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+      />
+    </points>
+  );
+}
+
+/** Bühnenlicht färbt sich in den Kategorie-Akzent und glüht beim Entfalten auf. */
+function LichtTakt({
+  farbe,
+  fortschrittRef,
+}: {
+  farbe: string;
+  fortschrittRef: MutableRefObject<number>;
+}) {
+  const licht = useRef<THREE.PointLight>(null);
+  const ziel = useMemo(
+    () => new THREE.Color(HONIG.glut).lerp(new THREE.Color(farbe), 0.55),
+    [farbe],
+  );
+  useFrame((_, dt) => {
+    const l = licht.current;
+    if (!l) return;
+    l.color.lerp(ziel, 1 - Math.exp(-Math.min(dt, 0.05) * 4));
+    l.intensity = 8 + 5 * Math.sin(Math.PI * fortschrittRef.current);
+  });
+  return (
+    <pointLight
+      ref={licht}
+      position={[0, 1.2, 0.6]}
+      intensity={8}
+      distance={12}
+      color={HONIG.glut}
+      decay={2}
+    />
+  );
+}
+
 function Entfalten({
   fortschrittRef,
   children,
@@ -744,6 +934,7 @@ export default function GalaxieSzene(props: SzeneProps) {
     cryptex,
   } = props;
   const fortschrittRef = useRef(0);
+  const richtungRef = useRef(0);
   const [schwach, setSchwach] = useState(false);
   const [ruhig, setRuhig] = useState(false);
   // Die Zahlungsseite nutzt eine gesteuerte Uhr. Ein endloser Animationsrahmen
@@ -777,6 +968,7 @@ export default function GalaxieSzene(props: SzeneProps) {
     ? CRYPTEX_BAHN
     : armMaxRadius(radius(alsEinzeln ? 0 : anzahl - 1, alsEinzeln));
   const kameraZiel = useRef<KameraZiel | null>(null);
+  const akzent = akzentFuer(ringe[aktiv]?.slug ?? "");
 
   return (
     <div style={{ position: "absolute", inset: 0 }} aria-hidden="true">
@@ -812,15 +1004,32 @@ export default function GalaxieSzene(props: SzeneProps) {
           zielRef={kameraZiel}
           cryptexB={cryptex ? cryptexBreite(ringe.length) : undefined}
         />
-        <KameraReise zielRef={kameraZiel} reise={reise} ruhig={ruhig} />
-        <ambientLight intensity={0.55} color="#4a4034" />
-        <pointLight
-          position={[0, 1.2, 0.6]}
-          intensity={8}
-          distance={12}
-          color="#ffc98a"
-          decay={2}
+        <KameraReise
+          zielRef={kameraZiel}
+          reise={reise}
+          ruhig={ruhig}
+          takt={
+            cryptex
+              ? {
+                  fortschrittRef,
+                  richtungRef,
+                  parallaxe: !grob && !angehalten,
+                }
+              : undefined
+          }
         />
+        <ambientLight intensity={0.55} color="#4a4034" />
+        {cryptex ? (
+          <LichtTakt farbe={akzent} fortschrittRef={fortschrittRef} />
+        ) : (
+          <pointLight
+            position={[0, 1.2, 0.6]}
+            intensity={8}
+            distance={12}
+            color={HONIG.glut}
+            decay={2}
+          />
+        )}
         <Stars
           radius={70}
           depth={40}
@@ -837,7 +1046,16 @@ export default function GalaxieSzene(props: SzeneProps) {
               aktiv={aktiv}
               ruhig={ruhig}
               fortschrittRef={fortschrittRef}
+              richtungRef={richtungRef}
             />
+            {!ruhig && (
+              <Funken
+                farbe={akzent}
+                fortschrittRef={fortschrittRef}
+                bewegt={bewegt && !zahlung}
+                schwach={schwach || grob}
+              />
+            )}
             <Sonne gross={false} ruhig={ruhig} ohnePlaneten />
             <Suspense fallback={null}>
               <Logo />
@@ -852,6 +1070,8 @@ export default function GalaxieSzene(props: SzeneProps) {
               onWaehle={cryptex.onScheibe}
               istGezogen={cryptex.istGezogen}
               onRunter={cryptex.onScheibeRunter}
+              akzent={akzent}
+              ruhig={ruhig}
             />
             <Entfalten fortschrittRef={fortschrittRef}>
               <Ring
@@ -866,6 +1086,7 @@ export default function GalaxieSzene(props: SzeneProps) {
                 bewegt={bewegt}
                 onWaehle={(_, k) => onWaehle(aktiv, k)}
                 kreis
+                akzent={akzent}
               />
             </Entfalten>
           </>

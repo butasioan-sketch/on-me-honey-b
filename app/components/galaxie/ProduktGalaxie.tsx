@@ -9,6 +9,7 @@ import { Component, useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { GalaxieRing } from "@/lib/catalog/galaxie";
 import { formatEuro } from "@/lib/format-price";
+import { akzentFuer } from "@/lib/catalog/galaxie-farben";
 
 const GalaxieSzene = dynamic(() => import("./GalaxieSzene"), {
   ssr: false,
@@ -256,6 +257,13 @@ export default function ProduktGalaxie({
       aria-roledescription={cryptex ? "Produkt-Cryptex" : "Produkt-Galaxie"}
       aria-label={titel}
       aria-describedby={`${hilfeId}`}
+      style={
+        cryptex
+          ? ({
+              "--akzent": akzentFuer(ringe[aktiv].slug),
+            } as React.CSSProperties)
+          : undefined
+      }
       tabIndex={0}
       data-testid="produkt-galaxie"
       onKeyDown={(e) => {
