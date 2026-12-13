@@ -238,7 +238,11 @@ export default function CartPage() {
             ? t.errors.cartTooLarge
             : data.code === "bulk_inquiry_required"
               ? bulkText
-              : t.errors.checkout,
+              : // Produkt per Admin ausgeschaltet: Servermeldung nennt den Artikel
+                data.code === "produkt_ausgeschaltet" &&
+                  typeof data.error === "string"
+                ? data.error
+                : t.errors.checkout,
         );
       }
     } catch {

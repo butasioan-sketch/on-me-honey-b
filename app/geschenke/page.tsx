@@ -7,6 +7,10 @@ import {
   campaignCopies,
   getGiftProducts,
 } from "@/lib/catalog/campaigns";
+import { ausgeschalteteSkus } from "@/lib/produkt-schalter";
+
+// ISR: Produkt-Schalter (Tag "produkt-schalter") lässt die Seite beim Umschalten verfallen.
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Geschenke — ON ME HONEY B",
@@ -15,7 +19,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/geschenke" },
 };
 
-export default function GeschenkePage() {
+export default async function GeschenkePage() {
+  const aus = await ausgeschalteteSkus();
+  const geschenke = getGiftProducts().filter((p) => !aus.has(p.sku));
   const seasons = Object.values(CAMPAIGNS).map((c) => ({
     slug: c.slug,
     icon: c.icon,
@@ -30,7 +36,7 @@ export default function GeschenkePage() {
         style={{ maxWidth: "1200px", margin: "0 auto", padding: "3rem 1rem" }}
       >
         <GiftsIntro />
-        <LiveProductGrid products={getGiftProducts()} />
+        <LiveProductGrid products={geschenke} />
         <SeasonNav seasons={seasons} />
       </main>
     </div>

@@ -21,6 +21,8 @@ import {
   getProduct,
   getProductIncludingInactive,
 } from "../../../../lib/products";
+import { ausgeschalteteSkus } from "@/lib/produkt-schalter";
+import { ersterAusgeschalteterArtikel } from "@/lib/produkt-schalter-regeln";
 
 type CheckoutItem = {
   productId?: string; // '1' Tee | '2' Shorts — default '1' fuer alte Aufrufer
@@ -311,6 +313,27 @@ export async function POST(request: Request) {
           error: `Produkt "${preview?.name?.de || notAvailable.productId}" ist noch nicht verfügbar. Es wird nach dem Testdruck freigeschaltet.`,
           productId: notAvailable.productId,
           status: preview ? "bald_verfuegbar" : "unknown",
+        },
+        { status: 400 },
+      );
+    }
+
+    // Produkt-Schalter (Admin): ausgeschaltete Produkte sind nicht kaufbar, auch wenn das
+    // Release-Gate sie freigibt. Der Schalter kann nur sperren, nie freischalten (Gate oben zuerst).
+    const ausgeschaltet = ersterAusgeschalteterArtikel(
+      items,
+      await ausgeschalteteSkus(),
+    );
+    if (ausgeschaltet) {
+      const preview = getProductIncludingInactive(
+        String(ausgeschaltet.productId),
+      );
+      return NextResponse.json(
+        {
+          ok: false,
+          error: `Produkt "${preview?.name?.de || ausgeschaltet.productId}" ist derzeit nicht verfügbar. Bitte entferne es aus dem Warenkorb.`,
+          productId: ausgeschaltet.productId,
+          code: "produkt_ausgeschaltet",
         },
         { status: 400 },
       );

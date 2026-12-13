@@ -79,16 +79,23 @@ const outdoorIcons: Record<string, React.ReactNode> = {
   ),
 };
 
-export default function HomeView({ locale }: { locale: Locale }) {
+export default function HomeView({
+  locale,
+  aus = [],
+}: {
+  locale: Locale;
+  /** Per Admin ausgeschaltete SKUs (lib/produkt-schalter.ts), von app/page.tsx geladen */
+  aus?: string[];
+}) {
   const t = getTranslation(locale);
   const categories = getAllCategories();
-  const totalProducts = getTotalProductCount();
+  const totalProducts = getTotalProductCount() - aus.length;
 
   return (
     <>
       {/* Produkt-Galaxie (29.11.2026) ersetzt Neue-Produkte-Vorschau und Kategorie-Kacheln */}
       <ProduktGalaxie
-        ringe={galaxieRinge()}
+        ringe={galaxieRinge(new Set(aus))}
         ebene="h2"
         cryptex
         kicker="Shop · Wähle eine Kategorie"
@@ -96,7 +103,7 @@ export default function HomeView({ locale }: { locale: Locale }) {
         untertitel={`Wähle eine der ${categories.length} Scheiben: Ihre Produkte kreisen um unser Logo – jedes bedruckst du mit deinem eigenen Motiv.`}
       />
 
-      <ProductHeroSection locale={locale} />
+      <ProductHeroSection locale={locale} aus={aus} />
 
       <section
         style={{

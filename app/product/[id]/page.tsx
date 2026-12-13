@@ -38,6 +38,9 @@ import { MAX_SHOP_QUANTITY, totalQuantity } from "@/lib/order-limits";
 /** Sicherheitsabstand zur 4,5-MB-Grenze von Vercel-Funktionen. */
 const MAX_DESIGN_PAYLOAD = 4_200_000;
 
+/** Hinweis bei per Admin ausgeschaltetem Produkt (Produkt-Schalter, GET /api/produkt-schalter). */
+const NICHT_VERFUEGBAR = "Dieses Produkt ist derzeit nicht verfügbar";
+
 export default function ProductPage() {
   const { t, locale } = useLocale();
   const params = useParams();
@@ -69,6 +72,10 @@ export default function ProductPage() {
     backLayers: [],
   });
   const [editHint, setEditHint] = useState(false);
+  // Produkt-Schalter: Seite ist statisch, daher fragt der Client den aktuellen Stand ab.
+  // Kaufbarkeit entscheidet weiterhin der Server (Checkout lehnt ausgeschaltete Artikel ab).
+  const [ausgeschaltet, setAusgeschaltet] = useState(false);
+  const katalogSku = catalogProduct?.sku;
 
   useEffect(() => {
     const searchParams = new URLSearchParams(window.location.search);
@@ -78,6 +85,23 @@ export default function ProductPage() {
 
     if (searchParams.has("edit")) setEditHint(true);
   }, []);
+
+  useEffect(() => {
+    if (!katalogSku) return;
+    let abgebrochen = false;
+    fetch("/api/produkt-schalter")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { aus?: unknown } | null) => {
+        if (abgebrochen || !data || !Array.isArray(data.aus)) return;
+        setAusgeschaltet(data.aus.includes(katalogSku));
+      })
+      .catch(() => {
+        // Ohne Antwort bleibt die Seite bedienbar; der Checkout prüft serverseitig.
+      });
+    return () => {
+      abgebrochen = true;
+    };
+  }, [katalogSku]);
 
   useEffect(() => {
     if (id && product) {
@@ -220,6 +244,10 @@ export default function ProductPage() {
   };
 
   const addToCart = async () => {
+    if (ausgeschaltet) {
+      setError(NICHT_VERFUEGBAR);
+      return;
+    }
     if (!size) {
       setError(t.product.selectSize);
       return;
@@ -274,6 +302,10 @@ export default function ProductPage() {
   };
 
   const buyNow = async () => {
+    if (ausgeschaltet) {
+      setError(NICHT_VERFUEGBAR);
+      return;
+    }
     if (!size) {
       setError(t.product.selectSize);
       return;
@@ -512,6 +544,25 @@ export default function ProductPage() {
             </span>
           </div>
 
+          {ausgeschaltet && (
+            <p
+              role="status"
+              data-testid="produkt-nicht-verfuegbar"
+              style={{
+                margin: 0,
+                padding: "0.75rem 1rem",
+                border: "1px solid rgba(248,113,113,0.5)",
+                borderRadius: "8px",
+                background: "rgba(248,113,113,0.08)",
+                color: "#fca5a5",
+                fontSize: "0.9rem",
+                fontWeight: 600,
+              }}
+            >
+              {NICHT_VERFUEGBAR}
+            </p>
+          )}
+
           {error && (
             <p
               role="alert"
@@ -524,7 +575,7 @@ export default function ProductPage() {
           <button
             type="button"
             onClick={buyNow}
-            disabled={loading}
+            disabled={loading || ausgeschaltet}
             className="plt-btn-primary"
             style={{ width: "100%", fontSize: "1rem", padding: "1rem" }}
           >
@@ -535,7 +586,7 @@ export default function ProductPage() {
           <button
             type="button"
             onClick={addToCart}
-            disabled={addLoading}
+            disabled={addLoading || ausgeschaltet}
             className={`plt-btn-secondary${added ? " plt-btn-cart-added" : ""}`}
             style={{
               width: "100%",
@@ -615,7 +666,7 @@ export default function ProductPage() {
         <button
           type="button"
           onClick={buyNow}
-          disabled={loading}
+          disabled={loading || ausgeschaltet}
           className="plt-btn-primary"
           style={{
             padding: "0.75rem 1.5rem",

@@ -1,6 +1,12 @@
 import { PRODUCTS_133 } from "@/lib/products-all-133";
 import { catalogFrontSrc } from "@/lib/catalog/families";
 import Link from "next/link";
+import { getProduct } from "@/lib/products";
+import { leseSchalterListe } from "@/lib/produkt-schalter";
+import ProduktSchalter from "./ProduktSchalter";
+
+// Schalterstand immer frisch aus der DB (nicht als statische Seite vorrendern)
+export const dynamic = "force-dynamic";
 
 const STATUS_COLORS = {
   shop_live: "bg-green-100 text-green-800",
@@ -10,7 +16,13 @@ const STATUS_COLORS = {
   pruefen: "bg-yellow-100 text-yellow-800",
 };
 
-export default function AdminProductsPage() {
+export default async function AdminProductsPage() {
+  const schalter = await leseSchalterListe();
+  const aus = new Set(
+    schalter.ok
+      ? schalter.zeilen.filter((z) => !z.aktiv).map((z) => z.sku)
+      : [],
+  );
   const stats = {
     total: PRODUCTS_133.length,
     shop_live: PRODUCTS_133.filter((p) => p.status === "shop_live").length,
@@ -37,6 +49,23 @@ export default function AdminProductsPage() {
       <h1 className="text-3xl font-bold mb-8">
         Produkt-Verwaltung ({PRODUCTS_133.length})
       </h1>
+
+      {/* Produkt-Schalter: Hinweis, wenn die Tabelle fehlt */}
+      {!schalter.ok ? (
+        <div
+          role="status"
+          className="mb-6 rounded-lg border-2 border-yellow-300 bg-yellow-50 p-4 text-sm text-yellow-900"
+        >
+          Produkt-Schalter nicht verfügbar: {schalter.fehler} Alle Produkte
+          gelten als eingeschaltet; Umschalten ist gesperrt.
+        </div>
+      ) : (
+        <p className="mb-6 text-sm text-gray-700">
+          Schalter „Aus“ blendet ein Produkt im Shop aus und sperrt den Kauf.
+          „Ein“ macht nur kaufbar, was das Release-Gate freigibt (Spalte
+          „Release-Gate“). Ausgeschaltet: {aus.size}.
+        </p>
+      )}
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
@@ -119,6 +148,12 @@ export default function AdminProductsPage() {
                   Foto
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">
+                  Im Shop
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">
+                  Release-Gate
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">
                   Aktion
                 </th>
               </tr>
@@ -176,6 +211,23 @@ export default function AdminProductsPage() {
                       <span className="text-green-600">✓</span>
                     ) : (
                       <span className="text-gray-300">—</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    <ProduktSchalter
+                      sku={product.sku}
+                      name={product.name.de}
+                      aktivStart={!aus.has(product.sku)}
+                      bedienbar={schalter.ok}
+                    />
+                  </td>
+                  <td className="px-4 py-3 text-xs">
+                    {getProduct(product.id || product.sku) ? (
+                      <span className="font-semibold text-green-800">
+                        ✓ kaufbar
+                      </span>
+                    ) : (
+                      <span className="text-gray-700">nicht freigegeben</span>
                     )}
                   </td>
                   <td className="px-4 py-3">

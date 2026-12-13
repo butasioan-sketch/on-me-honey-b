@@ -13,6 +13,7 @@ import {
   getCampaignProducts,
   isCampaignActive,
 } from "@/lib/catalog/campaigns";
+import { ausgeschalteteSkus } from "@/lib/produkt-schalter";
 
 // Saisonfenster wechseln nach Datum: stündlich neu rendern.
 export const revalidate = 3600;
@@ -45,6 +46,9 @@ export default async function SaisonPage({
   const { slug } = await params;
   const campaign = getCampaign(slug);
   if (!campaign) notFound();
+  // Per Admin ausgeschaltete Produkte nicht zeigen (Tag "produkt-schalter" invalidiert die Seite)
+  const aus = await ausgeschalteteSkus();
+  const produkte = getCampaignProducts(campaign).filter((p) => !aus.has(p.sku));
 
   return (
     <div style={{ minHeight: "100vh", background: "#0a0a0a", color: "#fff" }}>
@@ -58,7 +62,7 @@ export default async function SaisonPage({
           copies={campaignCopies(campaign)}
           active={isCampaignActive(campaign)}
         />
-        <LiveProductGrid products={getCampaignProducts(campaign)} />
+        <LiveProductGrid products={produkte} />
         <CampaignFooter />
       </main>
     </div>
