@@ -91,9 +91,9 @@ export default function HomeView({ locale }: { locale: Locale }) {
         ringe={galaxieRinge()}
         ebene="h2"
         cryptex
-        kicker="Der ON ME HONEY B Cryptex"
+        kicker="Shop · Wähle eine Kategorie"
         titel={`${totalProducts} Produkte`}
-        untertitel={`${categories.length} Scheiben, ${categories.length} Kategorien: Öffne eine Scheibe und ihre Produkte kreisen um unser Logo – gestaltet mit deinem eigenen Motiv.`}
+        untertitel={`Wähle eine der ${categories.length} Scheiben: Ihre Produkte kreisen um unser Logo – jedes bedruckst du mit deinem eigenen Motiv.`}
       />
 
       <ProductHeroSection locale={locale} />

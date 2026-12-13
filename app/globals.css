@@ -1078,6 +1078,9 @@ textarea {
 .galaxie-buehne:active {
   cursor: grabbing;
 }
+body.cryptex-zeiger .galaxie-buehne {
+  cursor: pointer;
+}
 .galaxie-zeile {
   display: flex;
   align-items: center;
@@ -1157,9 +1160,9 @@ textarea {
   gap: 0.12rem;
 }
 .galaxie-karte-kat {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* nie abschneiden (WCAG 1.4.10): lange Kategorienamen brechen um */
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -1284,6 +1287,50 @@ textarea {
   letter-spacing: 0.04em;
   color: #a99c7d;
 }
+.galaxie-unten {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem 0.9rem;
+}
+.galaxie-pause {
+  min-height: 32px;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  border-radius: 999px;
+  background: transparent;
+  color: #d9c48f;
+  font: inherit;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+.galaxie-pause:hover,
+.galaxie-pause[aria-pressed="true"] {
+  border-color: var(--gold-hell);
+  color: #fff;
+}
+/* Platzhalter, bis three.js geladen ist: leiser Goldschein statt leerer Bühne */
+.galaxie-laden {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 38% 30% at 50% 50%,
+    rgba(212, 175, 55, 0.16),
+    rgba(212, 175, 55, 0) 70%
+  );
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 /* Kurze Fenster: Untertitel weg, Karte dichter, Bühne behält den Rest */
 @media (max-height: 780px) {
   .galaxie-unter,
@@ -1329,8 +1376,7 @@ textarea {
 }
 /* Schmale Geräte: Karte umbrechen, Pfeile in die unteren Ecken, Pillen vollständig */
 @media (max-width: 700px) {
-  .galaxie-unter,
-  .galaxie-hinweis {
+  .galaxie-unter {
     display: none;
   }
   .galaxie-pfeil {
@@ -1363,17 +1409,22 @@ textarea {
     padding: 0.55rem 0.75rem;
     text-align: center;
   }
+  /* eine wischbare Zeile statt vier Reihen; die Bühne behält ihre Höhe */
   .galaxie-kategorien {
-    flex-wrap: wrap;
-    justify-content: center;
-    overflow: visible;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
     width: 100%;
-    mask-image: none;
-    -webkit-mask-image: none;
+    padding-bottom: 2px;
+    mask-image: linear-gradient(90deg, #000 88%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
   }
   .galaxie-pille {
-    font-size: 0.78rem;
-    padding: 0.32rem 0.68rem;
+    font-size: 0.82rem;
+    padding: 0.32rem 0.8rem;
+    scroll-snap-align: start;
   }
 }
 @media (min-width: 1024px) {
@@ -1426,13 +1477,13 @@ textarea {
     font-size: 0.85rem;
   }
   .galaxie-kategorien,
-  .galaxie-hinweis {
+  .galaxie-unten {
     position: relative;
     z-index: 2;
     grid-column: 1 / -1;
     justify-self: center;
   }
-  .galaxie-hinweis {
+  .galaxie-unten {
     margin-top: 0.45rem;
   }
 }
@@ -1468,6 +1519,15 @@ button.galaxie-knopf {
   font-family: inherit;
   border: 0;
   cursor: pointer;
+}
+/* Finger: Kategorie-Knöpfe mindestens 44 px hoch */
+@media (pointer: coarse) {
+  .galaxie-pille,
+  .galaxie-pause {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }
 .galaxie-pille-zahl {
   opacity: 0.75;

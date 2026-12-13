@@ -204,7 +204,12 @@ function gemeinsameSchrift(ringe: GalaxieRing[]): number {
   );
 }
 
-function mantelTextur(ring: GalaxieRing, schrift: number): THREE.CanvasTexture {
+/** kompakt (schmale Bildschirme): nur großes Symbol und große Zahl – Namen stehen in der Leiste */
+function mantelTextur(
+  ring: GalaxieRing,
+  schrift: number,
+  kompakt = false,
+): THREE.CanvasTexture {
   const W = MANTEL_W;
   const H = MANTEL_H;
   const c = document.createElement("canvas");
@@ -236,6 +241,19 @@ function mantelTextur(ring: GalaxieRing, schrift: number): THREE.CanvasTexture {
     const b = NAME_BREITE;
     g.fillStyle = "#3b2508";
     g.strokeStyle = "#3b2508";
+    if (kompakt) {
+      g.save();
+      g.translate(0, -feld * 0.12);
+      g.scale(2.6, 2.6);
+      (SYMBOLE[ring.slug] ?? SYMBOLE.geschenke)(g);
+      g.restore();
+      g.font = `700 150px Georgia, "Times New Roman", serif`;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(String(ring.anzahl), 0, feld * 0.25);
+      g.restore();
+      continue;
+    }
     g.save();
     g.translate(0, -feld * 0.27);
     g.scale(1.25, 1.25);
@@ -252,7 +270,7 @@ function mantelTextur(ring: GalaxieRing, schrift: number): THREE.CanvasTexture {
     g.fillRect(-b * 0.36, feld * 0.14, b * 0.72, 4);
     g.font = `700 84px Georgia, "Times New Roman", serif`;
     g.fillText(String(ring.anzahl), 0, feld * 0.24);
-    g.font = `400 40px Georgia, "Times New Roman", serif`;
+    g.font = `400 50px Georgia, "Times New Roman", serif`;
     g.fillText(ring.anzahl === 1 ? "Produkt" : "Produkte", 0, feld * 0.34);
     g.restore();
   }
@@ -313,6 +331,7 @@ export function Cryptex({
   zielRadius,
   onWaehle,
   istGezogen,
+  onRunter,
 }: {
   ringe: GalaxieRing[];
   aktiv: number;
@@ -326,6 +345,8 @@ export function Cryptex({
   onWaehle: (ring: number) => void;
   /** true, solange der Nutzer zieht: dann ist das Loslassen kein Klick */
   istGezogen: () => boolean;
+  /** Zeiger auf einer Scheibe gedrückt (Ziehen dreht dann nicht die Bahn) */
+  onRunter?: () => void;
 }) {
   const n = ringe.length;
   const breite = cryptexBreite(n);
@@ -336,10 +357,12 @@ export function Cryptex({
   const flieger = useRef<THREE.Mesh>(null);
   const zeit = useRef(0);
 
+  // unter 560 px Canvasbreite wären Namen nur wenige Pixel hoch
+  const kompakt = useThree((s) => s.size.width < 560);
   const texturen = useMemo(() => {
     const schrift = gemeinsameSchrift(ringe);
-    return ringe.map((r) => mantelTextur(r, schrift));
-  }, [ringe]);
+    return ringe.map((r) => mantelTextur(r, schrift, kompakt));
+  }, [ringe, kompakt]);
   const kappe = useMemo(() => kappenTextur(), []);
   const materialien = useMemo(
     () =>
@@ -396,10 +419,11 @@ export function Cryptex({
     [kappe, gestell],
   );
   useEffect(() => {
-    document.body.style.cursor = hover === null ? "" : "pointer";
+    // Klasse statt body.style.cursor: das „grab“ der Bühne würde den Zeiger sonst überstimmen
+    document.body.classList.toggle("cryptex-zeiger", hover !== null);
     invalidate();
     return () => {
-      document.body.style.cursor = "";
+      document.body.classList.remove("cryptex-zeiger");
     };
   }, [hover, invalidate]);
 
@@ -535,6 +559,7 @@ export function Cryptex({
               if (istGezogen()) return;
               onWaehle(i);
             }}
+            onPointerDown={() => onRunter?.()}
             onPointerOver={(ev) => {
               ev.stopPropagation();
               setHover(i);

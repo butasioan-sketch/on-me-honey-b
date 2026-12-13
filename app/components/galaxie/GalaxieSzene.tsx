@@ -50,7 +50,12 @@ const SONNE = {
 export interface SzeneProps {
   ringe: GalaxieRing[];
   aktiv: number;
-  drehung: number[];
+  /** Drehung je Ring (Ref: Ziehen/Animation ohne React-Re-Render) */
+  drehung: React.MutableRefObject<number[]>;
+  /** Die Szene meldet ihr invalidate, damit Drehungen aus dem Ref ein Bild auslösen */
+  onZeichner: (f: (() => void) | null) => void;
+  /** Nutzer hat die Bewegung angehalten (WCAG 2.2.2) */
+  angehalten?: boolean;
   einzeln: boolean;
   maxProRing: number;
   /** Galaxie im sichtbaren Bereich (sonst keine Eigendrehung) */
@@ -64,6 +69,8 @@ export interface SzeneProps {
     /** Klick auf eine Scheibe wählt ihre Kategorie */
     onScheibe: (ring: number) => void;
     istGezogen: () => boolean;
+    /** Zug beginnt auf einer Scheibe (dreht dann nicht die Bahn) */
+    onScheibeRunter: () => void;
   };
 }
 
@@ -427,16 +434,14 @@ function Medaillon({
 }
 
 /** Lichtkranz unter dem Produkt vorne auf der aktiven Bahn */
+// Einmal je Seite: der Kranz wird bei jedem Kategoriewechsel neu aufgebaut
+let kranzTextur: THREE.Texture | null = null;
 function Kranz({ r, einzeln }: { r: number; einzeln: boolean }) {
-  const tex = useMemo(
-    () =>
-      weicheTextur([
-        [0, "rgba(212,175,55,0.22)"],
-        [0.42, "rgba(180,140,50,0.06)"],
-        [1, "rgba(180,140,50,0)"],
-      ]),
-    [],
-  );
+  const tex = (kranzTextur ??= weicheTextur([
+    [0, "rgba(212,175,55,0.22)"],
+    [0.42, "rgba(180,140,50,0.06)"],
+    [1, "rgba(180,140,50,0)"],
+  ]));
   const g = einzeln ? 2.4 : 1.6;
   return (
     <mesh
@@ -456,6 +461,7 @@ function Ring({
   hell,
   einzeln,
   drehung,
+  dreh,
   maxProRing,
   bewegt,
   onWaehle,
@@ -465,7 +471,9 @@ function Ring({
   index: number;
   hell: boolean;
   einzeln: boolean;
-  drehung: number;
+  drehung: React.MutableRefObject<number[]>;
+  /** Index in drehung.current */
+  dreh: number;
   maxProRing: number;
   bewegt: boolean;
   onWaehle: (ring: number, produkt: number) => void;
@@ -485,7 +493,8 @@ function Ring({
     for (let k = 0; k < n; k++) {
       const g = gruppen.current[k];
       if (!g) continue;
-      const a = (k / n) * Math.PI * 2 + drehung + auto.current;
+      const a =
+        (k / n) * Math.PI * 2 + (drehung.current[dreh] ?? 0) + auto.current;
       const lage = kreis ? kreisLage(a, r) : armLage(index, a, r);
       g.position.set(lage.x, lage.y, lage.z);
       const vorne = lage.vorne; // 0 hinten … 1 vorne
@@ -553,6 +562,24 @@ function Ring({
       ))}
     </group>
   );
+}
+
+/** Gibt invalidate nach außen: Drehungen aus dem Ref lösen so ein Bild aus. */
+function Zeichner({
+  onZeichner,
+}: {
+  onZeichner: (f: (() => void) | null) => void;
+}) {
+  const invalidate = useThree((s) => s.invalidate);
+  const melde = useRef(onZeichner);
+  useEffect(() => {
+    melde.current = onZeichner;
+  });
+  useEffect(() => {
+    melde.current(() => invalidate());
+    return () => melde.current(null);
+  }, [invalidate]);
+  return null;
 }
 
 /** Löst bei Zustandsänderungen ein neues Bild aus (frameloop "demand"). */
@@ -638,11 +665,17 @@ function CryptexUhr({
 }
 
 /** Markenlogo in der Mitte (Jonny 01.12.2026: „in die Mitte muss ON ME HONEY B stehen“) */
+// Logo vor allen Medaillons laden: auf langsamen Handys stand sonst lange nur die Sonne da
+useTexture.preload("/logo-galaxie.webp");
+
 function Logo() {
   const tex = useTexture("/logo-galaxie.webp", (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
   });
+  // frameloop "demand" (ruhig/schwach): nach dem Laden einmal neu zeichnen
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => invalidate(), [tex, invalidate]);
   const s = SONNE.kategorie.scale * 3;
   return (
     <Billboard position={[0, SONNE.kategorie.y + 0.25, 0]}>
@@ -683,6 +716,8 @@ export default function GalaxieSzene(props: SzeneProps) {
     ringe,
     aktiv,
     drehung,
+    onZeichner,
+    angehalten = false,
     einzeln,
     maxProRing,
     sichtbar,
@@ -705,7 +740,11 @@ export default function GalaxieSzene(props: SzeneProps) {
     m.addEventListener?.("change", set);
     return () => m.removeEventListener?.("change", set);
   }, []);
-  const bewegt = sichtbar && !schwach && !ruhig && !einzeln;
+  const bewegt = sichtbar && !schwach && !ruhig && !einzeln && !angehalten;
+  // Handys: weniger Pixel rendern (Akku, Wärme); Software-Grafik nur 1×
+  const [grob] = useState(
+    () => window.matchMedia?.("(pointer: coarse)").matches ?? false,
+  );
   useEffect(() => {
     // Vorladen nur der ersten Produkte je Ring, der Rest lädt mit der Bahn
     for (const ring of ringe) {
@@ -725,7 +764,7 @@ export default function GalaxieSzene(props: SzeneProps) {
     <div style={{ position: "absolute", inset: 0 }} aria-hidden="true">
       <Canvas
         frameloop={bewegt && !zahlung ? "always" : "demand"}
-        dpr={schwach ? 1 : [1, 1.75]}
+        dpr={schwach ? 1 : grob ? [1, 1.5] : [1, 1.75]}
         camera={{ position: [0, 5, 11], fov: 40 }}
         gl={{
           antialias: true,
@@ -794,6 +833,7 @@ export default function GalaxieSzene(props: SzeneProps) {
               zielRadius={CRYPTEX_BAHN}
               onWaehle={cryptex.onScheibe}
               istGezogen={cryptex.istGezogen}
+              onRunter={cryptex.onScheibeRunter}
             />
             <Entfalten fortschrittRef={fortschrittRef}>
               <Ring
@@ -802,7 +842,8 @@ export default function GalaxieSzene(props: SzeneProps) {
                 index={0}
                 hell
                 einzeln
-                drehung={drehung[aktiv] ?? 0}
+                drehung={drehung}
+                dreh={aktiv}
                 maxProRing={maxProRing}
                 bewegt={bewegt}
                 onWaehle={(_, k) => onWaehle(aktiv, k)}
@@ -822,14 +863,16 @@ export default function GalaxieSzene(props: SzeneProps) {
                 index={einzeln ? 0 : i}
                 hell={einzeln || i === aktiv}
                 einzeln={einzeln}
-                drehung={drehung[i] ?? 0}
+                drehung={drehung}
+                dreh={i}
                 maxProRing={maxProRing}
                 bewegt={bewegt}
                 onWaehle={(_, k) => onWaehle(i, k)}
               />
             ),
           )}
-        <Neuzeichnen dep={[aktiv, drehung, reise]} />
+        <Neuzeichnen dep={[aktiv, reise, angehalten]} />
+        <Zeichner onZeichner={onZeichner} />
       </Canvas>
     </div>
   );

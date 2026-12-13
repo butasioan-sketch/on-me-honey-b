@@ -158,3 +158,33 @@ test("home cryptex: a disc picks its category, the orbit turns, the card links t
   await g.getByRole("button", { name: "Nächstes Produkt" }).click();
   await expect(name).toHaveText(ringe[2].produkte[1].name);
 });
+
+test("home cryptex: keyboard switches category, status is announced, motion can be paused @smoke", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const g = page.getByTestId("produkt-galaxie");
+  await expect(g).toHaveAttribute("data-bereit", "1");
+  const name = g.getByTestId("galaxie-karte").locator(".galaxie-karte-name");
+  await expect(name).toHaveText(ringe[0].produkte[0].name);
+  // ↓ öffnet die nächste Scheibe, ↑ wieder die vorige (WCAG 2.1.1)
+  await g.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(name).toHaveText(ringe[1].produkte[0].name);
+  // Statusmeldung nennt Kategorie und Position (WCAG 4.1.3)
+  await expect(g.getByRole("status")).toContainText(
+    `${ringe[1].name}, ${ringe[1].anzahl}`,
+  );
+  await expect(g.getByRole("status")).toContainText(
+    `Produkt 1 von ${Math.min(ringe[1].produkte.length, 40)}`,
+  );
+  await page.keyboard.press("ArrowUp");
+  await expect(name).toHaveText(ringe[0].produkte[0].name);
+  // Bewegung anhalten (WCAG 2.2.2)
+  const pause = g.getByRole("button", { name: "Bewegung anhalten" });
+  await expect(pause).toHaveAttribute("aria-pressed", "false");
+  await pause.click();
+  await expect(
+    g.getByRole("button", { name: "Bewegung fortsetzen" }),
+  ).toHaveAttribute("aria-pressed", "true");
+});
