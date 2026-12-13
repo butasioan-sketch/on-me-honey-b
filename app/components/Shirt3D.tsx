@@ -5,7 +5,6 @@ import {
   OrbitControls,
   Bounds,
   useGLTF,
-  Decal,
   useTexture,
   Html,
   ContactShadows,
@@ -13,6 +12,7 @@ import {
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { getDecalDimensions, getDecalPosition } from "@/lib/print-position";
+import { baueDruckGeometrie, szenenBox } from "@/lib/druck-decal";
 import { getViewerAspect } from "@/lib/print-spec";
 import {
   getAtelierModelPath,
@@ -75,6 +75,7 @@ function makeWhiteMaterial(color: string): THREE.MeshStandardMaterial {
 
 function CustomerPrint({
   mesh,
+  wurzel,
   print,
   front,
   productId,
@@ -84,6 +85,8 @@ function CustomerPrint({
   onGemalt,
 }: {
   mesh: THREE.Mesh;
+  /** Szenenwurzel des Modells: der Druck wird in ihrem Raum aus Kamerasicht projiziert */
+  wurzel: THREE.Object3D;
   print: PrintData;
   front: boolean;
   productId: string;
@@ -96,17 +99,17 @@ function CustomerPrint({
   const tex = useTexture(print.src);
   const invalidate = useThree((st) => st.invalidate);
   const schluessel = print.id ?? `${front ? "f" : "b"}-${layerIndex}`;
-  // Textur ist geladen (useTexture suspendiert bis dahin) und das Decal hängt am Modell
-  useEffect(() => {
-    onGemalt?.(schluessel, true);
-    return () => onGemalt?.(schluessel, false);
-  }, [onGemalt, schluessel]);
   const decalMat = useRef<THREE.MeshStandardMaterial>(null);
   const flieger = useRef<THREE.Mesh>(null);
   const fliegerMat = useRef<THREE.MeshBasicMaterial>(null);
   // beim Einhängen festgelegt: landet dieses Motiv (dann startet es unsichtbar)?
   const [faellt] = useState(() => landen && !ruhig);
   const lauf = useRef(faellt ? 0 : 1);
+  // frameloop "demand": steht das Modell still, zeichnet ohne Anstoß niemand ein Bild –
+  // das Motiv bliebe unsichtbar (Kontaktbogen 13.12.: 55 kleine Produkte). Beim Einhängen anstoßen.
+  useEffect(() => {
+    invalidate();
+  }, [invalidate]);
 
   useEffect(() => {
     if (tex) {
@@ -115,13 +118,18 @@ function CustomerPrint({
     }
   }, [tex]);
 
-  const { pos, size } = useMemo(() => {
-    mesh.geometry.computeBoundingBox();
-    const bb = mesh.geometry.boundingBox as THREE.Box3;
+  const { pos, size, geo } = useMemo(() => {
+    // Platzierung wie bisher am Hauptmesh, aber im Szenenraum (gedrehte Knoten zählen mit)
+    const bb = szenenBox(wurzel, mesh);
     const c = new THREE.Vector3();
     bb.getCenter(c);
     const s = new THREE.Vector3();
     bb.getSize(s);
+    const ganz = new THREE.Box3().setFromObject(wurzel);
+    const gc = new THREE.Vector3();
+    const gs = new THREE.Vector3();
+    ganz.getCenter(gc);
+    ganz.getSize(gs);
     const side = front ? "front" : "back";
     const transform = { scale: print.scale || 1, x: print.x, y: print.y };
     const { w, h } = getDecalDimensions(
@@ -138,13 +146,38 @@ function CustomerPrint({
       front,
       productId,
     );
-    position[2] += (front ? 1 : -1) * layerIndex * 0.0015;
+    // Projektion über die volle Tiefe des Produkts; nur zur Kamera zeigende Flächen bleiben
+    // (lib/druck-decal.ts). Vorher 55 % Tiefe am Hauptmesh → 55 Produkte ohne sichtbares Motiv.
+    const geo = baueDruckGeometrie(wurzel, {
+      mitte: [position[0], position[1], gc.z],
+      groesse: [w, h, gs.z * 1.2 + 1e-3],
+      vorne: front,
+    });
+    // Flieger landet auf der Oberfläche des Produkts
+    position[2] = gc.z + (front ? 1 : -1) * (gs.z / 2 + layerIndex * 0.0015);
     return {
       pos: position,
-      // Nur die zugewandte Hälfte treffen: sonst schlägt das Motiv auf die Gegenseite durch
-      size: [w, h, Math.max(s.z * 0.55, 0.004)] as [number, number, number],
+      size: [w, h, gs.z] as [number, number, number],
+      geo,
     };
-  }, [mesh, print.x, print.y, print.scale, front, productId, layerIndex]);
+  }, [
+    mesh,
+    wurzel,
+    print.x,
+    print.y,
+    print.scale,
+    front,
+    productId,
+    layerIndex,
+  ]);
+  useEffect(() => () => geo?.dispose(), [geo]);
+  // Prüfsignal: Textur geladen (useTexture suspendiert bis dahin) UND die Druckgeometrie trifft
+  // sichtbare, zur Kamera zeigende Flächen. Ohne Treffer zählt das Motiv nicht als aufgebracht.
+  useEffect(() => {
+    if (!geo) return;
+    onGemalt?.(schluessel, true);
+    return () => onGemalt?.(schluessel, false);
+  }, [onGemalt, schluessel, geo]);
 
   // Landen (Jonny 13.12.2026): das Motiv schwebt vor dem Produkt, gleitet auf die Druckfläche,
   // setzt sich mit leichtem Nachschwingen und leuchtet einmal auf. 1,1 s, bei „Bewegung
@@ -184,22 +217,29 @@ function CustomerPrint({
 
   return (
     <>
-      <Decal position={pos} rotation={[0, front ? 0 : Math.PI, 0]} scale={size}>
-        <meshStandardMaterial
-          ref={decalMat}
-          map={tex}
-          emissiveMap={tex}
-          emissive="#ffffff"
-          emissiveIntensity={0}
-          opacity={faellt ? 0 : 1}
-          transparent
-          polygonOffset
-          polygonOffsetFactor={-2 - layerIndex}
-          depthWrite={false}
-          roughness={0.6}
-          toneMapped={false}
-        />
-      </Decal>
+      {geo && (
+        <mesh
+          geometry={geo}
+          userData={{ druck: true }}
+          renderOrder={2 + layerIndex}
+        >
+          <meshStandardMaterial
+            ref={decalMat}
+            map={tex}
+            emissiveMap={tex}
+            emissive="#ffffff"
+            emissiveIntensity={0}
+            opacity={faellt ? 0 : 1}
+            transparent
+            polygonOffset
+            polygonOffsetFactor={-2 - layerIndex}
+            depthWrite={false}
+            roughness={0.6}
+            toneMapped={false}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      )}
       {faellt && (
         <mesh
           ref={flieger}
@@ -339,6 +379,7 @@ function GarmentModel({
               <CustomerPrint
                 key={p.id ?? `front-${i}`}
                 mesh={decalMesh}
+                wurzel={scene}
                 print={p}
                 front
                 productId={productId}
@@ -352,6 +393,7 @@ function GarmentModel({
               <CustomerPrint
                 key={p.id ?? `back-${i}`}
                 mesh={decalMesh}
+                wurzel={scene}
                 print={p}
                 front={false}
                 productId={productId}
@@ -362,7 +404,7 @@ function GarmentModel({
               />
             ))}
           </>,
-          decalMesh,
+          scene,
         )}
     </group>
   );
