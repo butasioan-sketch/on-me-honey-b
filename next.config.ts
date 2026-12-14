@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
       "default-src 'self'",
       // 'unsafe-eval' braucht nur der Next-Dev-Server (HMR). In Produktion nur 'wasm-unsafe-eval':
       // erlaubt WebAssembly (Draco-Decoder der 360°-GLBs), aber kein JavaScript-eval (XSS-Schutz).
-      `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://js.stripe.com`,
+      `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""} https://js.stripe.com${process.env.VERCEL_ENV === "preview" ? " https://vercel.live" : ""}`,
       "style-src 'self' 'unsafe-inline'",
       "font-src 'self' data:",
       "img-src 'self' data: blob: https:",
