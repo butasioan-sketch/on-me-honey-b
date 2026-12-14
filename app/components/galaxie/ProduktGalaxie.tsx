@@ -5,11 +5,29 @@
 // alle Bedienelemente sind normales HTML (barrierefrei, ohne WebGL nutzbar).
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Component, useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import type { GalaxieRing } from "@/lib/catalog/galaxie";
 import { formatEuro } from "@/lib/format-price";
 
-const GalaxieSzene = dynamic(() => import("./GalaxieSzene"), { ssr: false });
+const GalaxieSzene = dynamic(() => import("./GalaxieSzene"), {
+  ssr: false,
+  loading: () => <div className="galaxie-laden" aria-hidden="true" />,
+});
+
+/** Scheitert WebGL, verschwindet nur die Bühne – Karte, Pfeile und Kategorien bleiben bedienbar. */
+class BuehnenSchutz extends Component<
+  { children: ReactNode },
+  { fehler: boolean }
+> {
+  state = { fehler: false };
+  static getDerivedStateFromError() {
+    return { fehler: true };
+  }
+  render() {
+    return this.state.fehler ? null : this.props.children;
+  }
+}
 
 const FARBE: Record<string, string> = { weiss: "Weiß", schwarz: "Schwarz" };
 const ZWEI_PI = Math.PI * 2;
@@ -22,6 +40,7 @@ export default function ProduktGalaxie({
   untertitel,
   kicker,
   ebene = "h1",
+  cryptex = false,
 }: {
   ringe: GalaxieRing[];
   startRing?: number;
@@ -32,8 +51,11 @@ export default function ProduktGalaxie({
   kicker: string;
   /** Überschriftenebene (Startseite: h2, dort trägt der Hero die h1) */
   ebene?: "h1" | "h2";
+  /** Startseite (Jonny 01.12.2026): Kategorien als Cryptex-Scheiben über der Umlaufbahn;
+   *  eine Scheibe wählen kippt sie zur Bahn mit allen Produkten der Kategorie. */
+  cryptex?: boolean;
 }) {
-  const maxProRing = einzeln ? 40 : 8;
+  const maxProRing = einzeln || cryptex ? 40 : 8;
   const [aktiv, setAktiv] = useState(startRing);
   // vorne = Winkel π/2 (zur Kamera); Produkt k steht vorne bei Drehung π/2 − 2πk/n
   const vorneWinkel = useCallback(
@@ -45,53 +67,73 @@ export default function ProduktGalaxie({
   );
   // inaktive Ringe um einen halben Produktabstand versetzt: vorne steht dort eine Lücke,
   // sonst stünden die vordersten Medaillons aller Ringe als Säule hintereinander
-  const [drehung, setDrehung] = useState<number[]>(() =>
+  // Drehung je Ring als Ref (Quelle der Wahrheit): Animation und Ziehen schreiben hier hinein
+  // und lösen nur ein neues WebGL-Bild aus – kein React-Re-Render pro Bild.
+  const [startDrehung] = useState(() =>
     ringe.map((r, i) =>
       i === startRing
         ? vorneWinkel(i, 0)
         : vorneWinkel(i, 0) + Math.PI / Math.min(r.produkte.length, maxProRing),
     ),
   );
+  const drehung = useRef<number[]>([...startDrehung]);
+  /** von der Szene gesetzt: ein neues Bild anfordern (frameloop "demand") */
+  const zeichne = useRef<(() => void) | null>(null);
+  const [angehalten, setAngehalten] = useState(false);
   const [vorne, setVorne] = useState<number[]>(() => ringe.map(() => 0));
+  // Eigendrehung nur, solange die Galaxie im Bild ist
+  const sektion = useRef<HTMLElement>(null);
+  const [sichtbar, setSichtbar] = useState(false);
+  useEffect(() => {
+    const el = sektion.current;
+    if (!el) return;
+    // Erst nach der Hydration: davor gehen Klicks (Firefox, langsame CI) verloren.
+    el.setAttribute("data-bereit", "1");
+    if (typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      ([e]) => setSichtbar(e.isIntersecting),
+      { threshold: 0.15 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const zieht = useRef<{ x: number; d: number; bewegt: boolean } | null>(null);
+  // Zug, der auf einer Cryptex-Scheibe beginnt, dreht nicht die Bahn darunter
+  const aufScheibe = useRef(false);
   const anim = useRef<number | null>(null);
 
   const n = Math.min(ringe[aktiv].produkte.length, maxProRing);
   const produkt = ringe[aktiv].produkte[vorne[aktiv] ?? 0];
 
-  // aktueller Winkel für Animationen (ohne Seiteneffekte im State-Updater)
-  const drehungRef = useRef(drehung);
   // Zielwinkel je Ring (eingerastet), Basis für Weiter/Zurück
-  const zielRef = useRef<number[]>([...drehung]);
-  useEffect(() => {
-    drehungRef.current = drehung;
-  }, [drehung]);
+  const zielRef = useRef<number[]>([...startDrehung]);
 
   /** Sanft auf Zielwinkel drehen (ease-out) */
-  const dreheZu = useCallback((ring: number, ziel: number) => {
-    if (anim.current) cancelAnimationFrame(anim.current);
-    const setze = (w: number) =>
-      setDrehung((a) => {
-        const neu = [...a];
-        neu[ring] = w;
-        return neu;
-      });
-    const reduziert =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduziert) {
-      setze(ziel);
-      return;
-    }
-    const start = drehungRef.current[ring];
-    const t0 = performance.now();
-    const schritt = (t: number) => {
-      const p = Math.min(1, (t - t0) / 420);
-      setze(start + (ziel - start) * (1 - Math.pow(1 - p, 3)));
-      if (p < 1) anim.current = requestAnimationFrame(schritt);
-    };
-    anim.current = requestAnimationFrame(schritt);
-  }, []);
+  const dreheZu = useCallback(
+    (ring: number, ziel: number) => {
+      if (anim.current) cancelAnimationFrame(anim.current);
+      const setze = (w: number) => {
+        drehung.current[ring] = w;
+        zeichne.current?.();
+      };
+      const reduziert =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      if (reduziert) {
+        setze(ziel);
+        return;
+      }
+      const start = drehung.current[ring];
+      const t0 = performance.now();
+      const schritt = (t: number) => {
+        const p = Math.min(1, (t - t0) / 420);
+        setze(start + (ziel - start) * (1 - Math.pow(1 - p, 3)));
+        if (p < 1) anim.current = requestAnimationFrame(schritt);
+      };
+      anim.current = requestAnimationFrame(schritt);
+    },
+    [drehung],
+  );
 
   /** Nächstes Produkt nach vorne holen (Drehung einrasten) */
   const einrasten = useCallback(
@@ -117,10 +159,25 @@ export default function ProduktGalaxie({
   // sonst springt schnelles Klicken während der Animation zwei Produkte weit
   const weiter = useCallback(
     (richtung: 1 | -1) => {
-      const basis = zielRef.current[aktiv] ?? drehungRef.current[aktiv];
+      const basis = zielRef.current[aktiv] ?? drehung.current[aktiv];
       einrasten(aktiv, basis - richtung * (ZWEI_PI / n));
     },
     [aktiv, n, einrasten],
+  );
+
+  /** Scheibe wählen: Kategorie wechseln, vorderes Produkt einrasten, Bahn entfaltet sich */
+  const waehleScheibe = useCallback(
+    (ring: number) => {
+      setAktiv(ring);
+      // immer das erste Produkt der Kategorie nach vorn, auf dem kürzesten Weg
+      // (der halbe Versatz ruhender Bahnen ließe die Rundung sonst kippen)
+      const jetzt = drehung.current[ring];
+      const d =
+        ((((vorneWinkel(ring, 0) - jetzt) % ZWEI_PI) + 3 * Math.PI) % ZWEI_PI) -
+        Math.PI;
+      einrasten(ring, jetzt + d);
+    },
+    [einrasten, vorneWinkel, drehung],
   );
 
   const waehle = useCallback(
@@ -130,9 +187,9 @@ export default function ProduktGalaxie({
       const ziel = vorneWinkel(ring, k);
       // kürzester Weg zum Ziel
       const d =
-        ((((ziel - drehung[ring]) % ZWEI_PI) + 3 * Math.PI) % ZWEI_PI) -
+        ((((ziel - drehung.current[ring]) % ZWEI_PI) + 3 * Math.PI) % ZWEI_PI) -
         Math.PI;
-      einrasten(ring, drehung[ring] + d);
+      einrasten(ring, drehung.current[ring] + d);
     },
     [drehung, einrasten, vorneWinkel],
   );
@@ -147,72 +204,77 @@ export default function ProduktGalaxie({
   // Ziehen: waagerecht drehen, senkrecht scrollen lassen (touch-action: pan-y)
   const runter = (e: React.PointerEvent) => {
     if (anim.current) cancelAnimationFrame(anim.current);
-    zieht.current = { x: e.clientX, d: drehung[aktiv], bewegt: false };
+    zieht.current = { x: e.clientX, d: drehung.current[aktiv], bewegt: false };
   };
   const bewegen = (e: React.PointerEvent) => {
     const z = zieht.current;
-    if (!z) return;
+    if (!z || aufScheibe.current) return;
     const dx = e.clientX - z.x;
     if (Math.abs(dx) > 4) z.bewegt = true;
     if (!z.bewegt) return;
-    setDrehung((alt) => {
-      const neu = [...alt];
-      neu[aktiv] = z.d + dx * 0.006;
-      return neu;
-    });
+    drehung.current[aktiv] = z.d + dx * 0.006;
+    zeichne.current?.();
   };
   const hoch = () => {
     const z = zieht.current;
-    if (z?.bewegt) einrasten(aktiv, drehung[aktiv]);
+    if (z?.bewegt) einrasten(aktiv, drehung.current[aktiv]);
     // Klick-Sperre erst nach dem Klick-Ereignis lösen
-    setTimeout(() => (zieht.current = null), 0);
+    setTimeout(() => {
+      zieht.current = null;
+      aufScheibe.current = false;
+    }, 0);
+  };
+
+  /** Kategorie wechseln (Pille, Tastatur ↑/↓) */
+  const kategorie = (i: number) => {
+    if (cryptex) {
+      waehleScheibe(i);
+      return;
+    }
+    setAktiv(i);
+    // nächstes Produkt dieses Rings nach vorne holen
+    einrasten(i, drehung.current[i]);
   };
 
   const ziel = produkt
-    ? einzeln
+    ? einzeln || cryptex
       ? {
           href: produkt.href,
-          text: produkt.kaufbar ? "Gestalten →" : "Ansehen →",
+          text: produkt.kaufbar ? "Jetzt gestalten" : "Ansehen",
         }
-      : { href: `/categories/${ringe[aktiv].id}`, text: "Kategorie öffnen →" }
+      : { href: `/categories/${ringe[aktiv].id}`, text: "Kategorie entdecken" }
     : null;
+
+  const hilfeId = `galaxie-hilfe-${einzeln ? "e" : cryptex ? "c" : "g"}`;
+  const produkteText = (z: number) =>
+    `${z} ${z === 1 ? "Produkt" : "Produkte"}`;
 
   return (
     <section
-      className={`galaxie${einzeln ? " galaxie-einzeln" : ""}`}
-      aria-roledescription="Produkt-Galaxie"
+      ref={sektion}
+      className={`galaxie${einzeln ? " galaxie-einzeln" : ""}${cryptex ? " galaxie-cryptex" : ""}`}
+      aria-roledescription={cryptex ? "Produkt-Cryptex" : "Produkt-Galaxie"}
       aria-label={titel}
+      aria-describedby={`${hilfeId}`}
       tabIndex={0}
       data-testid="produkt-galaxie"
       onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return; // Knöpfe/Links behalten ihre Tasten
         if (e.key === "ArrowRight") {
           e.preventDefault();
           weiter(1);
         } else if (e.key === "ArrowLeft") {
           e.preventDefault();
           weiter(-1);
+        } else if (!einzeln && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+          e.preventDefault();
+          const m = ringe.length;
+          kategorie((aktiv + (e.key === "ArrowDown" ? 1 : m - 1)) % m);
         }
       }}
     >
-      <div
-        className="galaxie-buehne"
-        onPointerDown={runter}
-        onPointerMove={bewegen}
-        onPointerUp={hoch}
-        onPointerCancel={hoch}
-        onPointerLeave={() => zieht.current && hoch()}
-      >
-        <GalaxieSzene
-          ringe={ringe}
-          aktiv={aktiv}
-          drehung={drehung}
-          einzeln={einzeln}
-          maxProRing={maxProRing}
-          onWaehle={waehle}
-        />
-      </div>
-
-      <div className="galaxie-kopf">
+      {/* Zone 1: Titel */}
+      <header className="galaxie-kopf">
         <p className="galaxie-kicker">{kicker}</p>
         {ebene === "h1" ? (
           <h1 className="galaxie-titel">{titel}</h1>
@@ -220,92 +282,180 @@ export default function ProduktGalaxie({
           <h2 className="galaxie-titel">{titel}</h2>
         )}
         <p className="galaxie-unter">{untertitel}</p>
+      </header>
+
+      {/* Zone 2: 3D-Bühne (Kamera passt sich der Größe an, nichts überlappt) */}
+      <div className="galaxie-mitte">
+        <div
+          className={`galaxie-buehne${angehalten ? " angehalten" : ""}`}
+          onPointerDown={runter}
+          onPointerMove={bewegen}
+          onPointerUp={hoch}
+          onPointerCancel={hoch}
+          onPointerLeave={() => zieht.current && hoch()}
+        >
+          <BuehnenSchutz>
+            <GalaxieSzene
+              ringe={ringe}
+              aktiv={aktiv}
+              drehung={drehung}
+              onZeichner={(f) => {
+                zeichne.current = f;
+              }}
+              angehalten={angehalten}
+              einzeln={einzeln}
+              maxProRing={maxProRing}
+              sichtbar={sichtbar}
+              reise={cryptex ? "cryptex" : `${aktiv}-${vorne[aktiv] ?? 0}`}
+              onWaehle={waehle}
+              cryptex={
+                cryptex
+                  ? {
+                      onScheibe: waehleScheibe,
+                      istGezogen: () => !!zieht.current?.bewegt,
+                      onScheibeRunter: () => {
+                        aufScheibe.current = true;
+                      },
+                    }
+                  : undefined
+              }
+            />
+          </BuehnenSchutz>
+        </div>
       </div>
 
-      <button
-        type="button"
-        className="galaxie-pfeil galaxie-pfeil-links"
-        aria-label="Vorheriges Produkt"
-        onClick={() => weiter(-1)}
-      >
-        ‹
-      </button>
-      <button
-        type="button"
-        className="galaxie-pfeil galaxie-pfeil-rechts"
-        aria-label="Nächstes Produkt"
-        onClick={() => weiter(1)}
-      >
-        ›
-      </button>
-
-      {produkt && ziel && (
-        <div
-          className="galaxie-karte"
-          data-testid="galaxie-karte"
-          aria-live="polite"
-        >
-          {!einzeln && (
-            <p className="galaxie-karte-kat">
-              {ringe[aktiv].name} · {ringe[aktiv].anzahl} Produkte
-            </p>
-          )}
-          <p className="galaxie-karte-name">{produkt.name}</p>
-          <p className="galaxie-karte-preis">
-            {formatEuro(produkt.preis, "de")}{" "}
-            <span>inkl. MwSt., zzgl. Versand</span>
-          </p>
-          <div className="galaxie-karte-fuss">
-            <span className="galaxie-farben">
-              {produkt.farben.map((f) => (
-                <i
-                  key={f}
-                  className={`galaxie-farbe galaxie-farbe-${f}`}
-                  aria-hidden="true"
-                />
-              ))}
-              {produkt.farben.map((f) => FARBE[f]).join(" · ")}
-              {!produkt.kaufbar && <em> · Bald verfügbar</em>}
-            </span>
-            <Link href={ziel.href} className="galaxie-knopf">
-              {ziel.text}
-            </Link>
-          </div>
-        </div>
-      )}
-
-      <nav className="galaxie-kategorien" aria-label="Kategorien">
-        {ringe.map((r, i) =>
-          einzeln ? (
-            <Link
-              key={r.id}
-              href={`/categories/${r.id}`}
-              className={`galaxie-pille${i === aktiv ? " aktiv" : ""}`}
-              aria-current={i === aktiv ? "page" : undefined}
-            >
-              {r.name}
-            </Link>
-          ) : (
+      {/* Zone 3: Produktkarte, Kategorien, Hinweis */}
+      <div className="galaxie-fuss">
+        {produkt && ziel && (
+          <div className="galaxie-zeile">
             <button
-              key={r.id}
               type="button"
-              className={`galaxie-pille${i === aktiv ? " aktiv" : ""}`}
-              aria-pressed={i === aktiv}
-              onClick={() => {
-                setAktiv(i);
-                // nächstes Produkt dieses Rings nach vorne holen
-                einrasten(i, drehungRef.current[i]);
-              }}
+              className="galaxie-pfeil"
+              aria-label="Vorheriges Produkt"
+              onClick={() => weiter(-1)}
             >
-              {r.name}
+              <span aria-hidden="true">‹</span>
             </button>
-          ),
+            <div
+              // neue Kategorie: Karte blendet ein, während die Scheibe sich entfaltet
+              key={cryptex ? aktiv : undefined}
+              className="galaxie-karte"
+              data-testid="galaxie-karte"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                className="galaxie-karte-bild"
+                src={produkt.medaillon}
+                alt=""
+                width={88}
+                height={88}
+              />
+              <div className="galaxie-karte-text">
+                {!einzeln && (
+                  <p className="galaxie-karte-kat">
+                    {cryptex ? (
+                      <Link href={`/categories/${ringe[aktiv].id}`}>
+                        {ringe[aktiv].name} ·{" "}
+                        {produkteText(ringe[aktiv].anzahl)}
+                      </Link>
+                    ) : (
+                      <>
+                        {ringe[aktiv].name} ·{" "}
+                        {produkteText(ringe[aktiv].anzahl)}
+                      </>
+                    )}
+                  </p>
+                )}
+                <p className="galaxie-karte-name">{produkt.name}</p>
+                <p className="galaxie-karte-preis">
+                  {formatEuro(produkt.preis, "de")}
+                </p>
+                <p className="galaxie-karte-pangv">
+                  inkl. MwSt., zzgl. <Link href="/versand">Versandkosten</Link>
+                </p>
+                <p className="galaxie-farben">
+                  {produkt.farben.map((f) => (
+                    <i
+                      key={f}
+                      className={`galaxie-farbe galaxie-farbe-${f}`}
+                      aria-hidden="true"
+                    />
+                  ))}
+                  {produkt.farben.map((f) => FARBE[f]).join(" · ")}
+                  {!produkt.kaufbar && <em>Bald verfügbar</em>}
+                </p>
+              </div>
+              <Link href={ziel.href} className="galaxie-knopf">
+                {ziel.text}
+              </Link>
+            </div>
+            <button
+              type="button"
+              className="galaxie-pfeil"
+              aria-label="Nächstes Produkt"
+              onClick={() => weiter(1)}
+            >
+              <span aria-hidden="true">›</span>
+            </button>
+          </div>
         )}
-      </nav>
 
-      <p className="galaxie-hinweis" aria-hidden="true">
-        ← Ziehen zum Drehen → <span>·</span> {n} Produkte auf der Bahn
-      </p>
+        <nav className="galaxie-kategorien" aria-label="Kategorien">
+          {ringe.map((r, i) =>
+            einzeln ? (
+              <Link
+                key={r.id}
+                href={`/categories/${r.id}`}
+                className={`galaxie-pille${i === aktiv ? " aktiv" : ""}`}
+                aria-current={i === aktiv ? "page" : undefined}
+              >
+                {r.name}
+              </Link>
+            ) : (
+              <button
+                key={r.id}
+                type="button"
+                className={`galaxie-pille${i === aktiv ? " aktiv" : ""}`}
+                aria-pressed={i === aktiv}
+                onClick={() => kategorie(i)}
+              >
+                {r.name}
+                {cryptex && (
+                  <span className="galaxie-pille-zahl"> · {r.anzahl}</span>
+                )}
+              </button>
+            ),
+          )}
+        </nav>
+
+        <div className="galaxie-unten">
+          <p className="galaxie-hinweis" aria-hidden="true">
+            {cryptex
+              ? "Scheibe wählen · Bahn ziehen oder Pfeile nutzen"
+              : "Zum Drehen ziehen oder wischen"}
+          </p>
+          {!einzeln && (
+            <button
+              type="button"
+              className="galaxie-pause"
+              aria-pressed={angehalten}
+              onClick={() => setAngehalten((a) => !a)}
+            >
+              {angehalten ? "Bewegung fortsetzen" : "Bewegung anhalten"}
+            </button>
+          )}
+        </div>
+        <p id={hilfeId} className="sr-only">
+          {einzeln
+            ? "Pfeiltasten links und rechts wechseln das Produkt."
+            : "Pfeiltasten links und rechts wechseln das Produkt, hoch und runter die Kategorie."}
+        </p>
+        <p className="sr-only" role="status">
+          {produkt
+            ? `${einzeln ? "" : `${ringe[aktiv].name}, ${produkteText(ringe[aktiv].anzahl)}. `}Produkt ${(vorne[aktiv] ?? 0) + 1} von ${n}: ${produkt.name}, ${formatEuro(produkt.preis, "de")}`
+            : ""}
+        </p>
+      </div>
     </section>
   );
 }

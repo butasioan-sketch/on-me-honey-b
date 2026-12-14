@@ -29,7 +29,7 @@ export default function CookieBanner() {
     <div
       style={{
         position: "fixed",
-        bottom: "1rem",
+        bottom: "var(--chat-frei)",
         left: "1rem",
         right: "1rem",
         maxWidth: "640px",
@@ -59,7 +59,11 @@ export default function CookieBanner() {
         {t.cookie.text}{" "}
         <Link
           href="/datenschutz"
-          style={{ color: "#D4AF37", textDecoration: "underline", textUnderlineOffset: 2 }}
+          style={{
+            color: "#D4AF37",
+            textDecoration: "underline",
+            textUnderlineOffset: 2,
+          }}
         >
           {t.cookie.privacy}
         </Link>

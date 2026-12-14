@@ -172,8 +172,9 @@ test.describe("Smoke Tests", () => {
       // Schuhe (I) seit 29.11.2026 ohne Produkte → entfällt
     ];
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    // Produkt-Galaxie (29.11.2026): je Kategorie ein Knopf, die Karte verlinkt die Kategorie
+    // Cryptex (01.12.2026): je Kategorie eine Scheibe; die Pille öffnet sie, die Karte verlinkt die Kategorie
     const galaxie = page.getByTestId("produkt-galaxie");
+    await expect(galaxie).toHaveAttribute("data-bereit", "1");
     const pillen = galaxie
       .getByRole("navigation", { name: "Kategorien" })
       .getByRole("button");
@@ -181,7 +182,7 @@ test.describe("Smoke Tests", () => {
     for (const [, id] of categories) {
       await pillen.nth(categories.findIndex(([, x]) => x === id)).click();
       await expect(
-        galaxie.getByTestId("galaxie-karte").getByRole("link"),
+        galaxie.getByTestId("galaxie-karte").locator(".galaxie-karte-kat a"),
       ).toHaveAttribute("href", `/categories/${id}`);
     }
     // Schuhe (seit 29.11.2026 ohne Produkte) gibt es nicht mehr
