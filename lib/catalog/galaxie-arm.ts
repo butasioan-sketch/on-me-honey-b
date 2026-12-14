@@ -91,6 +91,35 @@ export function kameraReise(fitted: V3, look: V3, e: number): V3 {
   };
 }
 
+/** Kamera-Takt im Cryptex (Jonny 13.12.2026): Die Kamera schwingt im Takt der sich entfaltenden
+ *  Scheibe zur Seite der gewählten Kategorie und fährt leicht heran; dazu eine sanfte Parallaxe
+ *  zum Zeiger. entfaltung 0…1 (1 = Ruhe, dann kein Schwung), richtung −1/0/+1, zeiger −1…1. */
+export function kameraTakt(
+  pos: V3,
+  look: V3,
+  entfaltung: number,
+  richtung: number,
+  zeigerX = 0,
+  zeigerY = 0,
+): V3 {
+  const f = Math.min(1, Math.max(0, entfaltung));
+  const schwung = Math.sin(Math.PI * f);
+  // negativer Winkel = Kamera wandert nach +x (rechts)
+  const yaw = -(richtung * 0.2 * schwung + zeigerX * 0.07);
+  const dist = 1 - 0.07 * schwung;
+  const lift = 1 + 0.12 * schwung - zeigerY * 0.06;
+  const dx = pos.x - look.x;
+  const dy = pos.y - look.y;
+  const dz = pos.z - look.z;
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  return {
+    x: look.x + (dx * c - dz * s) * dist,
+    y: look.y + dy * lift * dist,
+    z: look.z + (dx * s + dz * c) * dist,
+  };
+}
+
 export function armSelbsttest(): string[] {
   const fehler: string[] = [];
   const vorn = armLage(0, Math.PI / 2, 4);

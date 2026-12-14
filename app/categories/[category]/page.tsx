@@ -10,14 +10,16 @@ import { galaxieRinge } from "@/lib/catalog/galaxie";
 import { catalogFrontSrc } from "@/lib/catalog/families";
 import { CATEGORY_COPY } from "@/lib/catalog/category-copy";
 import { getSortiment } from "@/lib/catalog/sortiment";
-import { getProduct } from "@/lib/products";
+import { ausgeschalteteSkus } from "@/lib/produkt-schalter";
+import { istKaufbar } from "@/lib/produkt-schalter-regeln";
 import { formatEuro } from "@/lib/format-price";
 import { ansichtSrc } from "@/app/components/ProduktAnsicht";
 import type { Product133 } from "@/lib/products-all-133";
 
-/** Kaufbar = aktives Laufzeitprodukt (Live-Shop-ID oder freigegebene Sortiment-SKU). */
-function kaufbar(p: Product133): boolean {
-  return !!getProduct(p.id || p.sku);
+/** Kaufbar = aktives Laufzeitprodukt (Live-Shop-ID oder freigegebene Sortiment-SKU)
+ *  und nicht per Admin-Schalter ausgeschaltet. */
+function kaufbar(p: Product133, aus: ReadonlySet<string>): boolean {
+  return istKaufbar(p.id || p.sku, aus);
 }
 /** Verkaufspreis: Sortiment (29.11.2026), sonst Registerpreis. */
 function preis(p: Product133): number {
@@ -48,6 +50,8 @@ const STATUS_BADGES = {
  *  (wie bei /product/[id]). Nötig, weil app/loading.tsx dynamische Seiten streamt und ein
  *  notFound() während des Renderns sonst mit Status 200 ausgeliefert würde. */
 export const dynamicParams = false;
+// ISR: Produkt-Schalter (Tag "produkt-schalter") lässt die Seite beim Umschalten verfallen.
+export const revalidate = 60;
 
 export function generateStaticParams() {
   return CATEGORIES.map((c) => ({ category: c.id }));
@@ -99,12 +103,15 @@ export default async function CategoryPage({
   }
 
   const categoryKey = category as Category;
-  const products = getProductsByCategory(categoryKey);
+  const alle = getProductsByCategory(categoryKey);
   // Kategorie ohne Produkte (z. B. Schuhe seit 29.11.2026) gibt es nicht mehr
-  if (products.length === 0) notFound();
+  if (alle.length === 0) notFound();
+  // Per Admin ausgeschaltete Produkte erscheinen nicht (Seite bleibt, ggf. leer)
+  const aus = await ausgeschalteteSkus();
+  const products = alle.filter((p) => !aus.has(p.sku));
   const info = CATEGORY_INFO[categoryKey];
   const copy = CATEGORY_COPY[categoryKey];
-  const ringe = galaxieRinge();
+  const ringe = galaxieRinge(aus);
   const ring = ringe.find((r) => r.id === categoryKey);
   // nur Farben nennen, die es in dieser Kategorie wirklich gibt
   const hatSchwarz = !!ring?.produkte.some((p) => p.farben.includes("schwarz"));
@@ -158,7 +165,7 @@ export default async function CategoryPage({
                 style={{
                   overflow: "hidden",
                   transition: "all 0.3s ease",
-                  cursor: kaufbar(product) ? "pointer" : "default",
+                  cursor: kaufbar(product, aus) ? "pointer" : "default",
                 }}
               >
                 {/* Product Image */}
@@ -186,7 +193,7 @@ export default async function CategoryPage({
                       objectFit: "contain",
                     }}
                   />
-                  {!kaufbar(product) && (
+                  {!kaufbar(product, aus) && (
                     <div
                       className={`absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-semibold ${STATUS_BADGES[product.status].color}`}
                     >
@@ -235,7 +242,7 @@ export default async function CategoryPage({
                         {formatEuro(preis(product), "de")}
                       </div>
                     )}
-                    {kaufbar(product) ? (
+                    {kaufbar(product, aus) ? (
                       <Link
                         href={`/product/${product.id || product.sku}`}
                         style={{

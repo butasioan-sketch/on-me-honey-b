@@ -1544,6 +1544,44 @@ button.galaxie-knopf {
     animation: none;
   }
 }
+/* Honig-Nacht: Kategorie-Akzent (lib/catalog/galaxie-farben.ts) blendet weich über */
+@property --akzent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #d4af37;
+}
+.galaxie-cryptex {
+  transition: --akzent 0.9s ease;
+}
+.galaxie-cryptex .galaxie-karte {
+  border-color: color-mix(in srgb, var(--akzent) 80%, transparent);
+  box-shadow:
+    0 18px 50px rgba(0, 0, 0, 0.55),
+    0 0 34px color-mix(in srgb, var(--akzent) 22%, transparent);
+}
+.galaxie-cryptex .galaxie-karte-kat {
+  color: var(--akzent);
+}
+.galaxie-cryptex .galaxie-pille.aktiv {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--akzent) 70%, #fff3cf),
+    var(--akzent)
+  );
+  box-shadow: 0 0 18px color-mix(in srgb, var(--akzent) 45%, transparent);
+}
+.galaxie-cryptex .galaxie-knopf {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--akzent) 55%, #fff3cf),
+    var(--akzent)
+  );
+}
+@media (prefers-reduced-motion: reduce) {
+  .galaxie-cryptex {
+    transition: none;
+  }
+}
 .galaxie-pille-zahl {
   white-space: pre;
   opacity: 0.75;

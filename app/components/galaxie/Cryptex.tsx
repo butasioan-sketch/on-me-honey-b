@@ -332,6 +332,8 @@ export function Cryptex({
   onWaehle,
   istGezogen,
   onRunter,
+  akzent = "#ffc847",
+  ruhig = false,
 }: {
   ringe: GalaxieRing[];
   aktiv: number;
@@ -347,6 +349,10 @@ export function Cryptex({
   istGezogen: () => boolean;
   /** Zeiger auf einer Scheibe gedrückt (Ziehen dreht dann nicht die Bahn) */
   onRunter?: () => void;
+  /** Kategorie-Akzent: färbt den Glanz der gewählten Scheibe und die Lichtfahrt */
+  akzent?: string;
+  /** Bewegung reduzieren: keine Lichtfahrt */
+  ruhig?: boolean;
 }) {
   const n = ringe.length;
   const breite = cryptexBreite(n);
@@ -354,6 +360,36 @@ export function Cryptex({
   const [hover, setHover] = useState<number | null>(null);
   const scheiben = useRef<(THREE.Mesh | null)[]>([]);
   const glanz = useRef<THREE.Mesh>(null);
+  const streif = useRef<THREE.Mesh>(null);
+  const akzentFarbe = useMemo(() => new THREE.Color(akzent), [akzent]);
+  const streifMat = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 128;
+    c.height = 8;
+    const g = c.getContext("2d")!;
+    const v = g.createLinearGradient(0, 0, 128, 0);
+    v.addColorStop(0, "rgba(255,240,200,0)");
+    v.addColorStop(0.5, "rgba(255,248,225,1)");
+    v.addColorStop(1, "rgba(255,240,200,0)");
+    g.fillStyle = v;
+    g.fillRect(0, 0, 128, 8);
+    const t = new THREE.CanvasTexture(c);
+    return new THREE.MeshBasicMaterial({
+      map: t,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      depthTest: false,
+    });
+  }, []);
+  useEffect(
+    () => () => {
+      streifMat.map?.dispose();
+      streifMat.dispose();
+    },
+    [streifMat],
+  );
   const flieger = useRef<THREE.Mesh>(null);
   const zeit = useRef(0);
 
@@ -434,6 +470,16 @@ export function Cryptex({
 
   useFrame((_, dt) => {
     const e = fortschrittRef.current;
+    // Lichtfahrt: ein Lichtstreifen gleitet beim Wechsel einmal über alle Scheiben
+    const sw = streif.current;
+    if (sw) {
+      const t = Math.min(1, e / 0.7);
+      sw.visible = !ruhig && e < 0.7;
+      // nur über den Scheiben, nicht über die Endkappen hinaus
+      sw.position.x = -breite * 0.42 + breite * 0.84 * glatt(t);
+      (sw.material as THREE.MeshBasicMaterial).opacity =
+        0.85 * Math.sin(Math.PI * t);
+    }
     if (bewegt) zeit.current += Math.min(dt, 0.05);
     for (let i = 0; i < n; i++) {
       const m = scheiben.current[i];
@@ -452,6 +498,10 @@ export function Cryptex({
     }
     const gl = glanz.current;
     if (gl) {
+      (gl.material as THREE.MeshBasicMaterial).color.lerp(
+        akzentFarbe,
+        1 - Math.exp(-Math.min(dt, 0.05) * 5),
+      );
       gl.position.x = scheibenX(aktiv, n);
       (gl.material as THREE.MeshBasicMaterial).opacity =
         0.5 + 0.15 * Math.sin(zeit.current * 2.2);
@@ -529,6 +579,18 @@ export function Cryptex({
             <torusGeometry args={[CRYPTEX.R * 1.02, 0.03, 8, 64]} />
           </mesh>
         ))}
+        {/* Lichtfahrt über alle Scheiben (leicht schräg wie ein Glanzlicht) */}
+        <mesh
+          ref={streif}
+          material={streifMat}
+          position={[0, 0, CRYPTEX.R * 1.2]}
+          rotation={[0, 0, -0.32]}
+          scale={[0.9, CRYPTEX.R * 2.9, 1]}
+          visible={false}
+          renderOrder={6}
+        >
+          <planeGeometry />
+        </mesh>
         {/* Lichtschein um die gewählte Scheibe */}
         <mesh
           ref={glanz}

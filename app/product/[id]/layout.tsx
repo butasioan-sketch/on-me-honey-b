@@ -14,10 +14,14 @@ import {
   type Product,
 } from "@/lib/products";
 import { formatEuro } from "@/lib/format-price";
+import { ausgeschalteteSkus } from "@/lib/produkt-schalter";
+import { istAusgeschaltet } from "@/lib/produkt-schalter-regeln";
 
 type Params = Promise<{ id: string }>;
 
 export const dynamicParams = false;
+// ISR: Produkt-Schalter (Tag "produkt-schalter") lässt die Seite beim Umschalten verfallen.
+export const revalidate = 60;
 
 export async function generateStaticParams() {
   const ids = new Set(Object.keys(CATALOG));
@@ -27,14 +31,16 @@ export async function generateStaticParams() {
   return [...ids].map((id) => ({ id }));
 }
 
-function resolveProduct(
+async function resolveProduct(
   id: string,
-): { catalog: ProductRecord; shop?: Product } | null {
+): Promise<{ catalog: ProductRecord; shop?: Product; aus: boolean } | null> {
   const catalog = getProductById(id);
   if (!catalog) return null;
+  // Per Admin ausgeschaltet: wie nicht kaufbar behandeln (kein Offer-Schema, noindex)
+  const aus = istAusgeschaltet(catalog.sku, await ausgeschalteteSkus());
   // Kaufbar = aktives Laufzeitprodukt (Live-Shop-ID oder freigegebene Sortiment-SKU)
-  const shop = getProduct(catalog.shopId ?? catalog.sku);
-  return shop ? { catalog, shop } : { catalog };
+  const shop = aus ? undefined : getProduct(catalog.shopId ?? catalog.sku);
+  return shop ? { catalog, shop, aus } : { catalog, aus };
 }
 
 export async function generateMetadata({
@@ -43,11 +49,11 @@ export async function generateMetadata({
   params: Params;
 }): Promise<Metadata> {
   const { id } = await params;
-  const resolved = resolveProduct(id);
+  const resolved = await resolveProduct(id);
   if (!resolved) return notFound();
 
-  const { catalog, shop } = resolved;
-  const url = `/product/${shop?.id ?? catalog.sku}`;
+  const { catalog, shop, aus } = resolved;
+  const url = `/product/${shop?.id ?? catalog.shopId ?? catalog.sku}`;
 
   if (shop) {
     const name = getProductName(shop, "de");
@@ -70,13 +76,15 @@ export async function generateMetadata({
   return {
     alternates: { canonical: url },
     title: `${catalog.name} — ON ME HONEY B`,
-    description: `${catalog.name} (SKU ${catalog.sku}) — bald verfügbar bei ON ME HONEY B.`,
+    description: aus
+      ? `${catalog.name} (SKU ${catalog.sku}) — derzeit nicht verfügbar bei ON ME HONEY B.`
+      : `${catalog.name} (SKU ${catalog.sku}) — bald verfügbar bei ON ME HONEY B.`,
     // Noch nicht bestellbar: dünne Vorschauseite, nicht in der Sitemap → nicht indexieren,
     // Links aber verfolgen. Entfällt automatisch, sobald shop_live gesetzt ist.
     robots: { index: false, follow: true },
     openGraph: {
       title: `${catalog.name} | ON ME HONEY B`,
-      description: "Bald verfügbar.",
+      description: aus ? "Derzeit nicht verfügbar." : "Bald verfügbar.",
       type: "website",
       url,
       images: [{ url: catalogFrontSrc(catalog.sku), alt: catalog.name }],
@@ -92,7 +100,7 @@ export default async function Layout({
   params: Params;
 }) {
   const { id } = await params;
-  const resolved = resolveProduct(id);
+  const resolved = await resolveProduct(id);
   if (!resolved) return notFound();
 
   const { catalog, shop } = resolved;

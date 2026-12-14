@@ -158,11 +158,23 @@ for (const mat of doc.getRoot().listMaterials()) {
 }
 
 await MeshoptSimplifier.ready;
+// ZIEL_DREIECKE: Tripo-Studio-HD liefert ~5 Mio. Dreiecke (027: 4,93 Mio., 144 MB) – feste
+// Zielzahl statt Halbierung. TEXTUR: Kantenlänge der WebP-Texturen (Standard 1024).
+let dreiecke = 0;
+for (const m of doc.getRoot().listMeshes())
+  for (const pr of m.listPrimitives()) {
+    const idx = pr.getIndices();
+    dreiecke += (idx ? idx.getCount() : pr.getAttribute("POSITION").getCount()) / 3;
+  }
+const ziel = Number(process.env.ZIEL_DREIECKE || 0);
+const ratio = ziel > 0 ? Math.min(1, ziel / Math.max(dreiecke, 1)) : 0.5;
+const textur = Number(process.env.TEXTUR || 1024);
+console.error(`Dreiecke ${dreiecke} → Ziel ${ziel || "Hälfte"} (ratio ${ratio.toFixed(4)}), Textur ${textur}`);
 await doc.transform(
   dedup(),
   weld(),
-  simplify({ simplifier: MeshoptSimplifier, ratio: 0.5, error: 0.0008 }),
-  textureCompress({ encoder: sharp, targetFormat: "webp", resize: [1024, 1024], quality: 88 }),
+  simplify({ simplifier: MeshoptSimplifier, ratio, error: ziel > 0 ? 0.01 : 0.0008 }),
+  textureCompress({ encoder: sharp, targetFormat: "webp", resize: [textur, textur], quality: 88 }),
   prune(),
   // Blender (Distributions-Build) kann kein Draco lesen: NODRACO=1 für Render-Kopien
   ...(process.env.NODRACO ? [] : [draco()]),

@@ -12,6 +12,7 @@ import {
 } from "@/lib/products";
 import { PRICE_TEE, PRICE_SHORTS, PRICE_BUNDLE_ESSENTIAL } from "@/lib/pricing";
 import { formatEuro } from "@/lib/format-price";
+import { istAusgeschaltet } from "@/lib/produkt-schalter-regeln";
 
 const TEE_HREF = "/product/1";
 const SHORTS_HREF = "/product/2";
@@ -93,10 +94,18 @@ function ProductCard({
   );
 }
 
-export default function ProductHeroSection({ locale }: { locale: Locale }) {
+export default function ProductHeroSection({
+  locale,
+  aus = [],
+}: {
+  locale: Locale;
+  /** Per Admin ausgeschaltete SKUs: Tee aus → ganze Sektion weg, Shorts aus → Shorts + Set weg */
+  aus?: string[];
+}) {
   const t = getTranslation(locale);
-  const tee = getAllProducts()[0];
-  const shorts = getProduct("2");
+  const ausSet = new Set(aus);
+  const tee = istAusgeschaltet("1", ausSet) ? undefined : getAllProducts()[0];
+  const shorts = istAusgeschaltet("2", ausSet) ? undefined : getProduct("2");
   if (!tee) return null;
 
   const bundleSavings = formatEuro(
@@ -321,7 +330,7 @@ export default function ProductHeroSection({ locale }: { locale: Locale }) {
                   textDecoration: "line-through",
                 }}
               >
-                {formatEuro((PRICE_TEE + PRICE_SHORTS), locale)}
+                {formatEuro(PRICE_TEE + PRICE_SHORTS, locale)}
               </p>
               <p
                 style={{

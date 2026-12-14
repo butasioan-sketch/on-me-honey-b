@@ -172,6 +172,9 @@ export default function GlbStudio({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hint, setHint] = useState("");
   const [dragOver, setDragOver] = useState(false);
+  // zuletzt hochgeladene Ebene landet mit Effekt; Zähler = Motive wirklich auf dem Modell
+  const [landeId, setLandeId] = useState<string | null>(null);
+  const [aufModell, setAufModell] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -242,6 +245,7 @@ export default function GlbStudio({
         transform: defaultPrintTransform(),
       };
       setLayers((prev) => [...prev, layer]);
+      setLandeId(layer.id);
       setSelectedId(layer.id);
       setSpinning(false);
     };
@@ -292,6 +296,12 @@ export default function GlbStudio({
       <div
         className={`glb-studio-viewer${dragOver ? " is-dragover" : ""}`}
         data-testid="glb-viewer"
+        data-print-count={aufModell}
+        data-print-ready={
+          aufModell > 0 && aufModell === frontLayers.length + backLayers.length
+            ? "1"
+            : undefined
+        }
         onDragOver={(e) => {
           e.preventDefault();
           setDragOver(true);
@@ -339,6 +349,8 @@ export default function GlbStudio({
             autoRotate={spinning}
             frontPrint={frontPrint}
             backPrint={backPrint}
+            landeId={landeId}
+            onPrintCount={setAufModell}
           />
         </ViewerBoundary>
       </div>

@@ -7,7 +7,7 @@ const memoryStore: Order[] = [];
 const memoryReviews: Review[] = [];
 let pgClient: unknown = null;
 
-async function getPg() {
+export async function getPg() {
   if (pgClient) return pgClient;
   const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!url) return null;
@@ -207,7 +207,10 @@ export async function claimConfirmationEmail(
     [stripeSessionId],
   );
   if (!rows[0]) return null;
-  return { id: String(rows[0].id), customerEmail: String(rows[0].customer_email || "") };
+  return {
+    id: String(rows[0].id),
+    customerEmail: String(rows[0].customer_email || ""),
+  };
 }
 
 /** Gibt eine Reservierung frei, wenn der Versand gescheitert ist (nächster Retry versucht es erneut). */
@@ -822,7 +825,18 @@ export async function createBulkInquiry(inq: BulkInquiry): Promise<void> {
   const rows = await sql.query(
     `INSERT INTO bulk_inquiries (id, name, email, phone, company, products, quantity, wanted_by, message, locale)
      VALUES ($1,$2,lower($3),$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
-    [inq.id, inq.name, inq.email, inq.phone, inq.company, inq.products, inq.quantity, inq.wantedBy, inq.message, inq.locale],
+    [
+      inq.id,
+      inq.name,
+      inq.email,
+      inq.phone,
+      inq.company,
+      inq.products,
+      inq.quantity,
+      inq.wantedBy,
+      inq.message,
+      inq.locale,
+    ],
   );
   if (rows.length !== 1) throw new Error("Anfrage nicht gespeichert");
 }
@@ -832,5 +846,8 @@ export async function markBulkInquiryNotified(id: string): Promise<void> {
     query: (q: string, p?: unknown[]) => Promise<Record<string, unknown>[]>;
   } | null;
   if (!sql) return;
-  await sql.query(`UPDATE bulk_inquiries SET admin_notified_at = NOW() WHERE id = $1`, [id]);
+  await sql.query(
+    `UPDATE bulk_inquiries SET admin_notified_at = NOW() WHERE id = $1`,
+    [id],
+  );
 }

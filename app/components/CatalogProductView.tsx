@@ -8,6 +8,7 @@ import { categoryForSku, type ProductRecord } from "@/lib/catalog/families";
 import { PREVIEW_PROFILE_ID } from "@/lib/print-spec";
 import { getSortiment } from "@/lib/catalog/sortiment";
 import { formatEuro } from "@/lib/format-price";
+import { modellPfad } from "@/lib/catalog/modell-pfad";
 
 const FARBE: Record<string, string> = { weiss: "Weiß", schwarz: "Schwarz" };
 const TECHNIK: Record<string, string> = {
@@ -71,7 +72,7 @@ export default function CatalogProductView({
       <main id="main-content" className="glb-product">
         <GlbStudio
           profileId={PREVIEW_PROFILE_ID}
-          modelPath={`/models/sku/${product.sku}-v1.glb`}
+          modelPath={modellPfad(product.sku)}
           productName={product.name}
           previewOnly
           garmentColor={farbe === "schwarz" ? "#141414" : "#ffffff"}

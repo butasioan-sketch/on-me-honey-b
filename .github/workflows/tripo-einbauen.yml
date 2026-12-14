@@ -1,0 +1,69 @@
+name: Tripo-Modelle aufbereiten
+
+# Tripo-Studio-HD-Modelle (~5 Mio. Dreiecke, 140 MB) sind für den Laptop (4 GB RAM) zu groß.
+# Rohmodelle liegen als Anhang am Entwurfs-Release „tripo-roh“ (nicht öffentlich, nicht in Git).
+# Hier: auf ZIEL_DREIECKE reduzieren, Textur 2048 WebP, auf das bisherige Modell einpassen,
+# alt/neu rendern. Ergebnis als Artifact „tripo“: <sku>-v1.glb (Draco), Renders, Logs.
+# Auslöser: Push, der blender/tripo-skus.txt ändert. Zeile: <sku> [YAW] [PITCH]
+# YAW leer → vier Probe-Drehungen (0/90/180/270) nur als Render, um die Vorderseite zu finden.
+on:
+  push:
+    paths:
+      - 'blender/tripo-skus.txt'
+      - '.github/workflows/tripo-einbauen.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  aufbereiten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ZIEL_DREIECKE: '60000'
+      TEXTUR: '2048'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - run: npm ci
+
+      - name: Blender installieren
+        run: sudo apt-get update -q && sudo apt-get install -y -q blender python3-numpy && blender --version | head -1
+
+      - name: Aufbereiten und rendern
+        run: |
+          mkdir -p out roh
+          grep -v '^#' blender/tripo-skus.txt | while read -r s yaw pitch; do
+            [ -n "$s" ] || continue
+            case "$s" in *[!0-9]*) echo "::error::ungültige SKU $s"; continue;; esac
+            gh release download tripo-roh -p "$s-tripo.glb" -D roh --clobber || { echo "::error::$s: kein Rohmodell im Release"; continue; }
+            ref=public/models/sku/$s-v1.glb
+            node scripts/glb-undraco.mjs "$ref" "/tmp/$s-alt.glb"
+            blender -b -t 4 --python blender/lib/render_studio.py -- "/tmp/$s-alt.glb" "out/$s-alt.png" 32 > /dev/null 2>&1 || true
+            if [ -z "$yaw" ]; then
+              for y in 0 90 180 270; do
+                YAW=$y PITCH=${pitch:-0} NODRACO=1 node --max-old-space-size=12000 scripts/glb-from-photo3d.mjs "roh/$s-tripo.glb" "/tmp/$s-y$y.glb" "$ref" > "out/$s-y$y.log" 2>&1 || true
+                blender -b -t 4 --python blender/lib/render_studio.py -- "/tmp/$s-y$y.glb" "out/$s-y$y.png" 24 > /dev/null 2>&1 || true
+              done
+            else
+              YAW=$yaw PITCH=${pitch:-0} node --max-old-space-size=12000 scripts/glb-from-photo3d.mjs "roh/$s-tripo.glb" "out/$s-v1.glb" "$ref" > "out/$s.log" 2>&1 || true
+              YAW=$yaw PITCH=${pitch:-0} NODRACO=1 node --max-old-space-size=12000 scripts/glb-from-photo3d.mjs "roh/$s-tripo.glb" "/tmp/$s-neu.glb" "$ref" > /dev/null 2>&1 || true
+              blender -b -t 4 --python blender/lib/render_studio.py -- "/tmp/$s-neu.glb" "out/$s-neu.png" 32 > /dev/null 2>&1 || true
+              [ -s "out/$s-v1.glb" ] || { echo "::error::$s: kein Shop-GLB"; tail -5 "out/$s.log"; }
+            fi
+            rm -f "roh/$s-tripo.glb"
+          done
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tripo
+          path: out/
+          retention-days: 14

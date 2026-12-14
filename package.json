@@ -16,6 +16,7 @@
     "prepare": "husky",
     "test": "playwright test --grep @smoke",
     "test:all": "playwright test",
+    "test:unit": "node --test \"tests/unit/*.test.mjs\"",
     "optimize-glb": "bash scripts/optimize-glb.sh",
     "make-shop-glb": "bash scripts/make-shop-glb.sh"
   },

@@ -27,10 +27,16 @@ export interface GalaxieRing {
   produkte: GalaxieProdukt[];
 }
 
-export function galaxieRinge(): GalaxieRing[] {
+/** @param aus per Admin ausgeschaltete SKUs (lib/produkt-schalter.ts) – fehlen ganz in der Galaxie. */
+export function galaxieRinge(
+  aus: ReadonlySet<string> = new Set(),
+): GalaxieRing[] {
   return CATEGORIES.map((kat) => {
     const produkte: GalaxieProdukt[] = PRODUCTS_133.filter(
-      (p) => p.category === kat.id && SORTIMENT[p.sku]?.ansichten.length,
+      (p) =>
+        p.category === kat.id &&
+        SORTIMENT[p.sku]?.ansichten.length &&
+        !aus.has(p.sku),
     ).map((p) => {
       const e = SORTIMENT[p.sku];
       const shopId = p.id || p.sku;
@@ -48,7 +54,10 @@ export function galaxieRinge(): GalaxieRing[] {
       id: kat.id,
       slug: kat.slug,
       name: kat.name,
-      anzahl: kat.count,
+      anzahl:
+        kat.count -
+        PRODUCTS_133.filter((p) => p.category === kat.id && aus.has(p.sku))
+          .length,
       produkte,
     };
   }).filter((r) => r.produkte.length > 0);
