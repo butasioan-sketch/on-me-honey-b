@@ -380,7 +380,8 @@ export default function ProduktGalaxie({
                   {formatEuro(produkt.preis, "de")}
                 </p>
                 <p className="galaxie-karte-pangv">
-                  inkl. MwSt., zzgl. <Link href="/versand">Versandkosten</Link>
+                  Endpreis · § 19 UStG keine USt. · zzgl.{" "}
+                  <Link href="/versand">Versandkosten</Link>
                 </p>
                 <p className="galaxie-farben">
                   {produkt.farben.map((f) => (
