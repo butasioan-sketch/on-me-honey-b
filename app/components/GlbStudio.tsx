@@ -175,6 +175,10 @@ export default function GlbStudio({
   const [spinning, setSpinning] = useState(false);
   // Vollbild (Jonny 14.12.2026): Modell UND Menü zusammen, wie die Cryptex-Bühne der Startseite
   const [vollbild, setVollbild] = useState(false);
+  // iPhone-Safari kennt kein Element-Vollbild: dort keinen wirkungslosen Knopf zeigen
+  const [kannVoll] = useState(
+    () => typeof document !== "undefined" && !!document.fullscreenEnabled,
+  );
   useEffect(() => {
     const f = () => setVollbild(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", f);
@@ -359,14 +363,16 @@ export default function GlbStudio({
           >
             {spinning ? tx.stop : tx.rotate}
           </button>
-          <button
-            type="button"
-            aria-pressed={vollbild}
-            className={`plt-tab glb-studio-gross${vollbild ? " plt-tab-active" : ""}`}
-            onClick={(e) => umschaltenVollbild(e.currentTarget)}
-          >
-            {vollbild ? tx.klein : tx.gross}
-          </button>
+          {kannVoll && (
+            <button
+              type="button"
+              aria-pressed={vollbild}
+              className={`plt-tab glb-studio-gross${vollbild ? " plt-tab-active" : ""}`}
+              onClick={(e) => umschaltenVollbild(e.currentTarget)}
+            >
+              {vollbild ? tx.klein : tx.gross}
+            </button>
+          )}
         </div>
         <ViewerBoundary message={tx.viewerError}>
           <Shirt3D
