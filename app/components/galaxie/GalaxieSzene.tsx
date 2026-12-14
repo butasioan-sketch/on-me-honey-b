@@ -45,6 +45,8 @@ const PODEST_HINTEN = new THREE.Color("#3a2c14");
 const PODEST_VORN = new THREE.Color("#a6843c");
 /** Eigendrehung inaktiver Bahnen (rad/s), abwechselnde Richtung */
 const AUTO = 0.06;
+/** Startseite: Produktbahn und Bühne 40 % größer (Jonny 14.12.2026) */
+const BUEHNE_S = 1.4;
 const SONNE = {
   gesamt: { y: 1.1, scale: 0.82 },
   kategorie: { y: 0.85, scale: 0.65 },
@@ -126,10 +128,10 @@ function KameraPassung({
           new THREE.Vector3(-cryptexB / 2, CRYPTEX_Y, 0),
           new THREE.Vector3(cryptexB / 2, CRYPTEX_Y, 0),
           new THREE.Vector3(0, CRYPTEX_Y + R, 0),
-          new THREE.Vector3(-rMax * 1.18, 0.45, 0),
-          new THREE.Vector3(rMax * 1.18, 0.45, 0),
-          new THREE.Vector3(0, 1.25, rMax * ARM_E),
-          new THREE.Vector3(0, -0.15, rMax * ARM_E),
+          new THREE.Vector3(-rMax * 1.18 * BUEHNE_S, 0.45 * BUEHNE_S, 0),
+          new THREE.Vector3(rMax * 1.18 * BUEHNE_S, 0.45 * BUEHNE_S, 0),
+          new THREE.Vector3(0, 1.25 * BUEHNE_S, rMax * ARM_E * BUEHNE_S),
+          new THREE.Vector3(0, -0.15 * BUEHNE_S, rMax * ARM_E * BUEHNE_S),
         ]
       : [
           new THREE.Vector3(-rMax * (einzeln ? 1.22 : 1.02), 0.45, 0),
@@ -913,41 +915,45 @@ export default function GalaxieSzene(props: SzeneProps) {
             )}
             {/* Mitte = Produktbühne der Arena (Jonny 14.12.2026): statt Logo und Sonne
                 steht das Produkt, das gerade vorn ist, auf dem Podest */}
-            <Mittelbuehne
-              sku={props.buehneSku ?? null}
-              ruhig={ruhig}
-              bewegt={bewegt && !zahlung}
-              akzent={akzent}
-            />
+            <group scale={BUEHNE_S}>
+              <Mittelbuehne
+                sku={props.buehneSku ?? null}
+                ruhig={ruhig}
+                bewegt={bewegt && !zahlung}
+                akzent={akzent}
+              />
+            </group>
             <Cryptex
               ringe={ringe}
               aktiv={aktiv}
               y={CRYPTEX_Y}
               fortschrittRef={fortschrittRef}
               bewegt={bewegt && !zahlung}
-              zielRadius={CRYPTEX_BAHN}
+              zielRadius={CRYPTEX_BAHN * BUEHNE_S}
               onWaehle={cryptex.onScheibe}
               istGezogen={cryptex.istGezogen}
               onRunter={cryptex.onScheibeRunter}
               akzent={akzent}
               ruhig={ruhig}
             />
-            <Entfalten fortschrittRef={fortschrittRef}>
-              <Ring
-                key={ringe[aktiv].id}
-                ring={ringe[aktiv]}
-                index={0}
-                hell
-                einzeln
-                drehung={drehung}
-                dreh={aktiv}
-                maxProRing={maxProRing}
-                bewegt={bewegt}
-                onWaehle={(_, k) => onWaehle(aktiv, k)}
-                kreis
-                akzent={akzent}
-              />
-            </Entfalten>
+            <group scale={BUEHNE_S}>
+              <Entfalten fortschrittRef={fortschrittRef}>
+                <Ring
+                  key={ringe[aktiv].id}
+                  ring={ringe[aktiv]}
+                  index={0}
+                  hell
+                  einzeln
+                  drehung={drehung}
+                  dreh={aktiv}
+                  maxProRing={maxProRing}
+                  bewegt={bewegt}
+                  onWaehle={(_, k) => onWaehle(aktiv, k)}
+                  kreis
+                  akzent={akzent}
+                />
+              </Entfalten>
+            </group>
           </>
         ) : (
           // Kategorie-Seiten: auch hier steht das vordere Produkt auf der Bühne (Jonny 14.12.)
