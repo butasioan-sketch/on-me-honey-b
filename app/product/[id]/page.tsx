@@ -34,6 +34,7 @@ import { defaultPrintTransform } from "@/lib/print-position";
 import { trackAddToCart, trackProductView } from "@/lib/analytics";
 import { formatEuro } from "@/lib/format-price";
 import { MAX_SHOP_QUANTITY, totalQuantity } from "@/lib/order-limits";
+import { modellPfad } from "@/lib/catalog/modell-pfad";
 
 /** Sicherheitsabstand zur 4,5-MB-Grenze von Vercel-Funktionen. */
 const MAX_DESIGN_PAYLOAD = 4_200_000;
@@ -380,9 +381,7 @@ export default function ProductPage() {
           profileId={id}
           // Live-Produkte (1/2) nutzen ihr Atelier-Modell, Sortiment-Artikel ihr SKU-Modell
           modelPath={
-            catalogProduct.shopId
-              ? undefined
-              : `/models/sku/${catalogProduct.sku}-v1.glb`
+            catalogProduct.shopId ? undefined : modellPfad(catalogProduct.sku)
           }
           garmentColor={
             activeColor.hex === "#f5f5f5" ? "#ffffff" : activeColor.hex
