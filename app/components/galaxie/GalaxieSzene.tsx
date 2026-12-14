@@ -16,7 +16,6 @@ import {
 } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Billboard, Line, Stars, useTexture } from "@react-three/drei";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import * as THREE from "three";
 import type { GalaxieRing } from "@/lib/catalog/galaxie";
 import {
@@ -33,6 +32,7 @@ import {
   type V3,
 } from "@/lib/catalog/galaxie-arm";
 import { CRYPTEX, Cryptex, cryptexBreite } from "./Cryptex";
+import { Mittelbuehne } from "./Mittelbuehne";
 import { akzentFuer, HONIG } from "@/lib/catalog/galaxie-farben";
 
 /** Höhe der Cryptex-Achse über der Umlaufbahn */
@@ -68,6 +68,8 @@ export interface SzeneProps {
   onWaehle: (ring: number, produkt: number) => void;
   /** Startseite: Cryptex. Geschlossen stehen die Kategorien als Scheiben, offen ist die
    *  gewählte Scheibe die Umlaufbahn ihrer Produkte. */
+  /** Startseite: SKU des Produkts, das gerade vorn steht (Mittelbühne) */
+  buehneSku?: string;
   cryptex?: {
     /** Klick auf eine Scheibe wählt ihre Kategorie */
     onScheibe: (ring: number) => void;
@@ -258,132 +260,6 @@ function KameraReise({
 
 function v3(v: THREE.Vector3): V3 {
   return { x: v.x, y: v.y, z: v.z };
-}
-
-function Sonne({
-  gross,
-  ruhig,
-  ohnePlaneten = false,
-}: {
-  gross: boolean;
-  ruhig: boolean;
-  /** Cryptex: nur Sonne und Logo, die Planeten liefen durch die Produkte */
-  ohnePlaneten?: boolean;
-}) {
-  const [root, setRoot] = useState<THREE.Object3D | null>(null);
-  const planeten = useRef<THREE.Object3D[]>([]);
-  const dreh = useRef(0);
-  const invalidate = useThree((s) => s.invalidate);
-  useEffect(() => {
-    let live = true;
-    const loader = new GLTFLoader();
-    loader.load(
-      "/models/sonne.glb",
-      (gltf) => {
-        if (!live) return;
-        const list: THREE.Object3D[] = [];
-        gltf.scene.traverse((o) => {
-          if (!o.name.startsWith("Planet")) return;
-          if (ohnePlaneten) {
-            o.visible = false;
-            return;
-          }
-          o.scale.multiplyScalar(1.65);
-          o.userData.bahn = Math.hypot(o.position.x, o.position.z) || 1;
-          o.userData.phase = list.length * 1.7;
-          list.push(o);
-        });
-        planeten.current = list;
-        setRoot(gltf.scene);
-        invalidate();
-        new THREE.TextureLoader().load(
-          "/models/sonne.png",
-          (tex) => {
-            if (!live) {
-              tex.dispose();
-              return;
-            }
-            tex.colorSpace = THREE.SRGBColorSpace;
-            tex.anisotropy = 4;
-            const kern = gltf.scene.getObjectByName("Sonne") as
-              | THREE.Mesh
-              | undefined;
-            const alt = kern?.material as THREE.Material | undefined;
-            if (kern) {
-              kern.material = new THREE.MeshBasicMaterial({
-                map: tex,
-                color: "#fff6df",
-                toneMapped: false,
-              });
-              alt?.dispose();
-            } else {
-              tex.dispose();
-            }
-            invalidate();
-          },
-          undefined,
-          (err) => console.error("Sonnen-Textur fehlt", err),
-        );
-      },
-      undefined,
-      (err) => console.error("Sonnen-Modell fehlt", err),
-    );
-    return () => {
-      live = false;
-    };
-  }, [invalidate, ohnePlaneten]);
-  const glow = useMemo(
-    () =>
-      weicheTextur([
-        [0, "rgba(255,196,110,0.28)"],
-        [0.28, "rgba(196,120,40,0.08)"],
-        [0.6, "rgba(140,70,20,0.02)"],
-        [1, "rgba(140,70,20,0)"],
-      ]),
-    [],
-  );
-  // einmal suchen, nicht in jedem Bild
-  const kernRef = useRef<{ von: THREE.Object3D; kern?: THREE.Object3D } | null>(
-    null,
-  );
-  useFrame((_, dt) => {
-    if (ruhig || !root) return;
-    dreh.current += Math.min(dt, 0.05) * 0.22;
-    if (kernRef.current?.von !== root)
-      kernRef.current = { von: root, kern: root.getObjectByName("Sonne") };
-    const kern = kernRef.current.kern;
-    if (kern) kern.rotation.y = dreh.current * 0.6;
-    for (const p of planeten.current) {
-      const a =
-        dreh.current * (0.28 + (p.userData.phase as number) * 0.04) +
-        (p.userData.phase as number);
-      const r = p.userData.bahn as number;
-      p.position.set(
-        Math.cos(a) * r,
-        Math.sin(a * 2) * 0.05,
-        Math.sin(a) * r * 0.62,
-      );
-    }
-  });
-  const sonne = gross ? SONNE.gesamt : SONNE.kategorie;
-  return (
-    <group position={[0, sonne.y, 0]} scale={sonne.scale}>
-      <Billboard>
-        <mesh scale={[2.5, 2.5, 1]} position={[0, 0, -0.15]} renderOrder={1}>
-          <planeGeometry />
-          <meshBasicMaterial map={glow} transparent depthWrite={false} />
-        </mesh>
-      </Billboard>
-      {root ? (
-        <primitive object={root} />
-      ) : (
-        <mesh>
-          <sphereGeometry args={[1, 32, 24]} />
-          <meshBasicMaterial color="#ffb347" />
-        </mesh>
-      )}
-    </group>
-  );
 }
 
 function Bahn({
@@ -752,30 +628,6 @@ function CryptexUhr({
 // Logo vor allen Medaillons laden: auf langsamen Handys stand sonst lange nur die Sonne da
 useTexture.preload("/logo-galaxie.webp");
 
-function Logo() {
-  const tex = useTexture("/logo-galaxie.webp", (t) => {
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
-  });
-  // frameloop "demand" (ruhig/schwach): nach dem Laden einmal neu zeichnen
-  const invalidate = useThree((s) => s.invalidate);
-  useEffect(() => invalidate(), [tex, invalidate]);
-  const s = SONNE.kategorie.scale * 3;
-  return (
-    <Billboard position={[0, SONNE.kategorie.y + 0.25, 0]}>
-      <mesh scale={[s, s, 1]} position={[0, 0, 0.9]} renderOrder={2}>
-        <planeGeometry />
-        <meshBasicMaterial
-          map={tex}
-          transparent
-          toneMapped={false}
-          depthWrite={false}
-        />
-      </mesh>
-    </Billboard>
-  );
-}
-
 /** Produkte der Bahn entfalten sich aus der Mitte, wenn die Scheibe liegt. */
 // deterministisches Rauschen (kein Math.random im Render)
 const rausch = (i: number, k: number) => {
@@ -1059,10 +911,14 @@ export default function GalaxieSzene(props: SzeneProps) {
                 schwach={schwach || grob}
               />
             )}
-            <Sonne gross={false} ruhig={ruhig} ohnePlaneten />
-            <Suspense fallback={null}>
-              <Logo />
-            </Suspense>
+            {/* Mitte = Produktbühne der Arena (Jonny 14.12.2026): statt Logo und Sonne
+                steht das Produkt, das gerade vorn ist, auf dem Podest */}
+            <Mittelbuehne
+              sku={props.buehneSku ?? null}
+              ruhig={ruhig}
+              bewegt={bewegt && !zahlung}
+              akzent={akzent}
+            />
             <Cryptex
               ringe={ringe}
               aktiv={aktiv}
@@ -1094,7 +950,13 @@ export default function GalaxieSzene(props: SzeneProps) {
             </Entfalten>
           </>
         ) : (
-          <Sonne gross={!einzeln} ruhig={ruhig} />
+          // Kategorie-Seiten: auch hier steht das vordere Produkt auf der Bühne (Jonny 14.12.)
+          <Mittelbuehne
+            sku={props.buehneSku ?? null}
+            ruhig={ruhig}
+            bewegt={bewegt && !zahlung}
+            akzent={akzent}
+          />
         )}
         {!cryptex &&
           ringe.map((ring, i) =>

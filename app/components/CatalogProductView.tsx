@@ -110,7 +110,8 @@ export default function CatalogProductView({
                   margin: "0.25rem 0 0",
                 }}
               >
-                inkl. MwSt., zzgl. <a href="/versand">Versandkosten</a>
+                Endpreis · gem. § 19 UStG keine Umsatzsteuer · zzgl.{" "}
+                <a href="/versand">Versandkosten</a>
               </p>
             </div>
           )}

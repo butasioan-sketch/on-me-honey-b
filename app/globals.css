@@ -38,7 +38,7 @@ li a:not([class]) {
   --plt-text-faint: #a8996a; /* WCAG AA auf #0a0a0a (vorher 3,1:1) */
   --plt-text-ghost: #8c7c54; /* WCAG AA auf #0a0a0a (vorher 1,6:1) */
   /* Kopfleiste und schwebender Chat: eine Quelle für jedes Gerät */
-  --kopfleiste: 92px;
+  --kopfleiste: 72px;
   --chat-groesse: 56px;
   --chat-rand: max(1.5rem, env(safe-area-inset-bottom, 0px));
   --chat-frei: calc(var(--chat-groesse) + var(--chat-rand) + 0.85rem);
@@ -234,10 +234,10 @@ textarea {
    da Tablet-Breiten (768px) genug Platz haben und hier nichts geaendert werden muss. */
 @media (max-width: 600px) {
   :root {
-    --kopfleiste: 88px;
+    --kopfleiste: 68px;
   }
   .plt-header {
-    padding: 0.8rem 0.85rem !important;
+    padding: 0.6rem 0.85rem !important;
     position: relative;
   }
   .brand-text {
@@ -558,7 +558,7 @@ textarea {
 
 /* ── Layout Utilities ── */
 .plt-header {
-  padding: 1.1rem 2rem;
+  padding: 0.7rem 2rem;
   border-bottom: 1px solid var(--plt-border-subtle);
   display: flex;
   justify-content: space-between;
@@ -1644,4 +1644,275 @@ button.galaxie-knopf {
   white-space: pre;
   opacity: 0.75;
   font-variant-numeric: tabular-nums;
+}
+
+/* ── Cryptex-Walze in der Kopfleiste (Jonny 14.12.2026) ──────────────────────────────
+   Die Navigation ist eine goldene Walze mit dunklen Scheiben. Beim Darüberfahren rollt die
+   Beschriftung eine Stelle weiter (wie ein Zahlenschloss), die aktive Seite glüht golden. */
+.cx-leiste {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: linear-gradient(
+    180deg,
+    #2a1f0c 0%,
+    #8a6a22 14%,
+    #f3d27a 30%,
+    #c9a03c 50%,
+    #7a5a1c 78%,
+    #2a1f0c 100%
+  );
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(255, 236, 170, 0.25);
+}
+/* Endkappen der Walze */
+.cx-leiste::before,
+.cx-leiste::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 12px;
+  border-radius: 6px;
+  background: linear-gradient(
+    180deg,
+    #3a2a0e,
+    #e9c766 35%,
+    #fff1c2 50%,
+    #b8902c 70%,
+    #3a2a0e
+  );
+  box-shadow: 0 0 10px rgba(212, 175, 55, 0.35);
+}
+.cx-leiste::before {
+  left: -4px;
+}
+.cx-leiste::after {
+  right: -4px;
+}
+.cx-knopf {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 3px 2px;
+  padding: 0 0.85rem;
+  overflow: hidden;
+  border-radius: 4px;
+  color: #f4e6c4;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  /* Scheibe: dunkler Zylinder mit Glanzkante */
+  background: linear-gradient(
+    180deg,
+    #0d0a05 0%,
+    #2e2412 30%,
+    #45381c 50%,
+    #241c0d 72%,
+    #0a0804 100%
+  );
+  box-shadow:
+    inset 1px 0 0 rgba(255, 220, 140, 0.18),
+    inset -1px 0 0 rgba(0, 0, 0, 0.6);
+  transition:
+    color 0.25s ease,
+    box-shadow 0.3s ease;
+}
+.cx-fenster {
+  display: block;
+  height: 1.2em;
+  overflow: hidden;
+}
+.cx-walze {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2em;
+  transition: transform 0.42s cubic-bezier(0.3, 1.45, 0.5, 1);
+}
+.cx-zeichen {
+  display: block;
+  white-space: nowrap;
+}
+.cx-knopf:hover .cx-walze,
+.cx-knopf:focus-visible .cx-walze {
+  transform: translateY(-1.2em);
+}
+.cx-knopf:hover,
+.cx-knopf:focus-visible {
+  color: #ffe9a8;
+  box-shadow:
+    inset 1px 0 0 rgba(255, 220, 140, 0.35),
+    inset 0 0 14px rgba(212, 175, 55, 0.35);
+}
+.cx-knopf:focus-visible {
+  outline: 2px solid #f3d27a;
+  outline-offset: 2px;
+}
+.cx-knopf[data-aktiv] {
+  color: #1a1206;
+  background: linear-gradient(
+    180deg,
+    #6b4f16 0%,
+    #e9c766 35%,
+    #fff1c2 50%,
+    #d4af37 70%,
+    #6b4f16 100%
+  );
+  box-shadow: 0 0 16px rgba(243, 210, 122, 0.55);
+}
+.site-emblem {
+  transition: transform 0.6s cubic-bezier(0.3, 1.45, 0.5, 1);
+  box-shadow:
+    0 0 0 1px rgba(212, 175, 55, 0.45),
+    0 0 14px rgba(212, 175, 55, 0.25);
+}
+a:hover > .site-emblem {
+  transform: rotate(-12deg) scale(1.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cx-walze,
+  .site-emblem {
+    transition: none;
+  }
+}
+
+/* ── Arena-Bedienung (Jonny 14.12.2026): Effekte beim Bedienen ────────────────────────
+   Goldener Lichtstreif über Kaufknöpfen, Druck mit Funkenring, gewählte Größe mit
+   Lorbeer-Leuchten, Abschnitte steigen beim Scrollen wie Ränge der Arena auf. Alles nur
+   CSS (transform/opacity), bei „Bewegung reduzieren“ aus. */
+.plt-btn-primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.plt-btn-primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgba(255, 248, 220, 0.75) 48%,
+    transparent 66%
+  );
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+.plt-btn-primary:hover:not(:disabled)::before,
+.plt-btn-primary:focus-visible::before {
+  transform: translateX(120%);
+  transition: transform 0.85s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.plt-btn-primary:active:not(:disabled) {
+  transform: translateY(1px) scale(0.975);
+  box-shadow:
+    0 0 0 6px rgba(243, 210, 122, 0.18),
+    0 0 34px rgba(243, 210, 122, 0.6);
+}
+.plt-size-btn-active {
+  animation: arena-lorbeer 0.7s ease-out;
+}
+@keyframes arena-lorbeer {
+  0% {
+    box-shadow: 0 0 0 0 rgba(243, 210, 122, 0.75);
+  }
+  100% {
+    box-shadow: 0 0 0 12px rgba(243, 210, 122, 0);
+  }
+}
+/* Seiteninhalt tritt auf wie ein Champion: von unten, aus der Unschärfe */
+#main-content {
+  animation: arena-auftritt 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes arena-auftritt {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(4px);
+  }
+}
+/* Ränge: Abschnitte steigen beim Scrollen auf (nur wo Scroll-Animationen gehen) */
+@supports (animation-timeline: view()) {
+  #main-content > section,
+  .arena-rang {
+    animation: arena-rang linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 40%;
+  }
+  @keyframes arena-rang {
+    from {
+      opacity: 0;
+      transform: translateY(40px) scale(0.98);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plt-btn-primary::before,
+  .plt-size-btn-active,
+  #main-content,
+  #main-content > section,
+  .arena-rang {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ── Arena-Seiten (Warenkorb, So geht's): Abendhimmel über der Arena, Arkaden im
+   Fackelschein am unteren Rand, Überschriften in römischem Gold (Jonny 14.12.2026) ── */
+.arena-seite {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(
+      1100px 420px at 50% 112%,
+      rgba(201, 112, 42, 0.32),
+      transparent 70%
+    ),
+    radial-gradient(
+      900px 420px at 50% -12%,
+      rgba(212, 175, 55, 0.1),
+      transparent 62%
+    ),
+    linear-gradient(180deg, #0d0a10 0%, #0a0908 100%);
+}
+/* Arkadenreihe: Säulen und Bögen als Silhouette, fest am unteren Bildrand */
+.arena-seite::before {
+  content: "";
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 84px;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.3;
+  background-repeat: repeat-x;
+  background-position: bottom center;
+  background-size: 68px 84px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='150' viewBox='0 0 120 150'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23000' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23c9702a' stop-opacity='.55'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 150V40h120v110h-20V95a40 40 0 0 0-80 0v55z' fill='%23120c07'/%3E%3Cpath d='M20 150V95a40 40 0 0 1 80 0v55z' fill='url(%23g)'/%3E%3Crect y='34' width='120' height='6' fill='%23d4af37' opacity='.35'/%3E%3C/svg%3E");
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 45%);
+  mask-image: linear-gradient(180deg, transparent, #000 45%);
+}
+.arena-seite h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400 !important;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #fff1c2 0%, #e9c766 45%, #b8902c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.arena-seite h1::after {
+  content: "";
+  display: block;
+  width: 72px;
+  height: 2px;
+  margin-top: 0.6rem;
+  background: linear-gradient(90deg, #d4af37, transparent);
 }

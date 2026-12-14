@@ -81,10 +81,10 @@ function Video({
 export default function SoGehtsPage() {
   return (
     <div
+      className="arena-seite"
       style={{
         minHeight: "100vh",
-        background:
-          "radial-gradient(1000px 500px at 50% -10%, rgba(226,0,26,0.08), transparent 60%), linear-gradient(180deg, #0c0c0d 0%, #0a0a0a 100%)",
+
         color: "#fff",
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}

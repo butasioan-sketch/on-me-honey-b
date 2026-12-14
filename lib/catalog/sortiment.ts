@@ -8,7 +8,7 @@ export type Farbe = "weiss" | "schwarz";
 
 export interface SortimentEintrag {
   sku: string;
-  /** Verkaufspreis brutto in Euro (inkl. 19 % MwSt.). */
+  /** Endpreis in Euro (Kleinunternehmer § 19 UStG: keine Umsatzsteuer, siehe Impressum/AGB). */
   vk: number;
   rohling: string;
   material: string;

@@ -25,8 +25,7 @@ test("every sortiment page shows price, details and its own GLB @smoke", async (
     const html = await res.text();
     if (!html.includes(euro(e.vk)))
       fehler.push(`${sku}: Preis ${euro(e.vk)} fehlt`);
-    if (!html.includes("inkl. MwSt."))
-      fehler.push(`${sku}: PAngV-Hinweis fehlt`);
+    if (!html.includes("§ 19 UStG")) fehler.push(`${sku}: PAngV-Hinweis fehlt`);
     if (!html.includes("Bald verfügbar"))
       fehler.push(`${sku}: „Bald verfügbar“ fehlt`);
     const glb = await request.get(`/models/sku/${sku}-v1.glb`);

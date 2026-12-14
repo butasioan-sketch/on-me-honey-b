@@ -315,6 +315,7 @@ export default function ProduktGalaxie({
               maxProRing={maxProRing}
               sichtbar={sichtbar}
               reise={cryptex ? "cryptex" : `${aktiv}-${vorne[aktiv] ?? 0}`}
+              buehneSku={produkt?.sku}
               onWaehle={waehle}
               cryptex={
                 cryptex
@@ -379,7 +380,8 @@ export default function ProduktGalaxie({
                   {formatEuro(produkt.preis, "de")}
                 </p>
                 <p className="galaxie-karte-pangv">
-                  inkl. MwSt., zzgl. <Link href="/versand">Versandkosten</Link>
+                  Endpreis · § 19 UStG keine USt. · zzgl.{" "}
+                  <Link href="/versand">Versandkosten</Link>
                 </p>
                 <p className="galaxie-farben">
                   {produkt.farben.map((f) => (
