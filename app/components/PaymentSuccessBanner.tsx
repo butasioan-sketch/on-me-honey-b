@@ -93,7 +93,9 @@ export default function PaymentSuccessBanner() {
         if (result === null && attempts > 0) return retryOrderCheck();
         if (result?.paid !== true) {
           // Lastschrift in Bearbeitung: klarer Hinweis statt „nicht bestätigt“ (verhindert Doppelzahlung)
-          setStatus(result?.paymentProcessing === true ? "asyncPending" : "pending");
+          setStatus(
+            result?.paymentProcessing === true ? "asyncPending" : "pending",
+          );
           return;
         }
         if (result.orderSaved !== true) {
@@ -131,7 +133,9 @@ export default function PaymentSuccessBanner() {
         setStatus("delayed");
       }
     }
-    void checkPayment(sessionId);
+    // Erste Prüfung kurz verzögert: Next.js 16.5 hängt die Seite nach dem Laden einmal neu ein.
+    // Ohne Verzögerung lief die erste Anfrage doppelt (abgebrochene + neue), 14.12.2026.
+    timer = setTimeout(() => void checkPayment(sessionId), 300);
     return () => {
       controller.abort();
       clearTimeout(timer);
@@ -171,7 +175,9 @@ export default function PaymentSuccessBanner() {
         background:
           status === "paid"
             ? "#15803d"
-            : status === "processing" || status === "delayed" || status === "asyncPending"
+            : status === "processing" ||
+                status === "delayed" ||
+                status === "asyncPending"
               ? "#1d4ed8"
               : "#854d0e",
         color: "#fff",
@@ -188,7 +194,11 @@ export default function PaymentSuccessBanner() {
         animation: "plt-fadeInUp 0.4s ease",
       }}
     >
-      <span role={status === "delayed" || status === "asyncPending" ? "alert" : "status"}>
+      <span
+        role={
+          status === "delayed" || status === "asyncPending" ? "alert" : "status"
+        }
+      >
         {status === "paid"
           ? t.banner
           : status === "processing"
