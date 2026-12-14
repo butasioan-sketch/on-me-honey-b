@@ -63,6 +63,26 @@ function bodenTextur(): THREE.CanvasTexture {
   return t;
 }
 
+/** Fackelschein in den Arkaden: unten warm, nach oben dunkel (emissiveMap, einmalig) */
+let glutVerlauf: THREE.CanvasTexture | null = null;
+function glutTextur(): THREE.CanvasTexture {
+  if (glutVerlauf) return glutVerlauf;
+  const c = document.createElement("canvas");
+  c.width = 4;
+  c.height = 128;
+  const g = c.getContext("2d")!;
+  const v = g.createLinearGradient(0, 0, 0, 128);
+  v.addColorStop(0, "#000000");
+  v.addColorStop(0.45, "#3a1a08");
+  v.addColorStop(0.8, "#c9702a");
+  v.addColorStop(1, "#ffb15c");
+  g.fillStyle = v;
+  g.fillRect(0, 0, 4, 128);
+  glutVerlauf = new THREE.CanvasTexture(c);
+  glutVerlauf.colorSpace = THREE.SRGBColorSpace;
+  return glutVerlauf;
+}
+
 /** Ein Rang: Säulen + Bögen als Instanzen, Gebälk-Ring, leuchtende Arkaden dahinter */
 function Rang({
   radius,
@@ -126,8 +146,9 @@ function Rang({
       side: THREE.DoubleSide,
     });
     const glut = new THREE.MeshStandardMaterial({
-      color: "#1a0f08",
-      emissive: new THREE.Color("#ff9a3c"),
+      color: "#120a05",
+      emissive: new THREE.Color("#ffffff"),
+      emissiveMap: glutTextur(),
       emissiveIntensity: 0,
       roughness: 1,
       side: THREE.BackSide,
@@ -159,7 +180,8 @@ function Rang({
         y0 + saeuleH,
         Math.cos(ah) * radius,
       );
-      o.rotation.set(0, ah + Math.PI / 2, 0);
+      // Torus liegt in der XY-Ebene: um ah gedreht steht er tangential zum Rund
+      o.rotation.set(0, ah, 0);
       o.updateMatrix();
       boegen.current?.setMatrixAt(i, o.matrix);
     }
@@ -210,8 +232,8 @@ export default function Arena({
   const yBoden = boden?.y ?? -0.5;
   const podestH = s * 0.07;
   const yArena = yBoden - podestH;
-  const R = s * 3.6;
-  const rangH = s * 0.95;
+  const R = s * 5;
+  const rangH = s * 1.25;
   const raenge = lowPower ? 1 : 3;
   const invalidate = useThree((st) => st.invalidate);
 
@@ -289,7 +311,7 @@ export default function Arena({
     leucht.current.forEach((m, i) => {
       const start = 0.25 + i * 0.2;
       const k = Math.max(0, Math.min(1, (x - start) / 0.35));
-      m.emissiveIntensity = k * (0.55 - i * 0.12);
+      m.emissiveIntensity = k * (0.9 - i * 0.2);
     });
     // erst fertig, wenn alle Ränge ihr Material gemeldet und den Endwert haben
     fertig.current = x >= 1 && leucht.current.length >= raenge;
@@ -339,7 +361,7 @@ export default function Arena({
           radius={R + s * 0.35 + i * s * 0.32}
           hoehe={rangH}
           y0={yArena + s * 0.18 + i * rangH}
-          anzahl={lowPower ? 24 : 40}
+          anzahl={lowPower ? 32 : 48}
           s={s}
           leuchtRef={leucht}
         />
