@@ -117,7 +117,7 @@ test.describe("Produkt-Schalter: Wirkung im Shop", () => {
     request,
     baseURL,
   }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(360_000);
     const auth = {
       Authorization: `Basic ${Buffer.from(`admin:${ADMIN}`).toString("base64")}`,
       Origin: baseURL ?? "",
@@ -162,6 +162,14 @@ test.describe("Produkt-Schalter: Wirkung im Shop", () => {
       expect(kauf.status()).toBe(400);
       expect((await kauf.json()).code).toBe("produkt_ausgeschaltet");
 
+      // Die Produktseite liest /api/produkt-schalter ohne Cache-Brecher (CDN: s-maxage 30 + SWR 60).
+      await expect
+        .poll(
+          async () =>
+            (await (await request.get("/api/produkt-schalter")).json()).aus,
+          { timeout: 120_000, intervals: [5_000] },
+        )
+        .toContain("001");
       await page.goto(`/product/1?t=${Date.now()}`);
       await expect(page.getByTestId("produkt-nicht-verfuegbar")).toBeVisible({
         timeout: 30_000,
