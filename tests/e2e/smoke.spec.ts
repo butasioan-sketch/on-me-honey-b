@@ -129,7 +129,7 @@ test.describe("Smoke Tests", () => {
 
   test("header links to /geschenke @smoke", async ({ page }) => {
     await page.goto("/");
-    const desktop = page.locator('header a.plt-nav-link[href="/geschenke"]');
+    const desktop = page.locator('header a.cx-knopf[href="/geschenke"]');
     const burger = page.getByRole("button", { name: /menü|menu/i });
     await expect(
       desktop.or(burger).filter({ visible: true }).first(),
