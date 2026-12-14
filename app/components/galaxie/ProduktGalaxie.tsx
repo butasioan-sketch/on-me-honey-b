@@ -315,7 +315,7 @@ export default function ProduktGalaxie({
               maxProRing={maxProRing}
               sichtbar={sichtbar}
               reise={cryptex ? "cryptex" : `${aktiv}-${vorne[aktiv] ?? 0}`}
-              buehneSku={cryptex ? produkt?.sku : undefined}
+              buehneSku={produkt?.sku}
               onWaehle={waehle}
               cryptex={
                 cryptex
