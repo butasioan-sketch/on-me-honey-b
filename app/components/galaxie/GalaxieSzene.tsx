@@ -33,6 +33,7 @@ import {
   type V3,
 } from "@/lib/catalog/galaxie-arm";
 import { CRYPTEX, Cryptex, cryptexBreite } from "./Cryptex";
+import { Mittelbuehne } from "./Mittelbuehne";
 import { akzentFuer, HONIG } from "@/lib/catalog/galaxie-farben";
 
 /** Höhe der Cryptex-Achse über der Umlaufbahn */
@@ -68,6 +69,8 @@ export interface SzeneProps {
   onWaehle: (ring: number, produkt: number) => void;
   /** Startseite: Cryptex. Geschlossen stehen die Kategorien als Scheiben, offen ist die
    *  gewählte Scheibe die Umlaufbahn ihrer Produkte. */
+  /** Startseite: SKU des Produkts, das gerade vorn steht (Mittelbühne) */
+  buehneSku?: string;
   cryptex?: {
     /** Klick auf eine Scheibe wählt ihre Kategorie */
     onScheibe: (ring: number) => void;
@@ -752,30 +755,6 @@ function CryptexUhr({
 // Logo vor allen Medaillons laden: auf langsamen Handys stand sonst lange nur die Sonne da
 useTexture.preload("/logo-galaxie.webp");
 
-function Logo() {
-  const tex = useTexture("/logo-galaxie.webp", (t) => {
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
-  });
-  // frameloop "demand" (ruhig/schwach): nach dem Laden einmal neu zeichnen
-  const invalidate = useThree((s) => s.invalidate);
-  useEffect(() => invalidate(), [tex, invalidate]);
-  const s = SONNE.kategorie.scale * 3;
-  return (
-    <Billboard position={[0, SONNE.kategorie.y + 0.25, 0]}>
-      <mesh scale={[s, s, 1]} position={[0, 0, 0.9]} renderOrder={2}>
-        <planeGeometry />
-        <meshBasicMaterial
-          map={tex}
-          transparent
-          toneMapped={false}
-          depthWrite={false}
-        />
-      </mesh>
-    </Billboard>
-  );
-}
-
 /** Produkte der Bahn entfalten sich aus der Mitte, wenn die Scheibe liegt. */
 // deterministisches Rauschen (kein Math.random im Render)
 const rausch = (i: number, k: number) => {
@@ -1059,10 +1038,14 @@ export default function GalaxieSzene(props: SzeneProps) {
                 schwach={schwach || grob}
               />
             )}
-            <Sonne gross={false} ruhig={ruhig} ohnePlaneten />
-            <Suspense fallback={null}>
-              <Logo />
-            </Suspense>
+            {/* Mitte = Produktbühne der Arena (Jonny 14.12.2026): statt Logo und Sonne
+                steht das Produkt, das gerade vorn ist, auf dem Podest */}
+            <Mittelbuehne
+              sku={props.buehneSku ?? null}
+              ruhig={ruhig}
+              bewegt={bewegt && !zahlung}
+              akzent={akzent}
+            />
             <Cryptex
               ringe={ringe}
               aktiv={aktiv}

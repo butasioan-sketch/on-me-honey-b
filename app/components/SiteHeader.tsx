@@ -5,11 +5,45 @@ import Image from "next/image";
 import { useLocale } from "./LocaleProvider";
 import LocaleSwitcher from "./LocaleSwitcher";
 import CartCount from "@/app/components/CartCount";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+
+/** Cryptex-Knopf (Jonny 14.12.2026): jeder Menüpunkt ist eine Scheibe der Walze. Beim
+ *  Darüberfahren rollt die Beschriftung eine Stelle weiter wie ein Zahlenschloss. */
+function CryptexKnopf({
+  href,
+  aktiv,
+  children,
+  ariaLabel,
+}: {
+  href: string;
+  aktiv: boolean;
+  children: ReactNode;
+  ariaLabel?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="cx-knopf"
+      data-aktiv={aktiv ? "1" : undefined}
+      aria-current={aktiv ? "page" : undefined}
+      aria-label={ariaLabel}
+    >
+      <span className="cx-walze">
+        <span className="cx-zeichen">{children}</span>
+        <span className="cx-zeichen" aria-hidden="true">
+          {children}
+        </span>
+      </span>
+    </Link>
+  );
+}
 
 export default function SiteHeader() {
   const { t, locale } = useLocale();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const pfad = usePathname() ?? "/";
+  const ist = (h: string) => (h === "/" ? pfad === "/" : pfad.startsWith(h));
 
   return (
     <header className="plt-header site-header">
@@ -24,15 +58,16 @@ export default function SiteHeader() {
         <Image
           src="/logo.png"
           alt="ON ME HONEY B"
-          width={56}
-          height={56}
-          style={{ borderRadius: "10px", marginRight: "0.75rem" }}
+          width={40}
+          height={40}
+          className="site-emblem"
+          style={{ borderRadius: "50%", marginRight: "0.6rem" }}
           priority
         />
         <div className="brand-text">
           <span
             style={{
-              fontSize: "1.25rem",
+              fontSize: "1.02rem",
               fontWeight: 800,
               letterSpacing: "0.05em",
               color: "#fff",
@@ -42,7 +77,7 @@ export default function SiteHeader() {
           </span>
           <span
             style={{
-              fontSize: "0.65rem",
+              fontSize: "0.58rem",
               fontWeight: 500,
               letterSpacing: "0.08em",
               color: "#888",
@@ -83,55 +118,39 @@ export default function SiteHeader() {
         className="site-header-nav"
         style={{ display: "flex", gap: "1.5rem", alignItems: "center" }}
       >
-        {/* Prominenter Home-Button */}
-        <Link
-          href="/"
-          className="plt-nav-link"
-          aria-label="Home – zur Startseite"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "0.5rem",
-            padding: "0.5rem 1rem",
-            borderRadius: "8px",
-            background: "rgba(212, 175, 55, 0.1)",
-            border: "1px solid rgba(212, 175, 55, 0.3)",
-            fontWeight: 600,
-          }}
-        >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
+        {/* Cryptex-Walze: Kappen links/rechts, dazwischen die Scheiben */}
+        <div className="cx-leiste" role="list">
+          <CryptexKnopf
+            href="/"
+            aktiv={ist("/")}
+            ariaLabel="Home – zur Startseite"
           >
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-            <polyline points="9 22 9 12 15 12 15 22" />
-          </svg>
-          Home
-        </Link>
-
-        <Link href="/categories" className="plt-nav-link">
-          Alle Produkte
-        </Link>
-        <Link href="/product/1" className="plt-nav-link">
-          {t.nav.shirt}
-        </Link>
-        <Link href="/product/2" className="plt-nav-link">
-          {t.nav.shorts}
-        </Link>
-        <Link href="/geschenke" className="plt-nav-link">
-          {t.nav.gifts}
-        </Link>
-        <Link href="/so-gehts" className="plt-nav-link">
-          {locale === "ro"
-            ? "Cum funcționează"
-            : locale === "en"
-              ? "How it works"
-              : "So geht's"}
-        </Link>
+            Home
+          </CryptexKnopf>
+          <CryptexKnopf href="/categories" aktiv={ist("/categories")}>
+            {locale === "ro"
+              ? "Produse"
+              : locale === "en"
+                ? "Products"
+                : "Produkte"}
+          </CryptexKnopf>
+          <CryptexKnopf href="/product/1" aktiv={pfad === "/product/1"}>
+            {t.nav.shirt}
+          </CryptexKnopf>
+          <CryptexKnopf href="/product/2" aktiv={pfad === "/product/2"}>
+            {t.nav.shorts}
+          </CryptexKnopf>
+          <CryptexKnopf href="/geschenke" aktiv={ist("/geschenke")}>
+            {t.nav.gifts}
+          </CryptexKnopf>
+          <CryptexKnopf href="/so-gehts" aktiv={ist("/so-gehts")}>
+            {locale === "ro"
+              ? "Cum funcționează"
+              : locale === "en"
+                ? "How it works"
+                : "So geht's"}
+          </CryptexKnopf>
+        </div>
         <LocaleSwitcher />
 
         {/* Prominenter Warenkorb */}

@@ -113,6 +113,7 @@ export default function HomeView({
       <ProductHeroSection locale={locale} aus={aus} />
 
       <section
+        className="arena-rang"
         style={{
           padding: "5rem 2rem",
           borderTop: "1px solid rgba(255,255,255,0.08)",
@@ -266,6 +267,7 @@ export default function HomeView({
       </section>
 
       <section
+        className="arena-rang"
         style={{
           padding: "5rem 2rem",
           borderTop: "1px solid rgba(255,255,255,0.08)",
@@ -347,6 +349,7 @@ export default function HomeView({
       </section>
 
       <section
+        className="arena-rang"
         style={{
           padding: "5rem 2rem",
           borderTop: "1px solid rgba(255,255,255,0.08)",
@@ -419,6 +422,7 @@ export default function HomeView({
       </section>
 
       <section
+        className="arena-rang"
         style={{
           padding: "5rem 2rem 2rem",
           borderTop: "1px solid rgba(255,255,255,0.08)",
@@ -428,6 +432,7 @@ export default function HomeView({
       </section>
 
       <section
+        className="arena-rang"
         style={{
           padding: "5rem 2rem 6rem",
           borderTop: "1px solid rgba(255,255,255,0.08)",
