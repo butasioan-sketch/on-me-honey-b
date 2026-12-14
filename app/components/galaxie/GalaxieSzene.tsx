@@ -218,7 +218,9 @@ function KameraReise({
       e.current = ruhig ? 1 : 0;
     }
     if (!ruhig && e.current < 1) {
-      e.current = Math.min(1, e.current + Math.min(dt, 0.05) / 2.05);
+      // Zeit statt Bilder (14.12.2026): auf schwachen Rechnern (1–2 fps) dauerte der Anflug
+      // mit dt ≤ 0,05 s sonst 20–40 s und die Bühne wirkte leer. 0,25 s fängt nur Tab-Pausen ab.
+      e.current = Math.min(1, e.current + Math.min(dt, 0.25) / 2.05);
     }
     let p = kameraReise(
       v3(fitted.current),
@@ -685,6 +687,7 @@ function Staub({
     g.scale(1, 1, 1 / ARM_E);
     return g;
   }, [pos]);
+  useEffect(() => () => geo.dispose(), [geo]);
   useFrame((_, dt) => {
     if (bewegt && punkte.current) {
       punkte.current.rotation.y += Math.min(dt, 0.05) * 0.045;
@@ -735,7 +738,7 @@ function CryptexUhr({
   useFrame((_, dt) => {
     if (ruhig) roh.current = 1;
     else if (roh.current < 1) {
-      roh.current = Math.min(1, roh.current + Math.min(dt, 0.05) / 1.2);
+      roh.current = Math.min(1, roh.current + Math.min(dt, 0.25) / 1.2);
     }
     const x = roh.current;
     fortschrittRef.current =

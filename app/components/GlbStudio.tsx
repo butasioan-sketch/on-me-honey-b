@@ -36,6 +36,8 @@ const TXT = {
     back: "Rückseite",
     rotate: "360° drehen",
     stop: "Drehen stoppen",
+    gross: "Vollbild",
+    klein: "Vollbild beenden",
     drop: "Bild hierher ziehen oder tippen",
     dropSub: "JPG, PNG oder WebP · beste Qualität ab {px} px",
     layer: "Bild {n}",
@@ -64,6 +66,8 @@ const TXT = {
     back: "Spate",
     rotate: "Rotire 360°",
     stop: "Oprește rotirea",
+    gross: "Ecran complet",
+    klein: "Ieșire ecran complet",
     drop: "Trage imaginea aici sau atinge",
     dropSub: "JPG, PNG sau WebP · calitate optimă de la {px} px",
     layer: "Imagine {n}",
@@ -92,6 +96,8 @@ const TXT = {
     back: "Back",
     rotate: "Rotate 360°",
     stop: "Stop rotation",
+    gross: "Full screen",
+    klein: "Exit full screen",
     drop: "Drop an image here or tap",
     dropSub: "JPG, PNG or WebP · best quality from {px} px",
     layer: "Image {n}",
@@ -167,6 +173,24 @@ export default function GlbStudio({
     ];
   const [side, setSide] = useState<"front" | "back">("front");
   const [spinning, setSpinning] = useState(false);
+  // Vollbild (Jonny 14.12.2026): Modell UND Menü zusammen, wie die Cryptex-Bühne der Startseite
+  const [vollbild, setVollbild] = useState(false);
+  // iPhone-Safari kennt kein Element-Vollbild: dort keinen wirkungslosen Knopf zeigen
+  const [kannVoll] = useState(
+    () => typeof document !== "undefined" && !!document.fullscreenEnabled,
+  );
+  useEffect(() => {
+    const f = () => setVollbild(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", f);
+    return () => document.removeEventListener("fullscreenchange", f);
+  }, []);
+  const umschaltenVollbild = (el: HTMLElement) => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else
+      void (el.closest(".glb-product") ?? el)
+        .requestFullscreen?.()
+        ?.catch(() => {});
+  };
   const [frontLayers, setFrontLayers] = useState<DesignLayer[]>([]);
   const [backLayers, setBackLayers] = useState<DesignLayer[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -339,6 +363,16 @@ export default function GlbStudio({
           >
             {spinning ? tx.stop : tx.rotate}
           </button>
+          {kannVoll && (
+            <button
+              type="button"
+              aria-pressed={vollbild}
+              className={`plt-tab glb-studio-gross${vollbild ? " plt-tab-active" : ""}`}
+              onClick={(e) => umschaltenVollbild(e.currentTarget)}
+            >
+              {vollbild ? tx.klein : tx.gross}
+            </button>
+          )}
         </div>
         <ViewerBoundary message={tx.viewerError}>
           <Shirt3D

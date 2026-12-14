@@ -7,6 +7,8 @@ import ReviewsSection from "@/app/components/reviews/ReviewsSection";
 import ProduktGalaxie from "@/app/components/galaxie/ProduktGalaxie";
 import { galaxieRinge } from "@/lib/catalog/galaxie";
 import { getAllCategories, getTotalProductCount } from "@/lib/categories";
+import { getAllProducts } from "@/lib/products";
+import { istAusgeschaltet } from "@/lib/produkt-schalter-regeln";
 
 const outdoorIcons: Record<string, React.ReactNode> = {
   climb: (
@@ -90,6 +92,11 @@ export default function HomeView({
   const t = getTranslation(locale);
   const categories = getAllCategories();
   const totalProducts = getTotalProductCount() - aus.length;
+  // Kaufbar = freigegeben (lib/catalog/freigaben.ts) und nicht per Admin ausgeschaltet
+  const ausSet = new Set(aus);
+  const kaufbar = getAllProducts().filter(
+    (p) => !istAusgeschaltet(p.id, ausSet),
+  ).length;
 
   return (
     <>
@@ -134,8 +141,8 @@ export default function HomeView({
               }}
             >
               {totalProducts} individuell bedruckbare Produkte – von Bekleidung
-              bis Wohnaccessoires. 2 sofort verfügbar, {totalProducts - 2} in
-              Vorbereitung.
+              bis Wohnaccessoires. {kaufbar} sofort verfügbar,{" "}
+              {totalProducts - kaufbar} in Vorbereitung.
             </p>
             <Link
               href="/categories"
