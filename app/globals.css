@@ -1724,10 +1724,14 @@ button.galaxie-knopf {
     color 0.25s ease,
     box-shadow 0.3s ease;
 }
+.cx-fenster {
+  display: block;
+  height: 1.2em;
+  overflow: hidden;
+}
 .cx-walze {
   display: flex;
   flex-direction: column;
-  height: 1.2em;
   line-height: 1.2em;
   transition: transform 0.42s cubic-bezier(0.3, 1.45, 0.5, 1);
 }

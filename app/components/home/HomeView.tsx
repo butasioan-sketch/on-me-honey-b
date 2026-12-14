@@ -107,7 +107,7 @@ export default function HomeView({
         cryptex
         kicker="Shop · Wähle eine Kategorie"
         titel={`${totalProducts} Produkte`}
-        untertitel={`Wähle eine der ${categories.length} Scheiben: Ihre Produkte kreisen um unser Logo – jedes bedruckst du mit deinem eigenen Motiv.`}
+        untertitel={`Wähle eine der ${categories.length} Scheiben: Deine Produkte ziehen durch die Arena, der Champion steht auf der Bühne – jedes bedruckst du mit deinem eigenen Motiv.`}
       />
 
       <ProductHeroSection locale={locale} aus={aus} />

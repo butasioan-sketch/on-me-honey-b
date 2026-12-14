@@ -29,10 +29,12 @@ function CryptexKnopf({
       aria-current={aktiv ? "page" : undefined}
       aria-label={ariaLabel}
     >
-      <span className="cx-walze">
-        <span className="cx-zeichen">{children}</span>
-        <span className="cx-zeichen" aria-hidden="true">
-          {children}
+      <span className="cx-fenster">
+        <span className="cx-walze">
+          <span className="cx-zeichen">{children}</span>
+          <span className="cx-zeichen" aria-hidden="true">
+            {children}
+          </span>
         </span>
       </span>
     </Link>
