@@ -56,10 +56,13 @@ jobs:
           PASS: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           set -euo pipefail
+          # einmal komplett entschlüsseln (kein grep -q in der Pipe: das bricht gunzip ab → pipefail)
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 \
+              --decrypt "out/onme-$DATUM.sql.gz.gpg" 3<<<"$PASS" \
+            | gunzip | grep -E '^CREATE TABLE ' > tabellen.txt
+          echo "Tabellen im Backup: $(wc -l < tabellen.txt)"
           for t in orders designs reviews; do
-            gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 \
-                --decrypt "out/onme-$DATUM.sql.gz.gpg" 3<<<"$PASS" \
-              | gunzip | grep -q "CREATE TABLE public.$t " \
+            grep -q "CREATE TABLE public.$t " tabellen.txt \
               || { echo "::error::Tabelle $t fehlt im Backup"; exit 1; }
             echo "ok: $t"
           done
