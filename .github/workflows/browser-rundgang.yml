@@ -1,0 +1,38 @@
+name: Browser-Rundgang
+
+# 3D, Animationen, Motiv ziehen, Seiten – gegen Live (oder BASE_URL), Chromium + Firefox.
+# Aufnahmen als Artifact „rundgang-<browser>“.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/browser-rundgang.js"
+      - ".github/workflows/browser-rundgang.yml"
+
+jobs:
+  rundgang:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Rundgang
+        run: |
+          mkdir -p out
+          if [ "${{ matrix.browser }}" = firefox ]; then PRE="xvfb-run -a"; export SICHTBAR=1; fi
+          $PRE node scripts/browser-rundgang.js ${{ matrix.browser }} out 2>&1 | tee out/ergebnis.txt; exit ${PIPESTATUS[0]}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rundgang-${{ matrix.browser }}
+          path: out/
+          retention-days: 7
