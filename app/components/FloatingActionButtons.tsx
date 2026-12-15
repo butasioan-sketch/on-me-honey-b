@@ -51,7 +51,13 @@ export default function FloatingActionButtons() {
   }, []);
 
   // Verstecke auf Home und Cart Seite
-  if (pathname === "/" || pathname === "/cart") {
+  // und auf Produktseiten: dort hat die Sticky-Leiste schon Preis + Kaufen, sonst
+  // stapeln sich drei Schwebe-Knöpfe über Titel und Footer (UX-Audit 15.12.2026)
+  if (
+    pathname === "/" ||
+    pathname === "/cart" ||
+    pathname?.startsWith("/product/")
+  ) {
     return null;
   }
 

@@ -1732,6 +1732,12 @@ button.galaxie-knopf {
 #main-content .galaxie-fokus {
   animation: none;
 }
+/* Versandkosten-Link am Preis: Gold statt Browser-Blau (auf Schwarz kaum lesbar) */
+.glb-product a[href="/versand"] {
+  color: var(--gold-hell);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 /* Vertrauens-Kacheln: hatten kein Layout (Klasse ohne CSS) */
 .trust-grid {
   display: grid;
