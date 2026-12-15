@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import Link from "next/link";
+import { teileChatText } from "@/lib/chat-links";
 
 interface Message {
   role: "user" | "assistant";
@@ -54,7 +56,8 @@ export default function ChatWidget({ locale = "de" }: Props) {
           history: messages.slice(-6),
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (typeof data.reply !== "string" || !data.reply) throw new Error();
       setMessages((prev) => [
         ...prev,
         { role: "assistant", content: data.reply },
@@ -193,9 +196,28 @@ export default function ChatWidget({ locale = "de" }: Props) {
                     color: m.role === "user" ? "#fff" : "#fff",
                     fontSize: "0.8rem",
                     lineHeight: 1.5,
+                    whiteSpace: "pre-wrap",
+                    overflowWrap: "anywhere",
                   }}
                 >
-                  {m.content}
+                  {m.role === "assistant"
+                    ? teileChatText(m.content).map((t, j) =>
+                        t.art === "link" ? (
+                          <Link
+                            key={j}
+                            href={t.href}
+                            style={{
+                              color: "#f3d27a",
+                              textDecoration: "underline",
+                            }}
+                          >
+                            {t.text}
+                          </Link>
+                        ) : (
+                          <span key={j}>{t.text}</span>
+                        ),
+                      )
+                    : m.content}
                 </div>
               </div>
             ))}
