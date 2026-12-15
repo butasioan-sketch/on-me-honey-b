@@ -27,17 +27,35 @@ export function checkRateLimit(
   }
 
   if (entry.count >= limit) {
-    return { ok: false, retryAfter: Math.max(1, Math.ceil((entry.reset - now) / 1000)) };
+    return {
+      ok: false,
+      retryAfter: Math.max(1, Math.ceil((entry.reset - now) / 1000)),
+    };
   }
 
   entry.count += 1;
   return { ok: true };
 }
 
+/** Nur nachsehen, ob ein Schlüssel gesperrt ist — zählt NICHT hoch.
+ *  Für Fehlversuch-Zähler: vorher peekRateLimit, bei Fehlschlag checkRateLimit. */
+export function peekRateLimit(
+  key: string,
+  limit = 8,
+): { ok: true } | { ok: false; retryAfter: number } {
+  const now = Date.now();
+  const entry = buckets.get(key);
+  if (!entry || now > entry.reset || entry.count < limit) return { ok: true };
+  return {
+    ok: false,
+    retryAfter: Math.max(1, Math.ceil((entry.reset - now) / 1000)),
+  };
+}
+
 export function clientIp(request: Request): string {
   return (
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    request.headers.get('x-real-ip')?.trim() ||
-    'unknown'
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip")?.trim() ||
+    "unknown"
   );
 }
