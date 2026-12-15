@@ -1,10 +1,5 @@
 "use client";
 
-import {
-  getShipping,
-  DEFAULT_SHIPPING_ID,
-  DEFAULT_COUNTRY,
-} from "@/lib/shipping";
 import { useState, useEffect } from "react";
 import { useParams, notFound } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -73,6 +68,8 @@ export default function ProductPage() {
     backLayers: [],
   });
   const [editHint, setEditHint] = useState(false);
+  // Bearbeiten aus dem Warenkorb: designId der zu ersetzenden Position (statt doppelt anzulegen)
+  const [ersetzeDesign, setErsetzeDesign] = useState<string | null>(null);
   // Produkt-Schalter: Seite ist statisch, daher fragt der Client den aktuellen Stand ab.
   // Kaufbarkeit entscheidet weiterhin der Server (Checkout lehnt ausgeschaltete Artikel ab).
   const [ausgeschaltet, setAusgeschaltet] = useState(false);
@@ -84,7 +81,11 @@ export default function ProductPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (preSize) setSize(preSize);
 
-    if (searchParams.has("edit")) setEditHint(true);
+    if (searchParams.has("edit")) {
+      setEditHint(true);
+      const ziel = searchParams.get("edit");
+      if (ziel && ziel !== "1") setErsetzeDesign(ziel);
+    }
   }, []);
 
   useEffect(() => {
@@ -244,57 +245,70 @@ export default function ProductPage() {
     }
   };
 
-  const addToCart = async () => {
+  /** Speichert das Design und legt die Position in den Warenkorb (true = erfolgreich). */
+  const legeInWarenkorb = async (): Promise<boolean> => {
     if (ausgeschaltet) {
       setError(NICHT_VERFUEGBAR);
-      return;
+      return false;
     }
     if (!size) {
       setError(t.product.selectSize);
-      return;
+      return false;
     }
     if (!design.frontLayers.length && !design.backLayers.length) {
       setError(t.shop.needDesign);
-      return;
+      return false;
     }
     setError("");
+    const designId = await saveDesign();
+    if (!designId) {
+      setError(t.errors.saveDesign);
+      return false;
+    }
+    const pages = totalLayers;
+    const cart: Array<{ id: string; designId?: string; quantity: number }> =
+      JSON.parse(localStorage.getItem("on_me_honey_b_cart") || "[]");
+    const alt = ersetzeDesign
+      ? cart.findIndex((c) => c.id === id && c.designId === ersetzeDesign)
+      : -1;
+    if (alt < 0 && totalQuantity(cart) >= MAX_SHOP_QUANTITY) {
+      setError(
+        locale === "de"
+          ? `Mehr als ${MAX_SHOP_QUANTITY} Stück bitte über das Anfrageformular (/grossbestellung).`
+          : locale === "ro"
+            ? `Peste ${MAX_SHOP_QUANTITY} de bucăți: formular de cerere (/grossbestellung).`
+            : `More than ${MAX_SHOP_QUANTITY} pieces: please use the request form (/grossbestellung).`,
+      );
+      return false;
+    }
+    const position = {
+      id,
+      name: productName,
+      price: unitPrice,
+      size,
+      fit: t.product.unisex,
+      color: colorLabel,
+      quantity: alt >= 0 ? cart[alt].quantity : 1,
+      designId,
+      pages,
+    };
+    if (alt >= 0) cart[alt] = position;
+    else cart.push(position);
+    localStorage.setItem("on_me_honey_b_cart", JSON.stringify(cart));
+    // weitere Klicks legen eine neue Position an, die bearbeitete ist erledigt
+    setErsetzeDesign(null);
+    window.dispatchEvent(new Event("cart-updated"));
+    trackAddToCart(id, productName, unitPrice);
+    return true;
+  };
+
+  const addToCart = async () => {
     setAddLoading(true);
     try {
-      const designId = await saveDesign();
-      if (!designId) {
-        setError(t.errors.saveDesign);
-        return;
+      if (await legeInWarenkorb()) {
+        setAdded(true);
+        setTimeout(() => setAdded(false), 2000);
       }
-      const pages = totalLayers;
-      const cart = JSON.parse(
-        localStorage.getItem("on_me_honey_b_cart") || "[]",
-      );
-      if (totalQuantity(cart) >= MAX_SHOP_QUANTITY) {
-        setError(
-          locale === "de"
-            ? `Mehr als ${MAX_SHOP_QUANTITY} Stück bitte über das Anfrageformular (/grossbestellung).`
-            : locale === "ro"
-              ? `Peste ${MAX_SHOP_QUANTITY} de bucăți: formular de cerere (/grossbestellung).`
-              : `More than ${MAX_SHOP_QUANTITY} pieces: please use the request form (/grossbestellung).`,
-        );
-        return;
-      }
-      cart.push({
-        id,
-        name: productName,
-        price: unitPrice,
-        size,
-        fit: t.product.unisex,
-        color: colorLabel,
-        quantity: 1,
-        designId,
-        pages,
-      });
-      localStorage.setItem("on_me_honey_b_cart", JSON.stringify(cart));
-      window.dispatchEvent(new Event("cart-updated"));
-      trackAddToCart(id, productName, unitPrice);
-      setAdded(true);
-      setTimeout(() => setAdded(false), 2000);
     } catch {
       setError(t.errors.addCart);
     } finally {
@@ -302,65 +316,21 @@ export default function ProductPage() {
     }
   };
 
+  // „Jetzt bestellen“ geht über den Warenkorb: dort wählt der Kunde Land und Versand
+  // (vorher direkt zu Stripe mit festem Versand nach Deutschland).
   const buyNow = async () => {
-    if (ausgeschaltet) {
-      setError(NICHT_VERFUEGBAR);
-      return;
-    }
-    if (!size) {
-      setError(t.product.selectSize);
-      return;
-    }
-    if (!design.frontLayers.length && !design.backLayers.length) {
-      setError(t.shop.needDesign);
-      return;
-    }
-    setError("");
     setLoading(true);
-    let redirecting = false;
+    let weiter = false;
     try {
-      const designId = await saveDesign();
-      if (!designId) {
-        setError(t.errors.saveDesign);
-        return;
-      }
-      const res = await fetch("/api/payments/create-checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          paymentMethod: "card",
-          locale,
-          shippingId: DEFAULT_SHIPPING_ID,
-          reference: `PROD-${id}-${size}`,
-          shipping: getShipping(DEFAULT_SHIPPING_ID, DEFAULT_COUNTRY),
-          total: unitPrice + getShipping(DEFAULT_SHIPPING_ID, DEFAULT_COUNTRY),
-          country: DEFAULT_COUNTRY,
-          shippingMethod: "DHL",
-          items: [
-            {
-              productId: id,
-              name: productName,
-              size,
-              color: colorLabel,
-              price: unitPrice,
-              quantity: 1,
-              designId,
-            },
-          ],
-        }),
-      });
-      const data = await res.json();
-      if (data.redirectUrl) {
-        redirecting = true; // Button bleibt gesperrt, kein zweiter Checkout per Doppelklick
+      if (await legeInWarenkorb()) {
+        weiter = true; // Knopf bleibt gesperrt, bis der Warenkorb lädt
         // eslint-disable-next-line react-hooks/immutability
-        window.location.href = data.redirectUrl;
-      } else {
-        setError(t.errors.checkout);
+        window.location.href = "/cart";
       }
     } catch {
-      setError(t.errors.connection);
+      setError(t.errors.addCart);
     } finally {
-      if (!redirecting) setLoading(false);
+      if (!weiter) setLoading(false);
     }
   };
 
@@ -369,7 +339,7 @@ export default function ProductPage() {
       style={{
         minHeight: "100vh",
         background:
-          "radial-gradient(1000px 500px at 50% -10%, rgba(226,0,26,0.08), transparent 60%), linear-gradient(180deg, #0c0c0d 0%, #0a0a0a 100%)",
+          "radial-gradient(1000px 500px at 50% -10%, rgba(212,175,55,0.08), transparent 60%), linear-gradient(180deg, #0c0c0d 0%, #0a0a0a 100%)",
         color: "#fff",
         fontFamily: "system-ui, sans-serif",
       }}

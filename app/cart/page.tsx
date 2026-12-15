@@ -55,7 +55,7 @@ function DesignThumb({ designId }: { designId?: string }) {
     width: 48,
     height: 64,
     borderRadius: 8,
-    border: "1px solid rgba(255,255,255,0.10)",
+    border: "1px solid var(--plt-border-mid)",
     flexShrink: 0,
     display: "flex",
     alignItems: "center",
@@ -67,20 +67,27 @@ function DesignThumb({ designId }: { designId?: string }) {
       <div
         style={{
           ...baseStyle,
-          background: "#1a1a1a",
-          color: "#444",
+          background: "var(--plt-surface-raised)",
+          color: "var(--plt-text-ghost)",
           fontSize: "1.1rem",
         }}
       >
         🎨
       </div>
     );
-  if (!src) return <div style={{ ...baseStyle, background: "#1a1a1a" }} />;
+  if (!src)
+    return (
+      <div style={{ ...baseStyle, background: "var(--plt-surface-raised)" }} />
+    );
   return (
     <img
       src={src}
       alt={t.cart.designPreviewAlt}
-      style={{ ...baseStyle, objectFit: "cover", background: "#1a1a1a" }}
+      style={{
+        ...baseStyle,
+        objectFit: "cover",
+        background: "var(--plt-surface-raised)",
+      }}
     />
   );
 }
@@ -258,7 +265,7 @@ export default function CartPage() {
       style={{
         minHeight: "100vh",
 
-        color: "#fff",
+        color: "var(--plt-text)",
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
@@ -279,9 +286,9 @@ export default function CartPage() {
           <p
             role="status"
             style={{
-              background: "#1f1812",
+              background: "var(--plt-surface-raised)",
               border: "1px solid rgba(212,175,55,0.4)",
-              color: "#e8d7b8",
+              color: "var(--plt-text-secondary)",
               padding: "0.85rem 1rem",
               borderRadius: "10px",
               marginBottom: "1.5rem",
@@ -292,13 +299,19 @@ export default function CartPage() {
         )}
 
         {items.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "4rem", color: "#888" }}>
+          <div
+            style={{
+              textAlign: "center",
+              padding: "4rem",
+              color: "var(--plt-text-muted)",
+            }}
+          >
             <p style={{ fontSize: "1.5rem", marginBottom: "1rem" }}>
               {t.cart.empty}
             </p>
             <Link
               href="/product/1"
-              style={{ color: "#fff", fontSize: "0.875rem" }}
+              style={{ color: "var(--plt-text)", fontSize: "0.875rem" }}
             >
               {t.cart.back}
             </Link>
@@ -336,7 +349,12 @@ export default function CartPage() {
                       <p style={{ fontWeight: 700, marginBottom: "0.25rem" }}>
                         {item.name}
                       </p>
-                      <p style={{ color: "#999", fontSize: "0.8rem" }}>
+                      <p
+                        style={{
+                          color: "var(--plt-text-muted)",
+                          fontSize: "0.8rem",
+                        }}
+                      >
                         {t.product.size}: {item.size}
                         {item.color
                           ? " | " + t.product.color + ": " + item.color
@@ -345,7 +363,7 @@ export default function CartPage() {
                       </p>
                       <p
                         style={{
-                          color: "#8f8f8f",
+                          color: "var(--plt-text-muted)",
                           fontSize: "0.72rem",
                           marginTop: "0.2rem",
                         }}
@@ -390,9 +408,12 @@ export default function CartPage() {
                             width: 26,
                             height: 26,
                             borderRadius: "6px",
-                            border: "1px solid rgba(255,255,255,0.15)",
-                            background: "#1a1a1a",
-                            color: item.quantity <= 1 ? "#444" : "#fff",
+                            border: "1px solid var(--plt-border-mid)",
+                            background: "var(--plt-surface-raised)",
+                            color:
+                              item.quantity <= 1
+                                ? "var(--plt-text-ghost)"
+                                : "var(--plt-text)",
                             cursor:
                               item.quantity <= 1 ? "not-allowed" : "pointer",
                             fontSize: "1rem",
@@ -422,13 +443,13 @@ export default function CartPage() {
                             width: 26,
                             height: 26,
                             borderRadius: "6px",
-                            border: "1px solid rgba(255,255,255,0.15)",
-                            background: "#1a1a1a",
+                            border: "1px solid var(--plt-border-mid)",
+                            background: "var(--plt-surface-raised)",
                             color:
                               item.quantity >= 9 ||
                               qtyTotal >= MAX_SHOP_QUANTITY
-                                ? "#444"
-                                : "#fff",
+                                ? "var(--plt-text-ghost)"
+                                : "var(--plt-text)",
                             cursor:
                               item.quantity >= 9 ||
                               qtyTotal >= MAX_SHOP_QUANTITY
@@ -447,7 +468,7 @@ export default function CartPage() {
                           style={{
                             background: "none",
                             border: "none",
-                            color: "#555",
+                            color: "var(--plt-text-ghost)",
                             cursor: "pointer",
                             fontSize: "1.1rem",
                             padding: "0 0.1rem",
@@ -467,12 +488,12 @@ export default function CartPage() {
                     }}
                   >
                     <a
-                      href={`/product/${item.id}?size=${encodeURIComponent(item.size)}&edit=1`}
+                      href={`/product/${item.id}?size=${encodeURIComponent(item.size)}&edit=${encodeURIComponent(item.designId || "1")}`}
                       style={{
-                        color: "#8f8f8f",
+                        color: "var(--plt-text-muted)",
                         fontSize: "0.72rem",
                         textDecoration: "none",
-                        borderBottom: "1px solid #444",
+                        borderBottom: "1px solid var(--plt-border-mid)",
                       }}
                     >
                       {t.cart.editDesign}
@@ -496,9 +517,9 @@ export default function CartPage() {
                     >
                       <span>{t.cart.noDesignItem}</span>
                       <a
-                        href={`/product/${item.id}?size=${encodeURIComponent(item.size)}&edit=1`}
+                        href={`/product/${item.id}?size=${encodeURIComponent(item.size)}&edit=${encodeURIComponent(item.designId || "1")}`}
                         style={{
-                          color: "#D4AF37",
+                          color: "var(--plt-brand)",
                           fontWeight: 700,
                           textDecoration: "none",
                           whiteSpace: "nowrap",
@@ -515,7 +536,7 @@ export default function CartPage() {
             {/* VERSAND-AUSWAHL */}
             <div
               style={{
-                borderTop: "1px solid rgba(255,255,255,0.08)",
+                borderTop: "1px solid var(--plt-border-subtle)",
                 paddingTop: "1.5rem",
                 marginBottom: "1.5rem",
               }}
@@ -523,7 +544,7 @@ export default function CartPage() {
               <p
                 style={{
                   fontSize: "0.8rem",
-                  color: "#888",
+                  color: "var(--plt-text-muted)",
                   marginBottom: "0.6rem",
                   letterSpacing: "0.1em",
                   textTransform: "uppercase",
@@ -549,12 +570,19 @@ export default function CartPage() {
                       cursor: "pointer",
                       fontSize: "0.875rem",
                       fontWeight: 600,
-                      background: country === c.code ? "#D4AF37" : "#121212",
-                      color: country === c.code ? "#fff" : "#888",
+                      background:
+                        country === c.code
+                          ? "var(--plt-brand)"
+                          : "var(--plt-surface)",
+                      // dunkle Schrift auf Gold (Weiß hatte nur 2,1:1 Kontrast)
+                      color:
+                        country === c.code
+                          ? "var(--plt-bg)"
+                          : "var(--plt-text-muted)",
                       border:
                         country === c.code
-                          ? "1px solid #D4AF37"
-                          : "1px solid rgba(255,255,255,0.10)",
+                          ? "1px solid var(--plt-brand)"
+                          : "1px solid var(--plt-border-mid)",
                     }}
                   >
                     {c.label}
@@ -564,7 +592,7 @@ export default function CartPage() {
               <p
                 style={{
                   fontSize: "0.8rem",
-                  color: "#888",
+                  color: "var(--plt-text-muted)",
                   marginBottom: "0.6rem",
                   letterSpacing: "0.1em",
                   textTransform: "uppercase",
@@ -593,19 +621,21 @@ export default function CartPage() {
                       fontSize: "0.9rem",
                       textAlign: "left",
                       background:
-                        shipId === o.id ? "rgba(226,0,26,0.12)" : "#121212",
-                      color: "#fff",
+                        shipId === o.id
+                          ? "rgba(212, 175, 55, 0.12)"
+                          : "var(--plt-surface)",
+                      color: "var(--plt-text)",
                       border:
                         shipId === o.id
-                          ? "2px solid #D4AF37"
-                          : "1px solid rgba(255,255,255,0.10)",
+                          ? "2px solid var(--plt-brand)"
+                          : "1px solid var(--plt-border-mid)",
                     }}
                   >
                     <span style={{ fontWeight: 700 }}>
                       {o.carrier}
                       <span
                         style={{
-                          color: "#888",
+                          color: "var(--plt-text-muted)",
                           fontWeight: 400,
                           fontSize: "0.78rem",
                           marginLeft: "0.5rem",
@@ -624,7 +654,7 @@ export default function CartPage() {
 
             <div
               style={{
-                borderTop: "1px solid rgba(255,255,255,0.08)",
+                borderTop: "1px solid var(--plt-border-subtle)",
                 paddingTop: "1.5rem",
                 marginBottom: "2rem",
               }}
@@ -653,7 +683,7 @@ export default function CartPage() {
                   display: "flex",
                   justifyContent: "space-between",
                   marginBottom: "0.5rem",
-                  color: "#888",
+                  color: "var(--plt-text-muted)",
                 }}
               >
                 <span>{t.cart.subtotal}</span>
@@ -664,7 +694,7 @@ export default function CartPage() {
                   display: "flex",
                   justifyContent: "space-between",
                   marginBottom: "1rem",
-                  color: "#888",
+                  color: "var(--plt-text-muted)",
                 }}
               >
                 <span>{t.cart.shipping}</span>
@@ -698,7 +728,7 @@ export default function CartPage() {
               )}
               <p
                 style={{
-                  color: "#555",
+                  color: "var(--plt-text-ghost)",
                   fontSize: "0.7rem",
                   marginTop: "0.4rem",
                   lineHeight: 1.4,
@@ -745,14 +775,14 @@ export default function CartPage() {
                   padding: "0.75rem 1rem",
                   marginBottom: "1rem",
                   fontSize: "0.85rem",
-                  color: "#e8d9a8",
+                  color: "var(--plt-text-secondary)",
                   lineHeight: 1.5,
                 }}
               >
                 {bulkText}{" "}
                 <a
                   href="/grossbestellung"
-                  style={{ color: "#D4AF37", fontWeight: 700 }}
+                  style={{ color: "var(--plt-brand)", fontWeight: 700 }}
                 >
                   {bulkLink}
                 </a>
@@ -777,7 +807,7 @@ export default function CartPage() {
             </button>
             <p
               style={{
-                color: "#8f8f8f",
+                color: "var(--plt-text-muted)",
                 fontSize: "0.72rem",
                 textAlign: "center",
                 marginTop: "0.6rem",
@@ -790,7 +820,7 @@ export default function CartPage() {
             <p
               style={{
                 textAlign: "center",
-                color: "#888",
+                color: "var(--plt-text-muted)",
                 fontSize: "0.75rem",
                 marginTop: "1rem",
               }}
@@ -800,7 +830,7 @@ export default function CartPage() {
             <p style={{ textAlign: "center", margin: "0.4rem 0 0" }}>
               <a
                 href="/so-gehts#video-bezahlen"
-                style={{ color: "#D4AF37", fontSize: "0.8rem" }}
+                style={{ color: "var(--plt-brand)", fontSize: "0.8rem" }}
               >
                 {payVideo}
               </a>

@@ -39,7 +39,7 @@ function ShippingCard({
           fontSize: "1rem",
           fontWeight: 700,
           marginBottom: "1rem",
-          color: "#fff",
+          color: "var(--plt-text)",
         }}
       >
         {title}
@@ -57,8 +57,12 @@ function ShippingCard({
               gap: "0.25rem",
             }}
           >
-            <span style={{ fontWeight: 600, color: "#ccc" }}>{row.label}</span>
-            <span style={{ color: "#888" }}>{row.detail}</span>
+            <span
+              style={{ fontWeight: 600, color: "var(--plt-text-secondary)" }}
+            >
+              {row.label}
+            </span>
+            <span style={{ color: "var(--plt-text-muted)" }}>{row.detail}</span>
           </div>
         ))}
       </div>
@@ -72,8 +76,8 @@ export default function VersandPage() {
       style={{
         minHeight: "100vh",
         background:
-          "radial-gradient(1000px 500px at 50% -10%, rgba(226,0,26,0.07), transparent 60%), linear-gradient(180deg, #0c0c0d 0%, #0a0a0a 100%)",
-        color: "#fff",
+          "radial-gradient(1000px 500px at 50% -10%, rgba(212, 175, 55,0.07), transparent 60%), linear-gradient(180deg, #0c0c0d 0%, #0a0a0a 100%)",
+        color: "var(--plt-text)",
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
@@ -89,7 +93,7 @@ export default function VersandPage() {
       >
         <p
           style={{
-            color: "#D4AF37",
+            color: "var(--plt-brand)",
             fontSize: "0.72rem",
             letterSpacing: "0.22em",
             marginBottom: "0.5rem",
@@ -111,7 +115,7 @@ export default function VersandPage() {
         </h1>
         <p
           style={{
-            color: "#b5b5b5",
+            color: "var(--plt-text-secondary)",
             fontSize: "0.95rem",
             marginBottom: "0.75rem",
             lineHeight: 1.6,
@@ -122,7 +126,7 @@ export default function VersandPage() {
         </p>
         <ul
           style={{
-            color: "#c8c8c8",
+            color: "var(--plt-text-secondary)",
             fontSize: "0.9rem",
             lineHeight: 1.7,
             margin: "0 0 2rem",
@@ -130,24 +134,25 @@ export default function VersandPage() {
           }}
         >
           <li>
-            <strong style={{ color: "#fff" }}>Produktion:</strong>{" "}
+            <strong style={{ color: "var(--plt-text)" }}>Produktion:</strong>{" "}
             {PRODUCTION_DAYS.min}–{PRODUCTION_DAYS.max} Werktage ab
             Zahlungseingang
           </li>
           <li>
-            <strong style={{ color: "#fff" }}>Versand:</strong> je nach
-            Versanddienst (siehe unten)
+            <strong style={{ color: "var(--plt-text)" }}>Versand:</strong> je
+            nach Versanddienst (siehe unten)
           </li>
           <li>
-            <strong style={{ color: "#fff" }}>Gesamt:</strong> Lieferung
-            spätestens {MAX_DELIVERY_DAYS_DE} Werktage nach Zahlungseingang
+            <strong style={{ color: "var(--plt-text)" }}>Gesamt:</strong>{" "}
+            Lieferung spätestens {MAX_DELIVERY_DAYS_DE} Werktage nach
+            Zahlungseingang
           </li>
           <li>
-            <strong style={{ color: "#fff" }}>
+            <strong style={{ color: "var(--plt-text)" }}>
               Mehr als {MAX_SHOP_QUANTITY} Stück?
             </strong>{" "}
             Bitte über das{" "}
-            <Link href="/grossbestellung" style={{ color: "#D4AF37" }}>
+            <Link href="/grossbestellung" style={{ color: "var(--plt-brand)" }}>
               Anfrageformular
             </Link>{" "}
             – du bekommst ein Angebot mit festem Termin.
@@ -169,8 +174,8 @@ export default function VersandPage() {
           className="plt-card"
           style={{
             padding: "1.75rem",
-            border: "1px solid rgba(226,0,26,0.2)",
-            background: "rgba(226,0,26,0.04)",
+            border: "1px solid rgba(212, 175, 55,0.2)",
+            background: "rgba(212, 175, 55,0.04)",
             marginBottom: "2rem",
           }}
         >
@@ -179,14 +184,14 @@ export default function VersandPage() {
               fontSize: "1.1rem",
               fontWeight: 700,
               marginBottom: "0.75rem",
-              color: "#fff",
+              color: "var(--plt-text)",
             }}
           >
             Reklamation & Qualitätsversprechen
           </h2>
           <p
             style={{
-              color: "#b5b5b5",
+              color: "var(--plt-text-secondary)",
               fontSize: "0.875rem",
               lineHeight: 1.7,
               marginBottom: "1rem",
@@ -198,14 +203,14 @@ export default function VersandPage() {
           </p>
           <p
             style={{
-              color: "#b5b5b5",
+              color: "var(--plt-text-secondary)",
               fontSize: "0.875rem",
               lineHeight: 1.7,
               marginBottom: "1.25rem",
             }}
           >
             Bei{" "}
-            <strong style={{ color: "#fff" }}>
+            <strong style={{ color: "var(--plt-text)" }}>
               Produkt- oder Druckfehlern, Transportschäden oder
               Falschlieferungen
             </strong>{" "}
@@ -218,11 +223,15 @@ export default function VersandPage() {
               borderRadius: "10px",
               padding: "1rem 1.25rem",
               fontSize: "0.85rem",
-              color: "#b5b5b5",
+              color: "var(--plt-text-secondary)",
             }}
           >
             <p
-              style={{ fontWeight: 700, color: "#fff", marginBottom: "0.5rem" }}
+              style={{
+                fontWeight: 700,
+                color: "var(--plt-text)",
+                marginBottom: "0.5rem",
+              }}
             >
               So reklamierst du:
             </p>
@@ -243,12 +252,12 @@ export default function VersandPage() {
                 {contactEmail() ? (
                   <a
                     href={`mailto:${contactEmail()}`}
-                    style={{ color: "#D4AF37" }}
+                    style={{ color: "var(--plt-brand)" }}
                   >
                     {contactEmail()}
                   </a>
                 ) : (
-                  <Link href="/impressum" style={{ color: "#D4AF37" }}>
+                  <Link href="/impressum" style={{ color: "var(--plt-brand)" }}>
                     die Adresse im Impressum
                   </Link>
                 )}{" "}
@@ -258,7 +267,7 @@ export default function VersandPage() {
               <li>
                 Wir melden uns innerhalb von 48 Stunden. Muss die Ware zurück,
                 bekommst du ein{" "}
-                <strong style={{ color: "#fff" }}>
+                <strong style={{ color: "var(--plt-text)" }}>
                   kostenloses Rücksendeetikett
                 </strong>
                 ; Porto, das du ausgelegt hast, erstatten wir gegen Beleg.
@@ -277,17 +286,17 @@ export default function VersandPage() {
             display: "flex",
             gap: "1rem",
             flexWrap: "wrap",
-            borderTop: "1px solid rgba(255,255,255,0.06)",
+            borderTop: "1px solid var(--plt-border-subtle)",
             paddingTop: "1.5rem",
           }}
         >
           <Link
             href="/faq"
             style={{
-              color: "#888",
+              color: "var(--plt-text-muted)",
               fontSize: "0.82rem",
               textDecoration: "none",
-              borderBottom: "1px solid #333",
+              borderBottom: "1px solid var(--plt-border-mid)",
             }}
           >
             Weitere Fragen → FAQ
@@ -295,10 +304,10 @@ export default function VersandPage() {
           <Link
             href="/product/1"
             style={{
-              color: "#888",
+              color: "var(--plt-text-muted)",
               fontSize: "0.82rem",
               textDecoration: "none",
-              borderBottom: "1px solid #333",
+              borderBottom: "1px solid var(--plt-border-mid)",
             }}
           >
             ← Zurück zum Atelier
