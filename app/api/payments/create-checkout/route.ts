@@ -22,6 +22,7 @@ import {
   getProductIncludingInactive,
 } from "../../../../lib/products";
 import { ausgeschalteteSkus } from "@/lib/produkt-schalter";
+import { CHECKOUT_PAYMENT_METHODS } from "@/lib/payment-methods";
 import { ersterAusgeschalteterArtikel } from "@/lib/produkt-schalter-regeln";
 
 type CheckoutItem = {
@@ -579,7 +580,7 @@ export async function POST(request: Request) {
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       allow_promotion_codes: true,
-      payment_method_types: ["card", "paypal", "klarna", "sepa_debit", "link"],
+      payment_method_types: [...CHECKOUT_PAYMENT_METHODS],
       line_items: buildLineItems(priced, applyBundle, locale),
       shipping_address_collection: { allowed_countries: [country] },
       shipping_options: [
