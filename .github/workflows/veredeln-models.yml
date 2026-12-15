@@ -17,6 +17,10 @@ jobs:
   veredeln:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
 
@@ -28,11 +32,12 @@ jobs:
       - run: npm ci
 
       - name: Blender installieren
-        run: sudo apt-get update -q && sudo apt-get install -y -q blender python3-numpy && blender --version | head -1
+        run: sudo apt-get update -q && sudo apt-get install -y -q blender python3-numpy imagemagick && blender --version | head -1
 
       - name: Veredeln und rendern
         run: |
-          SKUS=$(grep -v '^#' blender/veredeln-skus.txt | tr -s ' \n' ' ')
+          # jeder Matrix-Teil nimmt jede 4. SKU
+          SKUS=$(grep -v '^#' blender/veredeln-skus.txt | tr -s ' \n' '\n' | grep -v '^$' | awk -v t=${{ matrix.teil }} '(NR-1)%4==t' | tr '\n' ' ')
           echo "SKUs: $SKUS"
           mkdir -p out
           for s in $SKUS; do
@@ -46,11 +51,17 @@ jobs:
             blender -b -t 4 --python blender/lib/render_studio.py -- "out/$s-v1.glb" "out/$s-nachher.png" 32 > /dev/null 2>&1 || true
           done
           ls -la out
+          # Kontaktbogen: je SKU vorher | nachher, beschriftet
+          for s in $SKUS; do
+            [ -s "out/$s-vorher.png" ] && [ -s "out/$s-nachher.png" ] || continue
+            montage -label "$s vorher" "out/$s-vorher.png" -label "$s nachher" "out/$s-nachher.png" -tile 2x1 -geometry 360x360+4+4 "out/paar-$s.png"
+          done
+          ls out/paar-*.png >/dev/null 2>&1 && montage out/paar-*.png -tile 2x -geometry +2+2 "out/kontakt-teil${{ matrix.teil }}.png" || true
           exit ${fail:-0}
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: veredelt
+          name: veredelt-${{ matrix.teil }}
           path: out/
           retention-days: 14
