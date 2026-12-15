@@ -946,7 +946,9 @@ export default function Shirt3D({
         <OrbitControls
           makeDefault
           enablePan={false}
-          minDistance={cam.minDistance}
+          // Sortiment-Modelle haben echte Maße (Anhänger ~3 cm): eine feste Mindestentfernung
+          // von 0,5 hielt die Kamera fern, Bounds konnte nicht heranfahren → Herz/Knochen winzig.
+          minDistance={preserveMaterials ? 0.02 : cam.minDistance}
           maxDistance={cam.maxDistance}
           autoRotate={false}
           target={cam.orbitTarget}
