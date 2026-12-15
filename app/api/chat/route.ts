@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 import { chatWissen } from "@/lib/chat-wissen";
+import { schnellantwort } from "@/lib/chat-schnellantwort";
 import { ausgeschalteteSkus } from "@/lib/produkt-schalter";
 
 // Aktuelles kleines Claude-Modell (Haiku 5.5). Kurze Chat-Antworten: Denken aus, Aufwand niedrig.
@@ -33,6 +34,28 @@ const SEITENSPRACHE: Record<Locale, string> = {
   ro: "Seitensprache: Rumänisch (limba română).",
   en: "Seitensprache: Englisch.",
 };
+
+const SCHNELL_KOPF: Record<Locale, string> = {
+  de: "Kurz aus unserem Shop-Wissen:",
+  ro: "Pe scurt, din informațiile magazinului (în germană):",
+  en: "Briefly, from our shop information (in German):",
+};
+const SCHNELL_FUSS: Record<Locale, string> = {
+  de: "Mehr unter /faq und /versand.",
+  ro: "Mai multe la /faq și /versand.",
+  en: "More at /faq and /versand.",
+};
+
+/** Ohne KI trotzdem eine echte Antwort aus dem Shop-Wissen, sonst der ehrliche Hinweis. */
+function ersatzAntwort(frage: string, locale: Locale, wissen: string): string {
+  const zeilen = schnellantwort(frage, wissen);
+  if (zeilen.length === 0) return NICHT_ERREICHBAR[locale];
+  return [
+    SCHNELL_KOPF[locale],
+    ...zeilen.map((z) => `• ${z}`),
+    SCHNELL_FUSS[locale],
+  ].join("\n");
+}
 
 const NICHT_ERREICHBAR: Record<Locale, string> = {
   de: "Der Concierge ist gerade nicht erreichbar. Antworten findest du unter /faq und /versand, Kontakt per E-Mail über /impressum.",
@@ -79,6 +102,8 @@ export async function POST(request: NextRequest) {
       { status: 429, headers: { "Retry-After": String(rl.retryAfter) } },
     );
   }
+  let frageFuerErsatz = "";
+  let wissenFuerErsatz = "";
   try {
     const body = await request.json();
     const { message, history } = body ?? {};
@@ -91,16 +116,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Nachricht zu lang" }, { status: 400 });
     }
 
-    const apiKey = process.env.ANTHROPIC_API_KEY;
+    const wissen = chatWissen(await ausgeschalteteSkus());
+    frageFuerErsatz = message;
+    wissenFuerErsatz = wissen;
+
+    const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
     if (!apiKey) {
-      console.error("[chat] ANTHROPIC_API_KEY fehlt");
-      return NextResponse.json(
-        { reply: NICHT_ERREICHBAR[locale], fallback: true },
-        { status: 503 },
+      console.error(
+        "[chat] ANTHROPIC_API_KEY fehlt – Schnellantwort aus Shop-Wissen",
       );
+      return NextResponse.json({
+        reply: ersatzAntwort(message, locale, wissen),
+        fallback: true,
+      });
     }
 
-    const wissen = chatWissen(await ausgeschalteteSkus());
     const messages = [
       ...bereinigeVerlauf(history),
       { role: "user", content: message },
@@ -140,10 +170,10 @@ export async function POST(request: NextRequest) {
         response.status,
         errorBody.slice(0, 500),
       );
-      return NextResponse.json(
-        { reply: NICHT_ERREICHBAR[locale], fallback: true },
-        { status: 502 },
-      );
+      return NextResponse.json({
+        reply: ersatzAntwort(message, locale, wissen),
+        fallback: true,
+      });
     }
 
     const data = (await response.json()) as {
@@ -178,9 +208,11 @@ export async function POST(request: NextRequest) {
       "[chat] unexpected error",
       err instanceof Error ? err.message : err,
     );
-    return NextResponse.json(
-      { reply: NICHT_ERREICHBAR[locale], fallback: true },
-      { status: 500 },
-    );
+    return NextResponse.json({
+      reply: frageFuerErsatz
+        ? ersatzAntwort(frageFuerErsatz, locale, wissenFuerErsatz)
+        : NICHT_ERREICHBAR[locale],
+      fallback: true,
+    });
   }
 }
