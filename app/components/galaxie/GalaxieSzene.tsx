@@ -31,7 +31,7 @@ import {
   staubPunkte,
   type V3,
 } from "@/lib/catalog/galaxie-arm";
-import { CRYPTEX, Cryptex, cryptexBreite } from "./Cryptex";
+import { CRYPTEX, Cryptex, cryptexBreite, scheibenX } from "./Cryptex";
 import { Mittelbuehne } from "./Mittelbuehne";
 import { akzentFuer, HONIG } from "@/lib/catalog/galaxie-farben";
 
@@ -113,6 +113,7 @@ function KameraPassung({
   zielRef,
   cryptexB,
   fokus = false,
+  cryptexY = CRYPTEX_Y,
 }: {
   rMax: number;
   einzeln: boolean;
@@ -121,6 +122,7 @@ function KameraPassung({
   cryptexB?: number;
   /** Startseite: im Hochformat nur Champion + direkte Nachbarn einpassen (Rest darf raus) */
   fokus?: boolean;
+  cryptexY?: number;
 }) {
   const { size, invalidate, get } = useThree();
   useEffect(() => {
@@ -131,12 +133,17 @@ function KameraPassung({
     const R = CRYPTEX.R * 1.12;
     const hochformat = size.width < size.height * 0.95;
     const bahnX = rMax * BUEHNE_S * (fokus && hochformat ? 0.55 : 1.18);
+    // Hochformat: der Cryptex wird zur Wählscheibe, nur die aktive Scheibe ±1 muss passen
+    const cryptexX =
+      cryptexB && fokus && hochformat
+        ? CRYPTEX.abstand * 1.6
+        : (cryptexB ?? 0) / 2;
     // Cryptex oben und Bahn darunter passen gemeinsam ins Bild
     const punkte = cryptexB
       ? [
-          new THREE.Vector3(-cryptexB / 2, CRYPTEX_Y, 0),
-          new THREE.Vector3(cryptexB / 2, CRYPTEX_Y, 0),
-          new THREE.Vector3(0, CRYPTEX_Y + R, 0),
+          new THREE.Vector3(-cryptexX, cryptexY, 0),
+          new THREE.Vector3(cryptexX, cryptexY, 0),
+          new THREE.Vector3(0, cryptexY + R, 0),
           new THREE.Vector3(-bahnX, 0.45 * BUEHNE_S, 0),
           new THREE.Vector3(bahnX, 0.45 * BUEHNE_S, 0),
           new THREE.Vector3(0, 1.25 * BUEHNE_S, rMax * ARM_E * BUEHNE_S),
@@ -159,7 +166,7 @@ function KameraPassung({
           new THREE.Vector3(0, 0.15, -rMax * ARM_E),
         ];
     const look = cryptexB
-      ? new THREE.Vector3(0, CRYPTEX_Y * 0.45, 0)
+      ? new THREE.Vector3(0, cryptexY * 0.45, 0)
       : new THREE.Vector3(0, einzeln ? 0.5 : 0.65, 0);
     // Der Cryptex ist breit: horizontal höchstens ~38° Blickwinkel, sonst verzerren die
     // äußeren Scheiben. Die Bahnen behalten 40° senkrecht.
@@ -204,8 +211,40 @@ function KameraPassung({
     zielRef,
     cryptexB,
     fokus,
+    cryptexY,
   ]);
   return null;
+}
+
+/** Hochformat-Startseite: der Cryptex gleitet wie eine Wählscheibe, sodass die aktive
+ *  Kategorie mittig steht und die Enden über den Rand laufen. Quer bleibt er ganz sichtbar. */
+function CryptexVersatz({
+  x,
+  ruhig,
+  children,
+}: {
+  x: number;
+  ruhig: boolean;
+  children: React.ReactNode;
+}) {
+  const { size, invalidate } = useThree();
+  const g = useRef<THREE.Group>(null);
+  const ziel = size.width < size.height * 0.95 ? x : 0;
+  useFrame((_, dt) => {
+    const h = g.current;
+    if (!h) return;
+    const diff = ziel - h.position.x;
+    if (Math.abs(diff) < 0.002) {
+      h.position.x = ziel;
+      return;
+    }
+    h.position.x = ruhig
+      ? ziel
+      : h.position.x + diff * (1 - Math.exp(-Math.min(dt, 0.1) * 7));
+    invalidate();
+  });
+  useEffect(() => invalidate(), [ziel, invalidate]);
+  return <group ref={g}>{children}</group>;
 }
 
 /** Fliegt bei jedem neuen Produkt von der Seite auf die eingepasste Ansicht. */
@@ -838,6 +877,8 @@ export default function GalaxieSzene(props: SzeneProps) {
     return () => m.removeEventListener?.("change", set);
   }, []);
   const bewegt = sichtbar && !schwach && !ruhig && !einzeln && !angehalten;
+  // Fokus-Startseite: Cryptex höher, damit der größere Champion frei darunter steht
+  const cryptexY = props.fokus ? CRYPTEX_Y + 0.85 : CRYPTEX_Y;
   // Handys: weniger Pixel rendern (Akku, Wärme); Software-Grafik nur 1×
   const [grob] = useState(
     () => window.matchMedia?.("(pointer: coarse)").matches ?? false,
@@ -892,6 +933,7 @@ export default function GalaxieSzene(props: SzeneProps) {
           zielRef={kameraZiel}
           cryptexB={cryptex ? cryptexBreite(ringe.length) : undefined}
           fokus={props.fokus}
+          cryptexY={cryptexY}
         />
         <KameraReise
           zielRef={kameraZiel}
@@ -963,19 +1005,24 @@ export default function GalaxieSzene(props: SzeneProps) {
                 />
               </group>
             </group>
-            <Cryptex
-              ringe={ringe}
-              aktiv={aktiv}
-              y={CRYPTEX_Y}
-              fortschrittRef={fortschrittRef}
-              bewegt={bewegt && !zahlung}
-              zielRadius={CRYPTEX_BAHN * BUEHNE_S}
-              onWaehle={cryptex.onScheibe}
-              istGezogen={cryptex.istGezogen}
-              onRunter={cryptex.onScheibeRunter}
-              akzent={akzent}
+            <CryptexVersatz
+              x={props.fokus ? -scheibenX(aktiv, ringe.length) : 0}
               ruhig={ruhig}
-            />
+            >
+              <Cryptex
+                ringe={ringe}
+                aktiv={aktiv}
+                y={cryptexY}
+                fortschrittRef={fortschrittRef}
+                bewegt={bewegt && !zahlung}
+                zielRadius={CRYPTEX_BAHN * BUEHNE_S}
+                onWaehle={cryptex.onScheibe}
+                istGezogen={cryptex.istGezogen}
+                onRunter={cryptex.onScheibeRunter}
+                akzent={akzent}
+                ruhig={ruhig}
+              />
+            </CryptexVersatz>
             <group scale={BUEHNE_S}>
               <Entfalten fortschrittRef={fortschrittRef}>
                 <Ring
