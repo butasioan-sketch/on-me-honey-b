@@ -72,7 +72,7 @@ export default function ReviewsSection({
       >
         <p
           style={{
-            color: "#D4AF37",
+            color: "var(--plt-brand)",
             fontSize: "0.72rem",
             letterSpacing: "0.22em",
             marginBottom: "0.5rem",
@@ -86,7 +86,7 @@ export default function ReviewsSection({
           style={{
             fontSize: compact ? "1.75rem" : "2rem",
             fontWeight: 800,
-            color: "#fff",
+            color: "var(--plt-text)",
             marginBottom: "0.6rem",
             letterSpacing: "-0.02em",
           }}
@@ -95,7 +95,7 @@ export default function ReviewsSection({
         </Heading>
         <p
           style={{
-            color: "#999",
+            color: "var(--plt-text-muted)",
             fontSize: "0.95rem",
             maxWidth: "620px",
             margin: compact ? "0 auto" : 0,
@@ -113,18 +113,24 @@ export default function ReviewsSection({
               gap: "0.75rem",
               marginTop: "1.25rem",
               padding: "0.55rem 1rem",
-              borderRadius: "999px",
-              border: "1px solid rgba(255,255,255,0.1)",
-              background: "rgba(255,255,255,0.03)",
+              borderRadius: "var(--plt-r-full)",
+              border: "1px solid var(--plt-border-mid)",
+              background: "var(--plt-brand-dim)",
             }}
           >
             <StarRating rating={stats.avg} size={18} />
             <span
-              style={{ color: "#fff", fontWeight: 700, fontSize: "0.95rem" }}
+              style={{
+                color: "var(--plt-text)",
+                fontWeight: 700,
+                fontSize: "0.95rem",
+              }}
             >
               {stats.avg.toFixed(1)}
             </span>
-            <span style={{ color: "#666", fontSize: "0.8rem" }}>
+            <span
+              style={{ color: "var(--plt-text-ghost)", fontSize: "0.8rem" }}
+            >
               {t.reviews.basedOn.replace("{count}", String(stats.count))}
             </span>
           </div>
@@ -132,7 +138,12 @@ export default function ReviewsSection({
       </div>
 
       {loading ? (
-        <p style={{ color: "#8f8f8f", textAlign: compact ? "center" : "left" }}>
+        <p
+          style={{
+            color: "var(--plt-text-muted)",
+            textAlign: compact ? "center" : "left",
+          }}
+        >
           {t.reviews.loading}
         </p>
       ) : reviews.length === 0 ? (
@@ -140,14 +151,14 @@ export default function ReviewsSection({
           style={{
             textAlign: "center",
             padding: "2.5rem 1.5rem",
-            background: "#121212",
-            border: "1px solid rgba(255,255,255,0.08)",
-            borderRadius: "14px",
+            background: "var(--plt-surface)",
+            border: "1px solid var(--plt-border-subtle)",
+            borderRadius: "var(--plt-r-lg)",
           }}
         >
           <p
             style={{
-              color: "#888",
+              color: "var(--plt-text-muted)",
               fontSize: "0.95rem",
               marginBottom: showLink ? "1rem" : 0,
             }}
@@ -158,7 +169,7 @@ export default function ReviewsSection({
             <Link
               href="/bewertungen"
               style={{
-                color: "#D4AF37",
+                color: "var(--plt-brand)",
                 textDecoration: "none",
                 fontWeight: 600,
                 fontSize: "0.9rem",
@@ -191,13 +202,13 @@ export default function ReviewsSection({
             style={{
               display: "inline-block",
               padding: "0.65rem 1.4rem",
-              borderRadius: "999px",
-              border: "1px solid rgba(226,0,26,0.45)",
-              color: "#fff",
+              borderRadius: "var(--plt-r-full)",
+              border: "1px solid var(--plt-border-brand)",
+              color: "var(--plt-text)",
               textDecoration: "none",
               fontSize: "0.85rem",
               fontWeight: 600,
-              background: "rgba(226,0,26,0.08)",
+              background: "var(--plt-brand-dim)",
             }}
           >
             {t.reviews.viewAll} →

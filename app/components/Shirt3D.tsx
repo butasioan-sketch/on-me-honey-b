@@ -23,6 +23,8 @@ import {
   getAtelierModelPath,
   getProductByShopId,
 } from "@/lib/catalog/families";
+import { useSparmodus } from "@/lib/use-leistung";
+import { rendererIstSchwach, rendererName, stufeHerab } from "@/lib/leistung";
 
 interface PrintData {
   id?: string;
@@ -534,18 +536,9 @@ function getCamera(productId: string) {
 
 /** Software-Rendering (kein GPU, z. B. SwiftShader/llvmpipe): dort kostet die Umgebung Sekunden. */
 function isSoftwareRenderer(gl: THREE.WebGLRenderer): boolean {
-  try {
-    const ctx = gl.getContext();
-    const ext = ctx.getExtension("WEBGL_debug_renderer_info");
-    const name = String(
-      ext
-        ? ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL)
-        : ctx.getParameter(ctx.RENDERER),
-    );
-    return /swiftshader|llvmpipe|software|softpipe/i.test(name);
-  } catch {
-    return false;
-  }
+  return /swiftshader|llvmpipe|software|softpipe/i.test(
+    rendererName(gl.getContext()),
+  );
 }
 
 /**
@@ -692,6 +685,8 @@ export default function Shirt3D({
   // Ohne GPU (Software-Rendering, schwache Geräte) kostet jedes Bild mit Schattenkarte +
   // Kontaktschatten über 1 s Hauptthread (Lighthouse 24.11.: TBT 11 s mobil). Dort ohne Schatten.
   const [lowPower, setLowPower] = useState(false);
+  // Sparmodus (lib/leistung.ts): ohne Schattenkarte, 1× Pixel
+  const spar = useSparmodus();
   // Unterkante und Größe des Modells für den Kontaktschatten (setBoden ist stabil)
   const [boden, setBoden] = useState<{ y: number; groesse: number } | null>(
     null,
@@ -719,10 +714,13 @@ export default function Shirt3D({
 
   return (
     <Canvas
-      shadows={!lowPower}
+      shadows={!lowPower && !spar}
       camera={{ position: cam.cameraPos, fov: cam.fov }}
-      dpr={lowPower ? 1 : [1, 2]}
-      onCreated={({ gl }) => setLowPower(isSoftwareRenderer(gl))}
+      dpr={lowPower || spar ? 1 : [1, 2]}
+      onCreated={({ gl }) => {
+        setLowPower(isSoftwareRenderer(gl));
+        if (rendererIstSchwach(rendererName(gl.getContext()))) stufeHerab();
+      }}
       frameloop={autoRotate ? "always" : "demand"}
       style={{ width: "100%", height: "100%", background: "transparent" }}
       gl={{

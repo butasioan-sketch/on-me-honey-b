@@ -422,7 +422,7 @@ textarea {
   background: var(--plt-surface-raised);
   color: var(--plt-text-secondary);
   border: 1px solid var(--plt-border-mid);
-  border-radius: 10px;
+  border-radius: var(--plt-r-md);
   padding: 0.55rem 1rem;
   font-weight: 600;
   font-size: 0.78rem;
@@ -433,7 +433,7 @@ textarea {
 }
 
 .plt-btn-secondary:hover:not(:disabled) {
-  border-color: rgba(226, 0, 26, 0.45);
+  border-color: var(--plt-border-brand);
   color: var(--plt-text);
   opacity: 1;
 }
@@ -566,9 +566,9 @@ textarea {
   align-items: center;
   position: sticky;
   top: 0;
-  background: rgba(10, 10, 10, 0.75);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  /* Opak (15.12.2026): ruhiger über der 3D-Bühne und ohne Glas-Unschärfe, die auf
+     schwachen iGPUs jedes Scroll-Bild neu berechnet */
+  background: var(--plt-bg);
   z-index: 100;
 }
 
@@ -582,16 +582,16 @@ textarea {
 .plt-newsletter-input {
   flex: 1;
   min-width: 0;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
+  background: var(--plt-bg-sub);
+  border: 1px solid var(--plt-border-mid);
+  border-radius: var(--plt-r-sm);
   padding: 0.6rem 0.9rem;
-  color: #fff;
+  color: var(--plt-text);
   font-size: 0.82rem;
 }
 
 .plt-newsletter-input:focus-visible {
-  outline: 2px solid #d4af37;
+  outline: 2px solid var(--plt-brand);
   outline-offset: 2px;
 }
 
@@ -2023,4 +2023,22 @@ a:hover > .site-emblem {
   height: 2px;
   margin-top: 0.6rem;
   background: linear-gradient(90deg, #d4af37, transparent);
+}
+
+/* ── Leistungsmodus „spar“ (lib/leistung.ts, 15.12.2026) ─────────────────────────────
+   Schwache Rechner: keine Glas-Unschärfe, keine scrollgebundenen Ränge, kein Lichtstreif.
+   Kurze Übergänge (Hover, Druck) bleiben – die kosten fast nichts. */
+html[data-leistung="spar"] *,
+html[data-leistung="spar"] *::before,
+html[data-leistung="spar"] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-leistung="spar"] #main-content,
+html[data-leistung="spar"] #main-content > section,
+html[data-leistung="spar"] .arena-rang {
+  animation: none !important;
+}
+html[data-leistung="spar"] .plt-btn-primary::before {
+  display: none;
 }

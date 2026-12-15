@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { Locale } from '@/lib/i18n';
-import StarRating from './StarRating';
+import { useState } from "react";
+import { Locale } from "@/lib/i18n";
+import StarRating from "./StarRating";
 
 type ReviewCopy = {
   name: string;
@@ -18,72 +18,94 @@ type ReviewCopy = {
   error: string;
 };
 
-export default function ReviewForm({ locale, copy }: { locale: Locale; copy: ReviewCopy }) {
-  const [name, setName] = useState('');
+export default function ReviewForm({
+  locale,
+  copy,
+}: {
+  locale: Locale;
+  copy: ReviewCopy;
+}) {
+  const [name, setName] = useState("");
   const [rating, setRating] = useState(0);
-  const [comment, setComment] = useState('');
-  const [orderId, setOrderId] = useState('');
-  const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
-  const [message, setMessage] = useState('');
+  const [comment, setComment] = useState("");
+  const [orderId, setOrderId] = useState("");
+  const [status, setStatus] = useState<
+    "idle" | "sending" | "success" | "error"
+  >("idle");
+  const [message, setMessage] = useState("");
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (rating < 1) {
-      setStatus('error');
+      setStatus("error");
       setMessage(copy.error);
       return;
     }
 
-    setStatus('sending');
-    setMessage('');
+    setStatus("sending");
+    setMessage("");
 
     try {
-      const res = await fetch('/api/reviews', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, rating, comment, orderId: orderId || undefined, locale }),
+      const res = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          rating,
+          comment,
+          orderId: orderId || undefined,
+          locale,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || copy.error);
 
-      setStatus('success');
+      setStatus("success");
       setMessage(data.message || copy.success);
-      setName('');
+      setName("");
       setRating(0);
-      setComment('');
-      setOrderId('');
+      setComment("");
+      setOrderId("");
     } catch (err) {
-      setStatus('error');
+      setStatus("error");
       setMessage(err instanceof Error ? err.message : copy.error);
     }
   };
 
   const inputStyle: React.CSSProperties = {
-    width: '100%',
-    background: '#0d0d0d',
-    border: '1px solid rgba(255,255,255,0.12)',
-    borderRadius: '10px',
-    color: '#fff',
-    padding: '0.85rem 1rem',
-    fontSize: '0.9rem',
-    outline: 'none',
+    width: "100%",
+    background: "var(--plt-bg-sub)",
+    border: "1px solid var(--plt-border)",
+    borderRadius: "var(--plt-r-md)",
+    color: "var(--plt-text)",
+    padding: "0.85rem 1rem",
+    fontSize: "0.9rem",
+    outline: "none",
   };
 
   return (
     <form
       onSubmit={submit}
       style={{
-        background: '#121212',
-        border: '1px solid rgba(255,255,255,0.08)',
-        borderRadius: '16px',
-        padding: '1.75rem',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1.1rem',
+        background: "var(--plt-surface)",
+        border: "1px solid var(--plt-border-subtle)",
+        borderRadius: "var(--plt-r-lg)",
+        padding: "1.75rem",
+        display: "flex",
+        flexDirection: "column",
+        gap: "1.1rem",
       }}
     >
       <div>
-        <label style={{ display: 'block', color: '#ccc', fontSize: '0.8rem', marginBottom: '0.45rem', fontWeight: 600 }}>
+        <label
+          style={{
+            display: "block",
+            color: "var(--plt-text-secondary)",
+            fontSize: "0.8rem",
+            marginBottom: "0.45rem",
+            fontWeight: 600,
+          }}
+        >
           {copy.name}
         </label>
         <input
@@ -97,14 +119,35 @@ export default function ReviewForm({ locale, copy }: { locale: Locale; copy: Rev
       </div>
 
       <div>
-        <label style={{ display: 'block', color: '#ccc', fontSize: '0.8rem', marginBottom: '0.45rem', fontWeight: 600 }}>
+        <label
+          style={{
+            display: "block",
+            color: "var(--plt-text-secondary)",
+            fontSize: "0.8rem",
+            marginBottom: "0.45rem",
+            fontWeight: 600,
+          }}
+        >
           {copy.rating}
         </label>
-        <StarRating rating={rating} size={28} interactive onChange={setRating} />
+        <StarRating
+          rating={rating}
+          size={28}
+          interactive
+          onChange={setRating}
+        />
       </div>
 
       <div>
-        <label style={{ display: 'block', color: '#ccc', fontSize: '0.8rem', marginBottom: '0.45rem', fontWeight: 600 }}>
+        <label
+          style={{
+            display: "block",
+            color: "var(--plt-text-secondary)",
+            fontSize: "0.8rem",
+            marginBottom: "0.45rem",
+            fontWeight: 600,
+          }}
+        >
           {copy.comment}
         </label>
         <textarea
@@ -115,12 +158,19 @@ export default function ReviewForm({ locale, copy }: { locale: Locale; copy: Rev
           maxLength={1200}
           required
           rows={5}
-          style={{ ...inputStyle, resize: 'vertical', minHeight: '120px' }}
+          style={{ ...inputStyle, resize: "vertical", minHeight: "120px" }}
         />
       </div>
 
       <div>
-        <label style={{ display: 'block', color: '#888', fontSize: '0.78rem', marginBottom: '0.45rem' }}>
+        <label
+          style={{
+            display: "block",
+            color: "var(--plt-text-muted)",
+            fontSize: "0.78rem",
+            marginBottom: "0.45rem",
+          }}
+        >
           {copy.orderId}
         </label>
         <input
@@ -134,29 +184,31 @@ export default function ReviewForm({ locale, copy }: { locale: Locale; copy: Rev
 
       <button
         type="submit"
-        disabled={status === 'sending'}
+        disabled={status === "sending"}
         style={{
-          background: status === 'sending' ? '#333' : '#D4AF37',
-          color: status === 'sending' ? '#fff' : '#0a0a0a',
-          border: 'none',
-          borderRadius: '999px',
-          padding: '0.9rem 1.5rem',
+          background: status === "sending" ? "#333" : "var(--plt-brand)",
+          color: status === "sending" ? "var(--plt-text)" : "#0a0a0a",
+          border: "none",
+          borderRadius: "var(--plt-r-full)",
+          padding: "0.9rem 1.5rem",
           fontWeight: 700,
-          fontSize: '0.9rem',
-          cursor: status === 'sending' ? 'wait' : 'pointer',
-          transition: 'background 0.2s',
+          fontSize: "0.9rem",
+          cursor: status === "sending" ? "wait" : "pointer",
+          transition: "background 0.2s",
         }}
       >
-        {status === 'sending' ? copy.sending : copy.submit}
+        {status === "sending" ? copy.sending : copy.submit}
       </button>
 
       {message && (
-        <p style={{
-          margin: 0,
-          fontSize: '0.85rem',
-          color: status === 'success' ? '#4ade80' : '#f87171',
-          lineHeight: 1.5,
-        }}>
+        <p
+          style={{
+            margin: 0,
+            fontSize: "0.85rem",
+            color: status === "success" ? "#4ade80" : "#f87171",
+            lineHeight: 1.5,
+          }}
+        >
           {message}
         </p>
       )}

@@ -17,6 +17,7 @@ import CookieBanner from "./components/CookieBanner";
 import FloatingActionButtons from "./components/FloatingActionButtons";
 
 import { siteUrl } from "@/lib/site-url";
+import { LEISTUNG_SKRIPT } from "@/lib/leistung";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -74,8 +75,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="de">
+    <html lang="de" suppressHydrationWarning>
       <head>
+        {/* Leistungsmodus vor dem ersten Bild setzen (lib/leistung.ts) */}
+        <script dangerouslySetInnerHTML={{ __html: LEISTUNG_SKRIPT }} />
         <link rel="preconnect" href="https://js.stripe.com" />
         <link
           rel="preconnect"
