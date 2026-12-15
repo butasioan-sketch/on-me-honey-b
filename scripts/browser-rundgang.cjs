@@ -55,15 +55,8 @@ const diff = (a, b) => {
 (async () => {
   const b = await pw[engine].launch(
     engine === "firefox"
-      ? // Headless-Firefox auf Linux-Runnern schaltet WebGL ab (AllowWebgl2:false) → erzwingen
-        {
-          firefoxUserPrefs: {
-            "webgl.force-enabled": true,
-            "webgl.disabled": false,
-            "webgl.enable-webgl2": true,
-            "gfx.webrender.software": true,
-          },
-        }
+      ? // Headless-Firefox auf Linux hat kein WebGL → sichtbar auf virtuellem Bildschirm (xvfb-run)
+        { headless: !process.env.SICHTBAR, firefoxUserPrefs: { "webgl.force-enabled": true } }
       : {},
   );
   const neu = async (opt = {}) => {

@@ -26,7 +26,10 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Rundgang
-        run: mkdir -p out && node scripts/browser-rundgang.cjs ${{ matrix.browser }} out 2>&1 | tee out/ergebnis.txt; exit ${PIPESTATUS[0]}
+        run: |
+          mkdir -p out
+          if [ "${{ matrix.browser }}" = firefox ]; then PRE="xvfb-run -a"; export SICHTBAR=1; fi
+          $PRE node scripts/browser-rundgang.cjs ${{ matrix.browser }} out 2>&1 | tee out/ergebnis.txt; exit ${PIPESTATUS[0]}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
