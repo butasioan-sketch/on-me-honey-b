@@ -33,6 +33,8 @@ for (const id of ["1", "2"]) {
 test("Studio: Motiv per Tastatur in Größe und Position ändern @smoke", async ({
   page,
 }) => {
+  // 3D-Studio/Uhr-Schleife brauchen auf geteilten CI-Rechnern mehr als 30 s
+  test.setTimeout(90000);
   await page.goto("/product/1");
   await page.locator('[data-testid="glb-upload-input"]').setInputFiles({
     name: "motiv.png",

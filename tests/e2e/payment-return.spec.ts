@@ -19,9 +19,27 @@ const readCart = (page: Page) =>
   page.evaluate(() => localStorage.getItem("on_me_honey_b_cart"));
 
 const cases = [
-  { name: "unpaid", paid: false, orderSaved: false, text: "noch nicht bestätigt", cleared: false },
-  { name: "paid-without-order", paid: true, orderSaved: false, text: "Auftrag wird verarbeitet", cleared: false },
-  { name: "paid-with-order", paid: true, orderSaved: true, text: "Zahlung erfolgreich", cleared: true },
+  {
+    name: "unpaid",
+    paid: false,
+    orderSaved: false,
+    text: "noch nicht bestätigt",
+    cleared: false,
+  },
+  {
+    name: "paid-without-order",
+    paid: true,
+    orderSaved: false,
+    text: "Auftrag wird verarbeitet",
+    cleared: false,
+  },
+  {
+    name: "paid-with-order",
+    paid: true,
+    orderSaved: true,
+    text: "Zahlung erfolgreich",
+    cleared: true,
+  },
 ];
 
 for (const c of cases) {
@@ -66,12 +84,16 @@ test("checkout return confirms once the webhook has stored the order @smoke", as
 test("checkout return explains a delayed order after the last status check @smoke", async ({
   page,
 }) => {
+  // 3D-Studio/Uhr-Schleife brauchen auf geteilten CI-Rechnern mehr als 30 s
+  test.setTimeout(90000);
   await seedPendingPurchase(page);
   await page.clock.install();
   let calls = 0;
   await page.route("**/api/payments/checkout-status?*", (route) => {
     calls++;
-    return route.fulfill({ json: { paid: true, orderSaved: false, amount: 49.48 } });
+    return route.fulfill({
+      json: { paid: true, orderSaved: false, amount: 49.48 },
+    });
   });
   await page.goto("/?payment=success&session_id=cs_test_fixture");
   await expect(
@@ -80,7 +102,9 @@ test("checkout return explains a delayed order after the last status check @smok
   // Je Statusprüfung die Uhr vorspulen und auf die tatsächliche Anfrage warten (robust bei Netzlatenz)
   for (let expected = 2; expected <= 20; expected++) {
     await page.clock.runFor(3100);
-    await expect.poll(() => calls, { timeout: 15000 }).toBeGreaterThanOrEqual(expected);
+    await expect
+      .poll(() => calls, { timeout: 15000 })
+      .toBeGreaterThanOrEqual(expected);
   }
   await expect(
     page.getByRole("alert").filter({ hasText: "Bitte nicht erneut bezahlen" }),
@@ -94,7 +118,14 @@ test("checkout return warns not to pay again while a direct debit is processing 
 }) => {
   await seedPendingPurchase(page);
   await page.route("**/api/payments/checkout-status?*", (route) =>
-    route.fulfill({ json: { paid: false, orderSaved: false, paymentProcessing: true, amount: 0 } }),
+    route.fulfill({
+      json: {
+        paid: false,
+        orderSaved: false,
+        paymentProcessing: true,
+        amount: 0,
+      },
+    }),
   );
   await page.goto("/?payment=success&session_id=cs_test_fixture");
   await expect(
