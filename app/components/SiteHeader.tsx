@@ -122,20 +122,13 @@ export default function SiteHeader() {
       >
         {/* Cryptex-Walze: Kappen links/rechts, dazwischen die Scheiben */}
         <div className="cx-leiste" role="list">
-          {/* Nur das Nötigste (Jonny 16.12.2026): Startseite = Logo, Kategorien = Cryptex */}
+          {/* Nur das Nötigste (Jonny 16.12.2026): Startseite = Logo; was im Footer steht (So geht's, Versand …), fehlt oben */}
           <CryptexKnopf href="/categories" aktiv={ist("/categories")}>
             {locale === "ro"
               ? "Produse"
               : locale === "en"
                 ? "Products"
                 : "Produkte"}
-          </CryptexKnopf>
-          <CryptexKnopf href="/so-gehts" aktiv={ist("/so-gehts")}>
-            {locale === "ro"
-              ? "Cum funcționează"
-              : locale === "en"
-                ? "How it works"
-                : "So geht's"}
           </CryptexKnopf>
         </div>
         <LocaleSwitcher />
@@ -157,13 +150,6 @@ export default function SiteHeader() {
                 : locale === "en"
                   ? "Products"
                   : "Produkte"}
-            </Link>
-            <Link href="/so-gehts" onClick={() => setMobileMenuOpen(false)}>
-              {locale === "ro"
-                ? "Cum funcționează (video)"
-                : locale === "en"
-                  ? "How it works (video)"
-                  : "So geht's (Video)"}
             </Link>
             <Link href="/cart" onClick={() => setMobileMenuOpen(false)}>
               {t.nav.cart}
