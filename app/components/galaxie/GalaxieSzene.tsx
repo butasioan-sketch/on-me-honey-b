@@ -48,7 +48,7 @@ const AUTO = 0.06;
 /** Startseite: Produktbahn und Bühne 40 % größer (Jonny 14.12.2026) */
 const BUEHNE_S = 1.4;
 /** Fokus-Startseite: Champion zusätzlich größer, er steht vorn an der Ellipse */
-const FOKUS_S = 1.43; // +10 % (Jonny 15.12. abends)
+const FOKUS_S = 1.57; // +10 % (15.12. abends) und nochmals +10 % (15.12. nachts)
 const SONNE = {
   gesamt: { y: 1.1, scale: 0.82 },
   kategorie: { y: 0.85, scale: 0.65 },
@@ -869,11 +869,12 @@ function Gyroskop({
     const u = 1 - p;
     const r = richtungRef.current || 1;
     // gedämpfte Nutation: Amplitude fällt mit u², Frequenz steigt leicht (Kreisel fängt sich)
-    const daempf = Math.pow(u, 1.4);
+    // Jonny 15.12. nachts: kräftiger sichtbar – größere Auslenkung, langsameres Abklingen
+    const daempf = Math.pow(u, 1.1);
     h.rotation.set(
-      daempf * 1.15 * Math.cos(p * Math.PI * 3.2),
-      -r * daempf * Math.PI * 0.9,
-      r * daempf * 0.55 * Math.sin(p * Math.PI * 4.1),
+      daempf * 1.45 * Math.cos(p * Math.PI * 3.2),
+      -r * daempf * Math.PI * 1.1,
+      r * daempf * 0.75 * Math.sin(p * Math.PI * 4.1),
     );
   });
   return <group ref={g}>{children}</group>;
@@ -900,7 +901,7 @@ function Kardanringe({
   const zeit = useRef(0);
   const geo = useMemo(
     () =>
-      [0.98, 1.1, 1.22].map((r) => new THREE.TorusGeometry(r, 0.008, 6, 96)),
+      [0.98, 1.1, 1.22].map((r) => new THREE.TorusGeometry(r, 0.012, 6, 96)),
     [],
   );
   useEffect(() => () => geo.forEach((x) => x.dispose()), [geo]);
@@ -911,7 +912,7 @@ function Kardanringe({
     if (bewegt && !ruhig) zeit.current += Math.min(dt, 0.1);
     const t = zeit.current;
     // Auslenkung: im Wechsel groß, im Ruhezustand ein Hauch
-    const w = u * u;
+    const w = Math.pow(u, 1.5);
     ringe.current.forEach((m, i) => {
       if (!m) return;
       const k = i + 1;
@@ -919,15 +920,15 @@ function Kardanringe({
       m.rotation.set(
         -Math.PI / 2 +
           w * Math.PI * (0.5 + 0.22 * k) * Math.sin(p * Math.PI * (1.5 + k)) +
-          0.04 * Math.sin(t * 0.35 * k),
+          0.08 * Math.sin(t * 0.35 * k),
         r * w * Math.PI * 0.8 * k,
         w * Math.PI * 0.35 * Math.cos(p * Math.PI * (2 + k)) +
-          0.04 * Math.cos(t * 0.27 * k),
+          0.08 * Math.cos(t * 0.27 * k),
       );
       // im Wechsel heben sie sich mit dem Produkt, danach liegen sie auf Podesthöhe
       m.position.y = 0.26 + w * (0.45 + 0.12 * k);
     });
-    if (mat.current) mat.current.opacity = 0.32 + w * 0.6;
+    if (mat.current) mat.current.opacity = 0.45 + w * 0.5;
   });
   return (
     <group>
