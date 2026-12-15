@@ -48,9 +48,11 @@ export default async function CategoriesPage() {
       <main id="main-content">
         <ProduktGalaxie
           ringe={ringe}
-          kicker="Entdecke unsere Produkt-Galaxie"
+          cryptex
+          fokus
+          kicker="Alle Produkte · Wähle eine Kategorie"
           titel={`${ANZAHL} Produkte`}
-          untertitel={`${KATEGORIEN} Kategorien, eine Galaxie: Dreh die Bahnen und entdecke dein Lieblingsstück – gestaltet mit deinem eigenen Motiv.`}
+          untertitel={`${KATEGORIEN} Kategorien im Cryptex – dreh die Scheiben und entdecke dein Lieblingsstück, gestaltet mit deinem eigenen Motiv.`}
         />
         <section className="galaxie-info">
           <h2>ON ME HONEY B — Dein Design, deine Wahl</h2>

@@ -127,10 +127,11 @@ export default async function CategoryPage({
             0,
             ringe.findIndex((r) => r.id === categoryKey),
           )}
-          einzeln
+          cryptex
+          fokus
           kicker="Kategorie"
           titel={ring?.name ?? info.name}
-          untertitel={`${products.length} ${products.length === 1 ? "Produkt" : "Produkte"} in ${farbText}. Dreh die Bahn und entdecke dein Lieblingsstück.`}
+          untertitel={`${products.length} ${products.length === 1 ? "Produkt" : "Produkte"} in ${farbText}. Dreh die Scheibe und entdecke dein Lieblingsstück.`}
         />
         <div
           style={{ padding: "3rem 2rem", maxWidth: "1400px", margin: "0 auto" }}

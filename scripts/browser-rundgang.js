@@ -356,6 +356,7 @@ const diff = (a, b) => {
     "/cart",
     "/versand",
     "/tracking",
+    "/categories",
     "/categories/bekleidung",
     "/so-gehts",
     "/faq",
@@ -369,6 +370,11 @@ const diff = (a, b) => {
     await p.waitForTimeout(2500);
     ok(r && r.status() === 200, `${u}: HTTP ${r && r.status()}`);
     ok(await p.locator("footer").first().isVisible(), `${u}: Footer sichtbar`);
+    if (u.startsWith("/categories"))
+      ok(
+        (await p.locator(".galaxie-cryptex").count()) > 0,
+        `${u}: Cryptex statt Planetenbahnen`,
+      );
     pruef();
     p.removeAllListeners("pageerror");
     p.removeAllListeners("console");
