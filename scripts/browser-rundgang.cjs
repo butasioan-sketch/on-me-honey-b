@@ -53,7 +53,19 @@ const diff = (a, b) => {
   return d / a.n;
 };
 (async () => {
-  const b = await pw[engine].launch();
+  const b = await pw[engine].launch(
+    engine === "firefox"
+      ? // Headless-Firefox auf Linux-Runnern schaltet WebGL ab (AllowWebgl2:false) → erzwingen
+        {
+          firefoxUserPrefs: {
+            "webgl.force-enabled": true,
+            "webgl.disabled": false,
+            "webgl.enable-webgl2": true,
+            "gfx.webrender.software": true,
+          },
+        }
+      : {},
+  );
   const neu = async (opt = {}) => {
     const c = await b.newContext({
       viewport: { width: 1280, height: 860 },
