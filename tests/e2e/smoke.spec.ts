@@ -6,24 +6,24 @@ test.describe("Smoke Tests", () => {
     await expect(page).toHaveTitle(/ON ME HONEY B|Essential Collection/i);
   });
 
-  test("homepage launch links use the selected language @smoke", async ({
+  test("homepage shows only the product stage, no ad sections @smoke", async ({
     page,
   }) => {
-    await page.addInitScript(() =>
-      localStorage.setItem("on_me_honey_b_locale", "en"),
-    );
+    // Jonny 15.12.2026 (Mockup v2): Produkte im Mittelpunkt, Werbe-Sektionen entfernt
     await page.goto("/");
-    const hero = page.locator(".hero-product");
-    await expect(hero.getByRole("heading", { level: 1 })).toContainText(
-      "YOUR DESIGN.",
-    );
-    await expect(
-      hero.getByRole("link", { name: "Enter the Studio", exact: true }).first(),
-    ).toHaveAttribute("href", "/product/1");
-    await expect(
-      hero.getByRole("link", { name: "Explore the Essential Set" }),
-    ).toHaveAttribute("href", "#essential-set");
-    await expect(page.locator("#essential-set")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(page.getByTestId("produkt-galaxie")).toBeVisible();
+    for (const weg of [
+      "Entdecke alle Kategorien",
+      "Gemacht für draußen",
+      "Dein Motiv. Dein Statement.",
+    ]) {
+      await expect(page.getByText(weg)).toHaveCount(0);
+    }
+    await expect(page.locator("#essential-set")).toHaveCount(0);
+    // Bewertungen, Kacheln und Footer-Pflichtlinks bleiben
+    await expect(page.getByText("Sichere Kasse")).toBeVisible();
+    await expect(page.locator('footer a[href="/impressum"]')).toBeVisible();
   });
 
   test("product page loads with h1 @smoke", async ({ page }) => {
@@ -172,18 +172,13 @@ test.describe("Smoke Tests", () => {
       // Schuhe (I) seit 29.11.2026 ohne Produkte → entfällt
     ];
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    // Cryptex (01.12.2026): je Kategorie eine Scheibe; die Pille öffnet sie, die Karte verlinkt die Kategorie
+    // Cryptex: je Kategorie eine Scheibe; ↓ öffnet die nächste, der Status nennt die Kategorie
     const galaxie = page.getByTestId("produkt-galaxie");
     await expect(galaxie).toHaveAttribute("data-bereit", "1");
-    const pillen = galaxie
-      .getByRole("navigation", { name: "Kategorien" })
-      .getByRole("button");
-    await expect(pillen).toHaveCount(categories.length);
-    for (const [, id] of categories) {
-      await pillen.nth(categories.findIndex(([, x]) => x === id)).click();
-      await expect(
-        galaxie.getByTestId("galaxie-karte").locator(".galaxie-karte-kat a"),
-      ).toHaveAttribute("href", `/categories/${id}`);
+    await galaxie.focus();
+    for (let i = 0; i < categories.length; i++) {
+      if (i > 0) await page.keyboard.press("ArrowDown");
+      await expect(galaxie.getByRole("status")).toContainText(", ");
     }
     // Schuhe (seit 29.11.2026 ohne Produkte) gibt es nicht mehr
     expect((await request.get("/categories/I")).status()).toBe(404);
@@ -221,8 +216,10 @@ test.describe("Smoke Tests", () => {
     page,
   }) => {
     await page.goto("/");
+    // Seit 15.12. (Fokus-Startseite) zeigt die Startseite Produkte nur noch in der 3D-Szene
+    // (GLB-Champion + GLB-Medaillons), keine Produktfotos im HTML.
+    await expect(page.getByTestId("produkt-galaxie")).toBeVisible();
     const html = await page.content();
-    expect(html).toContain("glb.webp");
     expect(html).not.toContain("airfit-front-t.png");
     expect(html).not.toMatch(/\/products\/\d{3}\/front\./);
   });

@@ -1646,6 +1646,85 @@ button.galaxie-knopf {
   font-variant-numeric: tabular-nums;
 }
 
+/* ── Startseite Fokus (Jonny 15.12.2026, docs/redesign/Startseite-Mockup-v2.png) ──────
+   Cryptex und Scheibe füllen einen Bildschirm. Keine Preiskarte, keine Pillen; die Pfeile
+   sitzen links und rechts der Scheibe, darunter nur Name, „Gestalten →“ und Pause. */
+.galaxie.galaxie-fokus {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - var(--kopfleiste));
+  padding: 0 0 0.9rem;
+}
+.galaxie-fokus .galaxie-mitte {
+  flex: 1 1 auto;
+  min-height: max(420px, 64svh);
+}
+.galaxie-fokus .galaxie-pfeil-links,
+.galaxie-fokus .galaxie-pfeil-rechts {
+  position: absolute;
+  top: 64%;
+  transform: translateY(-50%);
+  z-index: 3;
+}
+.galaxie-fokus .galaxie-pfeil-links {
+  left: clamp(0.5rem, 6vw, 6rem);
+}
+.galaxie-fokus .galaxie-pfeil-rechts {
+  right: clamp(0.5rem, 6vw, 6rem);
+}
+.galaxie-fokus-fuss {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  margin-top: -0.4rem;
+  padding: 0 1rem;
+}
+.galaxie-fokus-karte {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  animation: galaxie-karte-ein 0.45s ease-out 0.3s both;
+}
+.galaxie-fokus .galaxie-karte-name {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.35rem, 2vw, 1.7rem);
+  font-weight: 400;
+  color: var(--creme);
+  text-align: center;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7);
+}
+.galaxie-cryptex.galaxie-fokus .galaxie-knopf {
+  justify-self: center;
+  padding: 0.55rem 1.7rem;
+  background: rgba(10, 9, 7, 0.6);
+  border: 1.5px solid color-mix(in srgb, var(--akzent) 85%, #fff3cf);
+  color: var(--gold-hell);
+  font-weight: 600;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--akzent) 25%, transparent);
+}
+.galaxie-cryptex.galaxie-fokus .galaxie-knopf:hover,
+.galaxie-cryptex.galaxie-fokus .galaxie-knopf:focus-visible {
+  background: var(--akzent);
+  color: #16120a;
+}
+@media (max-width: 700px) {
+  .galaxie-fokus .galaxie-mitte {
+    min-height: max(380px, 60svh);
+  }
+  .galaxie-fokus .galaxie-pfeil-links,
+  .galaxie-fokus .galaxie-pfeil-rechts {
+    top: 70%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .galaxie-fokus-karte {
+    animation: none;
+  }
+}
+
 /* ── Cryptex-Walze in der Kopfleiste (Jonny 14.12.2026) ──────────────────────────────
    Die Navigation ist eine goldene Walze mit dunklen Scheiben. Beim Darüberfahren rollt die
    Beschriftung eine Stelle weiter (wie ein Zahlenschloss), die aktive Seite glüht golden. */
