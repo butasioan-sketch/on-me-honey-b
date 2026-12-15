@@ -49,6 +49,8 @@ const TXT = {
     horizontal: "Position waagrecht",
     vertical: "Position senkrecht",
     center: "Zentrieren",
+    ziehen:
+      "Tipp: Motiv direkt auf dem Produkt mit Finger oder Maus verschieben.",
     remove: "Entfernen",
     limit: "Maximal {n} Bilder pro Seite.",
     lowRes:
@@ -79,6 +81,7 @@ const TXT = {
     horizontal: "Poziție orizontală",
     vertical: "Poziție verticală",
     center: "Centrare",
+    ziehen: "Sfat: mută motivul direct pe produs cu degetul sau mouse-ul.",
     remove: "Elimină",
     limit: "Maximum {n} imagini pe față.",
     lowRes:
@@ -109,6 +112,8 @@ const TXT = {
     horizontal: "Horizontal position",
     vertical: "Vertical position",
     center: "Center",
+    ziehen:
+      "Tip: drag the design directly on the product with your finger or mouse.",
     remove: "Remove",
     limit: "Maximum {n} images per side.",
     lowRes:
@@ -385,6 +390,10 @@ export default function GlbStudio({
             backPrint={backPrint}
             landeId={landeId}
             onPrintCount={setAufModell}
+            onPrintMove={(id, pos) => {
+              setSelectedId(id);
+              update(id, pos);
+            }}
           />
         </ViewerBoundary>
       </div>
@@ -463,6 +472,7 @@ export default function GlbStudio({
 
       {selected && (
         <div className="glb-studio-controls">
+          {!spinning && <p className="glb-studio-note">{tx.ziehen}</p>}
           <label htmlFor="glb-scale">
             {tx.size}{" "}
             <span>{Math.round(selected.transform.scale * 100)} %</span>

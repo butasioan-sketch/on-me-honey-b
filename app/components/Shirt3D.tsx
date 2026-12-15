@@ -1,6 +1,12 @@
 "use client";
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Canvas, createPortal, useFrame, useThree } from "@react-three/fiber";
+import {
+  Canvas,
+  createPortal,
+  useFrame,
+  useThree,
+  type ThreeEvent,
+} from "@react-three/fiber";
 import {
   OrbitControls,
   Bounds,
@@ -46,6 +52,8 @@ interface Shirt3DProps {
   landeId?: string | null;
   /** Meldet, wie viele Motive tatsächlich mit geladener Textur auf dem Modell liegen */
   onPrintCount?: (n: number) => void;
+  /** Motiv direkt auf dem Modell ziehen (nur Motive der zugewandten Seite, Prozent wie die Regler) */
+  onPrintMove?: (id: string, pos: { x: number; y: number }) => void;
 }
 
 /** „Bewegung reduzieren“ des Systems (WCAG 2.3.3) */
@@ -78,6 +86,14 @@ function makeWhiteMaterial(color: string): THREE.MeshStandardMaterial {
   });
 }
 
+/** Außerhalb der Komponente: Orbit-Steuerung und Mauszeiger gehören three/DOM, nicht React */
+function steuerungAn(st: { enabled: boolean } | null, an: boolean) {
+  if (st) st.enabled = an;
+}
+function zeiger(el: HTMLElement, wert: string) {
+  el.style.cursor = wert;
+}
+
 function CustomerPrint({
   mesh,
   wurzel,
@@ -88,6 +104,7 @@ function CustomerPrint({
   landen = false,
   ruhig = false,
   onGemalt,
+  onZiehen,
 }: {
   mesh: THREE.Mesh;
   /** Szenenwurzel des Modells: der Druck wird in ihrem Raum aus Kamerasicht projiziert */
@@ -100,9 +117,15 @@ function CustomerPrint({
   landen?: boolean;
   ruhig?: boolean;
   onGemalt?: (key: string, da: boolean) => void;
+  /** gesetzt = Motiv lässt sich mit Finger/Maus auf dem Produkt verschieben */
+  onZiehen?: (id: string, pos: { x: number; y: number }) => void;
 }) {
   const tex = useTexture(print.src);
   const invalidate = useThree((st) => st.invalidate);
+  const steuerung = useThree((st) => st.controls) as unknown as {
+    enabled: boolean;
+  } | null;
+  const leinwand = useThree((st) => st.gl.domElement);
   const schluessel = print.id ?? `${front ? "f" : "b"}-${layerIndex}`;
   const decalMat = useRef<THREE.MeshPhysicalMaterial>(null);
   const flieger = useRef<THREE.Mesh>(null);
@@ -184,6 +207,83 @@ function CustomerPrint({
     return () => onGemalt?.(schluessel, false);
   }, [onGemalt, schluessel, geo]);
 
+  // Ziehen (Jonny 15.12.2026): Motiv startet mittig, dann mit Finger/Maus frei positionieren.
+  // Der Zeiger wird auf eine Ebene parallel zur Druckseite projiziert; die Verschiebung im
+  // Modellraum wird über die (lineare) Abbildung aus lib/print-position in Prozent umgerechnet.
+  const zug = useRef<{
+    ebene: THREE.Plane;
+    start: THREE.Vector3;
+    x0: number;
+    y0: number;
+    proProzent: [number, number];
+    zuletzt: number;
+  } | null>(null);
+  const ziehbar = !!onZiehen && !!print.id && !!geo;
+  const proProzent = (): [number, number] => {
+    const bb = szenenBox(wurzel, mesh);
+    const c = new THREE.Vector3();
+    const s = new THREE.Vector3();
+    bb.getCenter(c);
+    bb.getSize(s);
+    const side = front ? "front" : "back";
+    const t = { scale: print.scale || 1, x: print.x, y: print.y };
+    const lage = (dx: number, dy: number) =>
+      getDecalPosition(
+        { x: c.x, y: c.y, z: c.z },
+        { x: s.x, y: s.y, z: s.z },
+        side,
+        { ...t, x: t.x + dx, y: t.y + dy },
+        front,
+        productId,
+      );
+    const a = lage(0, 0);
+    const fx = lage(1, 0)[0] - a[0];
+    const fy = lage(0, 1)[1] - a[1];
+    return [Math.abs(fx) > 1e-9 ? fx : 1e-9, Math.abs(fy) > 1e-9 ? fy : 1e-9];
+  };
+  const druecken = (e: ThreeEvent<PointerEvent>) => {
+    if (!ziehbar) return;
+    e.stopPropagation();
+    steuerungAn(steuerung, false);
+    (e.target as Element | null)?.setPointerCapture?.(e.pointerId);
+    const normale = new THREE.Vector3(0, 0, 1).transformDirection(
+      wurzel.matrixWorld,
+    );
+    zug.current = {
+      ebene: new THREE.Plane().setFromNormalAndCoplanarPoint(normale, e.point),
+      start: wurzel.worldToLocal(e.point.clone()),
+      x0: print.x,
+      y0: print.y,
+      proProzent: proProzent(),
+      zuletzt: 0,
+    };
+    zeiger(leinwand, "grabbing");
+  };
+  const bewegen = (e: ThreeEvent<PointerEvent>) => {
+    const z = zug.current;
+    if (!z || !onZiehen || !print.id) return;
+    e.stopPropagation();
+    // Decal neu bauen kostet: höchstens ~16×/s
+    const jetzt = performance.now();
+    if (jetzt - z.zuletzt < 60) return;
+    const treffer = e.ray.intersectPlane(z.ebene, new THREE.Vector3());
+    if (!treffer) return;
+    z.zuletzt = jetzt;
+    const lokal = wurzel.worldToLocal(treffer);
+    onZiehen(print.id, {
+      x: Math.round(z.x0 + (lokal.x - z.start.x) / z.proProzent[0]),
+      y: Math.round(z.y0 + (lokal.y - z.start.y) / z.proProzent[1]),
+    });
+  };
+  const loslassen = (e: ThreeEvent<PointerEvent>) => {
+    if (!zug.current) return;
+    e.stopPropagation();
+    (e.target as Element | null)?.releasePointerCapture?.(e.pointerId);
+    zug.current = null;
+    steuerungAn(steuerung, true);
+    zeiger(leinwand, "");
+  };
+
   // Landen (Jonny 13.12.2026): das Motiv schwebt vor dem Produkt, gleitet auf die Druckfläche,
   // setzt sich mit leichtem Nachschwingen und leuchtet einmal auf. 1,1 s, bei „Bewegung
   // reduzieren“ sofort fertig. Das Decal selbst wird nicht skaliert (DecalGeometry wäre teuer).
@@ -227,6 +327,24 @@ function CustomerPrint({
           geometry={geo}
           userData={{ druck: true }}
           renderOrder={2 + layerIndex}
+          onPointerDown={ziehbar ? druecken : undefined}
+          onPointerMove={ziehbar ? bewegen : undefined}
+          onPointerUp={ziehbar ? loslassen : undefined}
+          onPointerCancel={ziehbar ? loslassen : undefined}
+          onPointerOver={
+            ziehbar
+              ? () => {
+                  if (!zug.current) zeiger(leinwand, "grab");
+                }
+              : undefined
+          }
+          onPointerOut={
+            ziehbar
+              ? () => {
+                  if (!zug.current) zeiger(leinwand, "");
+                }
+              : undefined
+          }
         >
           <meshPhysicalMaterial
             ref={decalMat}
@@ -277,6 +395,9 @@ function GarmentModel({
   preserveMaterials,
   landeId,
   onPrintCount,
+  onPrintMove,
+  facing,
+  autoRotate,
   ruhig,
   onBoden,
 }: Shirt3DProps & {
@@ -457,6 +578,9 @@ function GarmentModel({
                 landen={!!landeId && p.id === landeId}
                 ruhig={ruhig}
                 onGemalt={onGemalt}
+                onZiehen={
+                  facing !== "back" && !autoRotate ? onPrintMove : undefined
+                }
               />
             ))}
             {(backPrint || []).map((p, i) => (
@@ -471,6 +595,9 @@ function GarmentModel({
                 landen={!!landeId && p.id === landeId}
                 ruhig={ruhig}
                 onGemalt={onGemalt}
+                onZiehen={
+                  facing === "back" && !autoRotate ? onPrintMove : undefined
+                }
               />
             ))}
           </>,
@@ -764,6 +891,8 @@ export default function Shirt3D({
             <SideGroup facing={facing} spinning={autoRotate} ruhig={ruhig}>
               <GarmentModel
                 {...props}
+                facing={facing}
+                autoRotate={autoRotate}
                 modelPath={modelPath}
                 productId={productId}
                 preserveMaterials
@@ -779,6 +908,8 @@ export default function Shirt3D({
             <SideGroup facing={facing} spinning={autoRotate} ruhig={ruhig}>
               <GarmentModel
                 {...props}
+                facing={facing}
+                autoRotate={autoRotate}
                 modelPath={modelPath}
                 productId={productId}
                 preserveMaterials={false}
