@@ -27,6 +27,7 @@ export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<string>("");
+  const [fehler, setFehler] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -35,13 +36,24 @@ export default function AdminOrdersPage() {
         filter && filter !== "problems"
           ? `/api/orders?status=${filter}`
           : "/api/orders";
-      const data = await fetch(url).then((r) => r.json());
+      const res = await fetch(url);
+      if (!res.ok) {
+        setFehler(
+          `Bestellungen konnten nicht geladen werden (HTTP ${res.status}).`,
+        );
+        setOrders([]);
+        setLoading(false);
+        return;
+      }
+      const data = await res.json();
       let list: Order[] = data.orders || [];
       if (filter === "problems") {
         list = list.filter(orderMissingDesign);
       }
       setOrders(list);
+      setFehler(null);
     } catch {
+      setFehler("Bestellungen konnten nicht geladen werden (Netzwerkfehler).");
       setOrders([]);
     }
     setLoading(false);
@@ -64,27 +76,56 @@ export default function AdminOrdersPage() {
   };
 
   // Status setzen und ehrlich melden, ob die Kundenmail vom Mail-Dienst angenommen wurde
+  // Nur ein vom Server bestätigtes Update gilt als gespeichert; sonst Fehlermeldung, kein Reload.
+  const patchStatus = async (
+    order: Order,
+    status: Order["status"],
+  ): Promise<{ ok: boolean; mailAccepted?: boolean | null }> => {
+    try {
+      const res = await fetch("/api/orders", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: order.id, status }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.success !== true) {
+        const grund = res.ok
+          ? "Server hat nicht bestätigt"
+          : `HTTP ${res.status}`;
+        setFehler(`Status für ${order.id} wurde NICHT geändert (${grund}).`);
+        return { ok: false };
+      }
+      setFehler(null);
+      return { ok: true, mailAccepted: data.mailAccepted };
+    } catch {
+      setFehler(
+        `Status für ${order.id} wurde NICHT geändert (Netzwerkfehler).`,
+      );
+      return { ok: false };
+    }
+  };
+
+  // Status setzen und ehrlich melden, ob die Kundenmail vom Mail-Dienst angenommen wurde
   const setStatus = async (order: Order, status: Order["status"]) => {
-    const res = await fetch("/api/orders", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: order.id, status }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.success === false) {
+    const r = await patchStatus(order, status);
+    if (!r.ok) {
       window.alert(`Status für ${order.id} wurde NICHT geändert.`);
-    } else if (data.mailAccepted === false) {
-      window.alert(`Status ${status} gespeichert – die Kunden-E-Mail wurde vom Mail-Dienst NICHT angenommen.`);
+      return;
+    }
+    if (r.mailAccepted === false) {
+      window.alert(
+        `Status ${status} gespeichert – die Kunden-E-Mail wurde vom Mail-Dienst NICHT angenommen.`,
+      );
     }
     load();
   };
 
   const holdOrder = async (order: Order) => {
-    await fetch("/api/orders", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: order.id, status: "on_hold" }),
-    });
+    const r = await patchStatus(order, "on_hold");
+    if (!r.ok) {
+      window.alert(`On Hold für ${order.id} wurde NICHT gespeichert.`);
+      return;
+    }
     load();
   };
 
@@ -203,6 +244,22 @@ export default function AdminOrdersPage() {
             </button>
           ))}
         </div>
+
+        {fehler && (
+          <p
+            role="alert"
+            style={{
+              color: "#f87171",
+              border: "1px solid #7f1d1d",
+              background: "rgba(127,29,29,0.15)",
+              padding: "0.6rem 1rem",
+              borderRadius: "8px",
+              marginBottom: "1rem",
+            }}
+          >
+            {fehler}
+          </p>
+        )}
 
         {loading ? (
           <p style={{ color: "#555" }}>Laden...</p>
