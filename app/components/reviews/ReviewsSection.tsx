@@ -56,6 +56,9 @@ export default function ReviewsSection({
 
   const limit = compact ? 3 : reviews.length;
 
+  // Startseite (kompakt): ohne veröffentlichte Bewertungen kein leerer Block (Fokus aufs Produkt)
+  if (compact && (loading || reviews.length === 0)) return null;
+
   return (
     <section
       style={{

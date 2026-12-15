@@ -192,6 +192,15 @@ function demoCheckout(
   status: string,
   amount: number,
 ) {
+  // Produktion: nie „Zahlung erfolgreich“ melden, ohne dass Stripe geantwortet hat
+  // (Jonny-Regel). Ohne gültigen Schlüssel ist die Kasse dort nicht verfügbar.
+  if (process.env.VERCEL_ENV === "production") {
+    console.error("[checkout] Zahlungsanbieter nicht konfiguriert:", status);
+    return NextResponse.json(
+      { ok: false, code: "payment_unavailable", error: "payment_unavailable" },
+      { status: 503 },
+    );
+  }
   return NextResponse.json({
     ok: true,
     provider: method.provider,
