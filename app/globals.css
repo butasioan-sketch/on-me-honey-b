@@ -166,6 +166,7 @@ a:focus-visible {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
@@ -1914,7 +1915,6 @@ a:hover > .site-emblem {
   from {
     opacity: 0;
     transform: translateY(14px);
-    filter: blur(4px);
   }
 }
 /* Ränge: Abschnitte steigen beim Scrollen auf (nur wo Scroll-Animationen gehen) */

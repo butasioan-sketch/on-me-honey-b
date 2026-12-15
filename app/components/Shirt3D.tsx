@@ -19,7 +19,6 @@ import {
   veredle,
 } from "@/lib/oberflaeche";
 import { getViewerAspect } from "@/lib/print-spec";
-import Arena from "@/app/components/Arena";
 import {
   getAtelierModelPath,
   getProductByShopId,
@@ -808,14 +807,13 @@ export default function Shirt3D({
             blur={2.4}
             far={(boden?.groesse ?? 1) * 0.8}
             resolution={512}
+            // statischer Schatten: einmal zeichnen statt jedes Bild (key erneuert ihn bei neuem Modell)
+            frames={1}
           />
         )}
-        {/* Arena (Jonny 14.12.2026): erst wenn Unterkante/Größe des Modells bekannt sind */}
-        {boden && <Arena boden={boden} lowPower={lowPower} ruhig={ruhig} />}
+        {/* Gestalter bleibt ruhiges Studio: die Arena gehört auf die Startseite (Jonny 15.12.2026) */}
         <OrbitControls
           makeDefault
-          // nicht unter den Arenaboden schauen
-          maxPolarAngle={Math.PI * 0.56}
           enablePan={false}
           minDistance={cam.minDistance}
           maxDistance={cam.maxDistance}

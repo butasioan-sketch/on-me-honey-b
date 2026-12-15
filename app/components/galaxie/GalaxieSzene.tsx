@@ -48,7 +48,7 @@ const AUTO = 0.06;
 /** Startseite: Produktbahn und Bühne 40 % größer (Jonny 14.12.2026) */
 const BUEHNE_S = 1.4;
 /** Fokus-Startseite: Champion zusätzlich größer, er steht vorn an der Ellipse */
-const FOKUS_S = 1.3;
+const FOKUS_S = 1.43; // +10 % (Jonny 15.12. abends)
 const SONNE = {
   gesamt: { y: 1.1, scale: 0.82 },
   kategorie: { y: 0.85, scale: 0.65 },
@@ -502,7 +502,7 @@ function Ring({
       const mitte = fokus ? Math.max(0, (vorne - 0.93) / 0.07) : 0;
       const s = kreis
         ? fokus
-          ? (0.22 + nah * nah * 1.05) * Math.max(dichte, 0.72) * (1 - mitte)
+          ? (0.24 + nah * nah * 1.16) * Math.max(dichte, 0.72) * (1 - mitte)
           : (0.42 + nah * 0.55) * dichte
         : einzeln
           ? (0.5 + nah * 0.95) * dichte
@@ -878,7 +878,7 @@ export default function GalaxieSzene(props: SzeneProps) {
   }, []);
   const bewegt = sichtbar && !schwach && !ruhig && !einzeln && !angehalten;
   // Fokus-Startseite: Cryptex höher, damit der größere Champion frei darunter steht
-  const cryptexY = props.fokus ? CRYPTEX_Y + 0.85 : CRYPTEX_Y;
+  const cryptexY = props.fokus ? CRYPTEX_Y + 1.15 : CRYPTEX_Y;
   // Handys: weniger Pixel rendern (Akku, Wärme); Software-Grafik nur 1×
   const [grob] = useState(
     () => window.matchMedia?.("(pointer: coarse)").matches ?? false,
