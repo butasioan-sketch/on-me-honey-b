@@ -191,14 +191,27 @@ function KameraPassung({
         return Math.abs(v.x) <= 0.9 && v.y <= 0.88 && v.y >= -0.88;
       });
     };
-    let lo = 2;
-    let hi = 80;
-    for (let i = 0; i < 28; i++) {
-      const mid = (lo + hi) / 2;
-      if (passt(mid)) hi = mid;
-      else lo = mid;
+    const einpassen = () => {
+      let lo = 2;
+      let hi = 80;
+      for (let i = 0; i < 28; i++) {
+        const mid = (lo + hi) / 2;
+        if (passt(mid)) hi = mid;
+        else lo = mid;
+      }
+      passt(hi);
+      return hi;
+    };
+    // Handy 15.12.2026: oben blieb ein Viertel leer, weil nur die Unterkante begrenzte.
+    // Inhalt senkrecht mittig: Blickpunkt um die halbe Restlücke verschieben, neu einpassen.
+    for (let i = 0; i < 4; i++) {
+      const d = einpassen();
+      const ys = punkte.map((p) => p.clone().project(cam).y);
+      const mitte = (Math.max(...ys) + Math.min(...ys)) / 2;
+      if (Math.abs(mitte) < 0.01) break;
+      look.y += mitte * d * Math.tan((cam.fov * Math.PI) / 360);
     }
-    passt(hi);
+    einpassen();
     zielRef.current = { pos: cam.position.clone(), look: look.clone() };
     invalidate();
   }, [
@@ -999,7 +1012,10 @@ export default function GalaxieSzene(props: SzeneProps) {
   }, []);
   const bewegt = sichtbar && !schwach && !ruhig && !einzeln && !angehalten;
   // Fokus-Startseite: Cryptex höher, damit der größere Champion frei darunter steht
-  const cryptexY = props.fokus ? CRYPTEX_Y + 1.15 : CRYPTEX_Y;
+  // Fokus: Abstand wächst mit dem Champion, sonst stößt sein Kragen an die Walze (Handy 15.12.)
+  const cryptexY = props.fokus
+    ? CRYPTEX_Y + 1.15 + (FOKUS_S - 1.3) * 1.6 * BUEHNE_S + 0.35
+    : CRYPTEX_Y;
   // Handys: weniger Pixel rendern (Akku, Wärme); Software-Grafik nur 1×
   const [grob] = useState(
     () => window.matchMedia?.("(pointer: coarse)").matches ?? false,
