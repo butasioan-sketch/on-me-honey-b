@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "scripts/browser-rundgang.cjs"
+      - "scripts/browser-rundgang.js"
       - ".github/workflows/browser-rundgang.yml"
 
 jobs:
@@ -29,7 +29,7 @@ jobs:
         run: |
           mkdir -p out
           if [ "${{ matrix.browser }}" = firefox ]; then PRE="xvfb-run -a"; export SICHTBAR=1; fi
-          $PRE node scripts/browser-rundgang.cjs ${{ matrix.browser }} out 2>&1 | tee out/ergebnis.txt; exit ${PIPESTATUS[0]}
+          $PRE node scripts/browser-rundgang.js ${{ matrix.browser }} out 2>&1 | tee out/ergebnis.txt; exit ${PIPESTATUS[0]}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

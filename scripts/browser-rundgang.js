@@ -1,5 +1,5 @@
 // Browser-Rundgang (Jonny 15.12.2026): 3D, Animationen, Motiv ziehen, Seiten – gegen Live.
-// Aufruf: node scripts/browser-rundgang.cjs <chromium|firefox> <ausgabeordner>
+// Aufruf: node scripts/browser-rundgang.js <chromium|firefox> <ausgabeordner>
 // Läuft in .github/workflows/browser-rundgang.yml (Laptop zu langsam für Software-3D).
 const pw = require("playwright");
 const sharp = require("sharp");
@@ -56,7 +56,10 @@ const diff = (a, b) => {
   const b = await pw[engine].launch(
     engine === "firefox"
       ? // Headless-Firefox auf Linux hat kein WebGL → sichtbar auf virtuellem Bildschirm (xvfb-run)
-        { headless: !process.env.SICHTBAR, firefoxUserPrefs: { "webgl.force-enabled": true } }
+        {
+          headless: !process.env.SICHTBAR,
+          firefoxUserPrefs: { "webgl.force-enabled": true },
+        }
       : {},
   );
   const neu = async (opt = {}) => {
@@ -98,7 +101,7 @@ const diff = (a, b) => {
     // ── Startseite: 3D läuft, Bedienung, Gyroskop-Wechsel, Anhalten
     let c = await neu();
     let p = await c.newPage();
-    let pruef = fehlerLog(p, "Startseite");
+    const pruef = fehlerLog(p, "Startseite");
     await p.goto(BASE + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
     await cookieWeg(p);
     const gal = p.getByTestId("produkt-galaxie");
