@@ -127,19 +127,24 @@ test.describe("Smoke Tests", () => {
     expect(unknown.status()).toBe(404);
   });
 
-  test("header links to /geschenke @smoke", async ({ page }) => {
+  test("header shows only the essentials @smoke", async ({ page }) => {
+    // Jonny 16.12.2026: oben nur Produkte, Sprache, Warenkorb (Rest steht im Footer)
     await page.goto("/");
-    const desktop = page.locator('header a.cx-knopf[href="/geschenke"]');
+    const desktop = page.locator("header a.cx-knopf");
     const burger = page.getByRole("button", { name: /menü|menu/i });
     await expect(
-      desktop.or(burger).filter({ visible: true }).first(),
+      desktop.first().or(burger).filter({ visible: true }).first(),
     ).toBeVisible();
-    if (await desktop.isVisible()) {
-      await expect(desktop).toBeVisible();
+    if (await desktop.first().isVisible()) {
+      await expect(desktop).toHaveCount(1);
+      await expect(
+        page.locator('header a.cx-knopf[href="/categories"]'),
+      ).toBeVisible();
     } else {
       await burger.click();
+      await expect(page.locator(".mobile-menu a")).toHaveCount(2);
       await expect(
-        page.locator('.mobile-menu a[href="/geschenke"]'),
+        page.locator('.mobile-menu a[href="/categories"]'),
       ).toBeVisible();
     }
   });

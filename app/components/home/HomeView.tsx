@@ -4,6 +4,7 @@ import TrustIcon from "@/app/components/TrustIcon";
 import ReviewsSection from "@/app/components/reviews/ReviewsSection";
 import ProduktGalaxie from "@/app/components/galaxie/ProduktGalaxie";
 import { galaxieRinge } from "@/lib/catalog/galaxie";
+import { WALZE } from "@/lib/catalog/galaxie-texte";
 import { getAllCategories, getTotalProductCount } from "@/lib/categories";
 
 export default function HomeView({
@@ -22,13 +23,14 @@ export default function HomeView({
     <>
       {/* Produkt-Galaxie (29.11.2026) ersetzt Neue-Produkte-Vorschau und Kategorie-Kacheln */}
       <ProduktGalaxie
-        ringe={galaxieRinge(new Set(aus))}
+        ringe={galaxieRinge(new Set(aus), locale)}
+        sprache={locale}
         ebene="h1"
         cryptex
         fokus
-        kicker="Shop · Wähle eine Kategorie"
-        titel={`ON ME HONEY B – ${totalProducts} Produkte mit deinem Motiv`}
-        untertitel={`${categories.length} Kategorien im Cryptex, das gewählte Produkt steht auf der Bühne.`}
+        kicker={WALZE[locale].kicker}
+        titel={WALZE[locale].titel(totalProducts)}
+        untertitel={WALZE[locale].untertitel(categories.length)}
       />
 
       <ReviewsSection locale={locale} compact />

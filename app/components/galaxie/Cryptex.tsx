@@ -157,7 +157,7 @@ const KURZ: Record<string, string> = {
   teller: "Keramik",
   stifte: "Stifte",
 };
-const kurzname = (r: GalaxieRing) => KURZ[r.slug] ?? r.name;
+const kurzname = (r: GalaxieRing) => r.kurz ?? KURZ[r.slug] ?? r.name;
 
 /** Name in höchstens drei Zeilen, so groß wie es passt. */
 function namensZeilen(

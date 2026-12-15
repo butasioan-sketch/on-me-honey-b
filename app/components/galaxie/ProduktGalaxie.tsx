@@ -10,6 +10,8 @@ import type { ReactNode } from "react";
 import type { GalaxieRing } from "@/lib/catalog/galaxie";
 import { formatEuro } from "@/lib/format-price";
 import { akzentFuer } from "@/lib/catalog/galaxie-farben";
+import { WALZE } from "@/lib/catalog/galaxie-texte";
+import type { Locale } from "@/lib/i18n";
 
 const GalaxieSzene = dynamic(() => import("./GalaxieSzene"), {
   ssr: false,
@@ -52,7 +54,6 @@ function FotoBuehne({ src, name }: { src: string; name: string }) {
   );
 }
 
-const FARBE: Record<string, string> = { weiss: "Weiß", schwarz: "Schwarz" };
 const ZWEI_PI = Math.PI * 2;
 
 export default function ProduktGalaxie({
@@ -65,6 +66,7 @@ export default function ProduktGalaxie({
   ebene = "h1",
   cryptex = false,
   fokus = false,
+  sprache = "de",
 }: {
   ringe: GalaxieRing[];
   startRing?: number;
@@ -82,6 +84,8 @@ export default function ProduktGalaxie({
    *  Screenreader, keine Preiskarte, keine Kategorie-Pillen; unter der Bühne nur Name,
    *  „Gestalten →“ und „Bewegung anhalten“. Die Pfeile sitzen links und rechts der Scheibe. */
   fokus?: boolean;
+  /** Sprache der Bedientexte (Startseite reicht die Besucher-Sprache durch) */
+  sprache?: Locale;
 }) {
   const maxProRing = einzeln || cryptex ? 40 : 8;
   const [aktiv, setAktiv] = useState(startRing);
@@ -134,6 +138,7 @@ export default function ProduktGalaxie({
 
   const n = Math.min(ringe[aktiv].produkte.length, maxProRing);
   const produkt = ringe[aktiv].produkte[vorne[aktiv] ?? 0];
+  const T = WALZE[sprache];
   // nach dem Einhängen prüfen (SSR kennt kein WebGL)
   const [ohneWebGL, setOhneWebGL] = useState(false);
   useEffect(() => {
@@ -276,20 +281,20 @@ export default function ProduktGalaxie({
     ? einzeln || cryptex
       ? {
           href: produkt.href,
-          text: produkt.kaufbar ? "Jetzt gestalten" : "Ansehen",
+          text: produkt.kaufbar ? T.jetztGestalten : T.ansehen,
         }
-      : { href: `/categories/${ringe[aktiv].id}`, text: "Kategorie entdecken" }
+      : { href: `/categories/${ringe[aktiv].id}`, text: T.kategorieEntdecken }
     : null;
 
   const hilfeId = `galaxie-hilfe-${einzeln ? "e" : cryptex ? "c" : "g"}`;
   const produkteText = (z: number) =>
-    `${z} ${z === 1 ? "Produkt" : "Produkte"}`;
+    `${z} ${z === 1 ? T.produkt : T.produkte}`;
 
   return (
     <section
       ref={sektion}
       className={`galaxie${einzeln ? " galaxie-einzeln" : ""}${cryptex ? " galaxie-cryptex" : ""}${fokus ? " galaxie-fokus" : ""}`}
-      aria-roledescription={cryptex ? "Produkt-Cryptex" : "Produkt-Galaxie"}
+      aria-roledescription={cryptex ? T.rolle.cryptex : T.rolle.galaxie}
       aria-label={titel}
       aria-describedby={`${hilfeId}`}
       style={
@@ -382,7 +387,7 @@ export default function ProduktGalaxie({
             <button
               type="button"
               className="galaxie-pfeil galaxie-pfeil-links"
-              aria-label="Vorheriges Produkt"
+              aria-label={T.vorheriges}
               // Firefox: über der 3D-Fläche landet das Loslassen auf dem Canvas, der Klick
               // erreicht den Knopf nie. Darum beim Drücken drehen; Tastatur bleibt bei onClick.
               onPointerDown={(e) => {
@@ -401,7 +406,7 @@ export default function ProduktGalaxie({
             <button
               type="button"
               className="galaxie-pfeil galaxie-pfeil-rechts"
-              aria-label="Nächstes Produkt"
+              aria-label={T.naechstes}
               // Firefox: über der 3D-Fläche landet das Loslassen auf dem Canvas, der Klick
               // erreicht den Knopf nie. Darum beim Drücken drehen; Tastatur bleibt bei onClick.
               onPointerDown={(e) => {
@@ -431,7 +436,7 @@ export default function ProduktGalaxie({
             >
               <p className="galaxie-karte-name">{produkt.name}</p>
               <Link href={produkt.href} className="galaxie-knopf">
-                {produkt.kaufbar ? "Gestalten" : "Ansehen"}
+                {produkt.kaufbar ? T.gestalten : T.ansehen}
               </Link>
             </div>
           )}
@@ -441,15 +446,14 @@ export default function ProduktGalaxie({
             aria-pressed={angehalten}
             onClick={() => setAngehalten((a) => !a)}
           >
-            {angehalten ? "Bewegung fortsetzen" : "Bewegung anhalten"}
+            {angehalten ? T.fortsetzen : T.anhalten}
           </button>
           <p id={hilfeId} className="sr-only">
-            Pfeiltasten links und rechts wechseln das Produkt, hoch und runter
-            die Kategorie.
+            {T.hilfe}
           </p>
           <p className="sr-only" role="status">
             {produkt
-              ? `${ringe[aktiv].name}, ${produkteText(ringe[aktiv].anzahl)}. Produkt ${(vorne[aktiv] ?? 0) + 1} von ${n}: ${produkt.name}`
+              ? `${ringe[aktiv].name}, ${produkteText(ringe[aktiv].anzahl)}. ${T.vonN((vorne[aktiv] ?? 0) + 1, n)}: ${produkt.name}`
               : ""}
           </p>
         </div>
@@ -463,7 +467,7 @@ export default function ProduktGalaxie({
               <button
                 type="button"
                 className="galaxie-pfeil"
-                aria-label="Vorheriges Produkt"
+                aria-label={T.vorheriges}
                 onClick={() => weiter(-1)}
               >
                 <span aria-hidden="true">‹</span>
@@ -500,11 +504,10 @@ export default function ProduktGalaxie({
                   )}
                   <p className="galaxie-karte-name">{produkt.name}</p>
                   <p className="galaxie-karte-preis">
-                    {formatEuro(produkt.preis, "de")}
+                    {formatEuro(produkt.preis, sprache)}
                   </p>
                   <p className="galaxie-karte-pangv">
-                    Endpreis · § 19 UStG keine USt. · zzgl.{" "}
-                    <Link href="/versand">Versandkosten</Link>
+                    {T.endpreis} <Link href="/versand">{T.versandkosten}</Link>
                   </p>
                   <p className="galaxie-farben">
                     {produkt.farben.map((f) => (
@@ -514,8 +517,8 @@ export default function ProduktGalaxie({
                         aria-hidden="true"
                       />
                     ))}
-                    {produkt.farben.map((f) => FARBE[f]).join(" · ")}
-                    {!produkt.kaufbar && <em>Bald verfügbar</em>}
+                    {produkt.farben.map((f) => T.farben[f]).join(" · ")}
+                    {!produkt.kaufbar && <em>{T.baldVerfuegbar}</em>}
                   </p>
                 </div>
                 <Link href={ziel.href} className="galaxie-knopf">
@@ -525,7 +528,7 @@ export default function ProduktGalaxie({
               <button
                 type="button"
                 className="galaxie-pfeil"
-                aria-label="Nächstes Produkt"
+                aria-label={T.naechstes}
                 onClick={() => weiter(1)}
               >
                 <span aria-hidden="true">›</span>
@@ -533,7 +536,7 @@ export default function ProduktGalaxie({
             </div>
           )}
 
-          <nav className="galaxie-kategorien" aria-label="Kategorien">
+          <nav className="galaxie-kategorien" aria-label={T.kategorien}>
             {ringe.map((r, i) =>
               einzeln ? (
                 <Link
@@ -563,9 +566,7 @@ export default function ProduktGalaxie({
 
           <div className="galaxie-unten">
             <p className="galaxie-hinweis" aria-hidden="true">
-              {cryptex
-                ? "Scheibe wählen · Bahn ziehen oder Pfeile nutzen"
-                : "Zum Drehen ziehen oder wischen"}
+              {cryptex ? T.hinweisCryptex : T.hinweis}
             </p>
             {!einzeln && (
               <button
@@ -574,18 +575,16 @@ export default function ProduktGalaxie({
                 aria-pressed={angehalten}
                 onClick={() => setAngehalten((a) => !a)}
               >
-                {angehalten ? "Bewegung fortsetzen" : "Bewegung anhalten"}
+                {angehalten ? T.fortsetzen : T.anhalten}
               </button>
             )}
           </div>
           <p id={hilfeId} className="sr-only">
-            {einzeln
-              ? "Pfeiltasten links und rechts wechseln das Produkt."
-              : "Pfeiltasten links und rechts wechseln das Produkt, hoch und runter die Kategorie."}
+            {einzeln ? T.hilfeEinzeln : T.hilfe}
           </p>
           <p className="sr-only" role="status">
             {produkt
-              ? `${einzeln ? "" : `${ringe[aktiv].name}, ${produkteText(ringe[aktiv].anzahl)}. `}Produkt ${(vorne[aktiv] ?? 0) + 1} von ${n}: ${produkt.name}, ${formatEuro(produkt.preis, "de")}`
+              ? `${einzeln ? "" : `${ringe[aktiv].name}, ${produkteText(ringe[aktiv].anzahl)}. `}${T.vonN((vorne[aktiv] ?? 0) + 1, n)}: ${produkt.name}, ${formatEuro(produkt.preis, sprache)}`
               : ""}
           </p>
         </div>

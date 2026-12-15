@@ -122,35 +122,13 @@ export default function SiteHeader() {
       >
         {/* Cryptex-Walze: Kappen links/rechts, dazwischen die Scheiben */}
         <div className="cx-leiste" role="list">
-          <CryptexKnopf
-            href="/"
-            aktiv={ist("/")}
-            ariaLabel="Home – zur Startseite"
-          >
-            Home
-          </CryptexKnopf>
+          {/* Nur das Nötigste (Jonny 16.12.2026): Startseite = Logo; was im Footer steht (So geht's, Versand …), fehlt oben */}
           <CryptexKnopf href="/categories" aktiv={ist("/categories")}>
             {locale === "ro"
               ? "Produse"
               : locale === "en"
                 ? "Products"
                 : "Produkte"}
-          </CryptexKnopf>
-          <CryptexKnopf href="/product/1" aktiv={pfad === "/product/1"}>
-            {t.nav.shirt}
-          </CryptexKnopf>
-          <CryptexKnopf href="/product/2" aktiv={pfad === "/product/2"}>
-            {t.nav.shorts}
-          </CryptexKnopf>
-          <CryptexKnopf href="/geschenke" aktiv={ist("/geschenke")}>
-            {t.nav.gifts}
-          </CryptexKnopf>
-          <CryptexKnopf href="/so-gehts" aktiv={ist("/so-gehts")}>
-            {locale === "ro"
-              ? "Cum funcționează"
-              : locale === "en"
-                ? "How it works"
-                : "So geht's"}
           </CryptexKnopf>
         </div>
         <LocaleSwitcher />
@@ -166,30 +144,12 @@ export default function SiteHeader() {
           onClick={() => setMobileMenuOpen(false)}
         >
           <nav className="mobile-menu" onClick={(e) => e.stopPropagation()}>
-            <Link href="/" onClick={() => setMobileMenuOpen(false)}>
-              Home
-            </Link>
             <Link href="/categories" onClick={() => setMobileMenuOpen(false)}>
-              Alle Produkte
-            </Link>
-            <Link href="/product/1" onClick={() => setMobileMenuOpen(false)}>
-              {t.nav.shirt}
-            </Link>
-            <Link href="/product/2" onClick={() => setMobileMenuOpen(false)}>
-              {t.nav.shorts}
-            </Link>
-            <Link href="/geschenke" onClick={() => setMobileMenuOpen(false)}>
-              {t.nav.gifts}
-            </Link>
-            <Link href="/so-gehts" onClick={() => setMobileMenuOpen(false)}>
               {locale === "ro"
-                ? "Cum funcționează (video)"
+                ? "Produse"
                 : locale === "en"
-                  ? "How it works (video)"
-                  : "So geht's (Video)"}
-            </Link>
-            <Link href="/versand" onClick={() => setMobileMenuOpen(false)}>
-              {t.nav.shipping}
+                  ? "Products"
+                  : "Produkte"}
             </Link>
             <Link href="/cart" onClick={() => setMobileMenuOpen(false)}>
               {t.nav.cart}

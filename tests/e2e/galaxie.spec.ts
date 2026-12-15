@@ -25,25 +25,24 @@ test("galaxy data: every category ring holds its sortiment products with price a
   }
 });
 
-test("all products page shows the galaxy with logo canvas, categories and a price card @smoke", async ({
+test("all products page shows the cryptex (no planet orbits) with the front product @smoke", async ({
   page,
   request,
 }) => {
+  // Jonny 16.12.2026: /categories wie die Startseite – Cryptex statt Planetenbahnen
   await page.goto("/categories");
   const g = page.getByTestId("produkt-galaxie");
+  await expect(g).toHaveClass(/galaxie-cryptex/);
   await expect(g.getByRole("heading", { level: 1 })).toHaveText(
     `${PRODUCTS_133.length} Produkte`,
   );
-  await expect(
-    g.getByRole("navigation", { name: "Kategorien" }).getByRole("button"),
-  ).toHaveCount(ringe.length);
   await expect(g.locator("canvas")).toBeVisible({ timeout: 20000 });
   const karte = g.getByTestId("galaxie-karte");
   await expect(karte).toContainText(ringe[0].produkte[0].name);
-  await expect(karte).toContainText(euro(ringe[0].produkte[0].preis));
-  // Medaillons, Markenlogo und die Sonne in der Mitte werden ausgeliefert
-  expect((await request.get("/logo-galaxie.webp")).ok()).toBe(true);
-  expect((await request.get("/models/sonne.glb")).ok()).toBe(true);
+  await expect(karte.locator("a.galaxie-knopf")).toHaveAttribute(
+    "href",
+    ringe[0].produkte[0].href,
+  );
   expect((await request.get(ringe[0].produkte[0].medaillon)).ok()).toBe(true);
 });
 
@@ -77,43 +76,33 @@ test("galaxy gives the scene its own space on desktop and mobile @smoke", async 
   await expect(card.locator("a.galaxie-knopf")).toBeVisible();
 });
 
-test("galaxy turns with arrow button, keyboard and category buttons @smoke", async ({
+test("all products cryptex turns with arrow button and keyboard @smoke", async ({
   page,
 }) => {
   await page.goto("/categories");
   const g = page.getByTestId("produkt-galaxie");
   await expect(g).toHaveAttribute("data-bereit", "1");
   const name = g.getByTestId("galaxie-karte").locator(".galaxie-karte-name");
-  const knopf = g.getByTestId("galaxie-karte").locator("a.galaxie-knopf");
   await expect(name).toHaveText(ringe[0].produkte[0].name);
   await g.getByRole("button", { name: "Nächstes Produkt" }).click();
   await expect(name).toHaveText(ringe[0].produkte[1].name);
   await g.focus();
   await page.keyboard.press("ArrowLeft");
   await expect(name).toHaveText(ringe[0].produkte[0].name);
-  const tassen = ringe.findIndex((r) => r.id === "E");
-  await g
-    .getByRole("navigation", { name: "Kategorien" })
-    .getByRole("button")
-    .nth(tassen)
-    .click();
-  await expect(name).toHaveText(ringe[tassen].produkte[0].name);
-  await expect(knopf).toHaveAttribute("href", "/categories/E");
+  await page.keyboard.press("ArrowDown");
+  await expect(name).toHaveText(ringe[1].produkte[0].name);
 });
 
-test("category page galaxy links the front product with its real price @smoke", async ({
+test("category page opens the cryptex on its own category and links the front product @smoke", async ({
   page,
 }) => {
-  const ring = ringe.find((r) => r.id === "A")!;
-  await page.goto("/categories/A");
+  const ring = ringe.find((r) => r.id === "E")!;
+  await page.goto("/categories/E");
   const g = page.getByTestId("produkt-galaxie");
   await expect(g).toHaveAttribute("data-bereit", "1");
-  await expect(g.getByRole("heading", { level: 1 })).toContainText(
-    "Bekleidung",
-  );
-  const karte = g.getByTestId("galaxie-karte");
-  const knopf = karte.locator("a.galaxie-knopf");
-  await expect(karte).toContainText(euro(ring.produkte[0].preis));
+  await expect(g).toHaveClass(/galaxie-cryptex/);
+  await expect(g.getByRole("heading", { level: 1 })).toContainText("Tassen");
+  const knopf = g.getByTestId("galaxie-karte").locator("a.galaxie-knopf");
   await expect(knopf).toHaveAttribute("href", ring.produkte[0].href);
   await g.getByRole("button", { name: "Nächstes Produkt" }).click();
   await expect(knopf).toHaveAttribute("href", ring.produkte[1].href);
