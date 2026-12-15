@@ -343,7 +343,16 @@ export default function ProduktGalaxie({
               type="button"
               className="galaxie-pfeil galaxie-pfeil-links"
               aria-label="Vorheriges Produkt"
-              onClick={() => weiter(-1)}
+              // Firefox: über der 3D-Fläche landet das Loslassen auf dem Canvas, der Klick
+              // erreicht den Knopf nie. Darum beim Drücken drehen; Tastatur bleibt bei onClick.
+              onPointerDown={(e) => {
+                if (e.button !== 0) return;
+                e.preventDefault();
+                weiter(-1);
+              }}
+              onClick={(e) => {
+                if (e.detail === 0) weiter(-1);
+              }}
             >
               <span aria-hidden="true">‹</span>
             </button>
@@ -351,7 +360,16 @@ export default function ProduktGalaxie({
               type="button"
               className="galaxie-pfeil galaxie-pfeil-rechts"
               aria-label="Nächstes Produkt"
-              onClick={() => weiter(1)}
+              // Firefox: über der 3D-Fläche landet das Loslassen auf dem Canvas, der Klick
+              // erreicht den Knopf nie. Darum beim Drücken drehen; Tastatur bleibt bei onClick.
+              onPointerDown={(e) => {
+                if (e.button !== 0) return;
+                e.preventDefault();
+                weiter(1);
+              }}
+              onClick={(e) => {
+                if (e.detail === 0) weiter(1);
+              }}
             >
               <span aria-hidden="true">›</span>
             </button>
