@@ -175,9 +175,15 @@ export async function GET(request: NextRequest) {
     if (!sql) return NextResponse.json({ error: "no db" }, { status: 500 });
     // Öffentlich nur Motive, die noch nicht bezahlt/eingefroren sind (Warenkorb-Vorschau),
     // und nur die Bildspalten. Bezahlte Designs liest der Admin über /admin/api/design.
+    // ?nur=vorschau: Warenkorb-Miniatur braucht nur die Kundenansicht (~0,1 MB statt ~0,4 MB)
+    const nurVorschau =
+      new URL(request.url).searchParams.get("nur") === "vorschau";
     const rows = (await sql.query(
-      `SELECT id, product_id, front_image, back_image, front_preview, back_preview
-         FROM designs WHERE id=$1 AND frozen_at IS NULL`,
+      nurVorschau
+        ? `SELECT id, product_id, front_preview, back_preview
+             FROM designs WHERE id=$1 AND frozen_at IS NULL`
+        : `SELECT id, product_id, front_image, back_image, front_preview, back_preview
+             FROM designs WHERE id=$1 AND frozen_at IS NULL`,
       [id],
     )) as Record<string, unknown>[];
     if (!rows.length)

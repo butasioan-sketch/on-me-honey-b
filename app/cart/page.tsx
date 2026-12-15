@@ -43,10 +43,23 @@ function DesignThumb({ designId }: { designId?: string }) {
 
   useEffect(() => {
     if (!designId) return;
-    fetch(`/api/designs?id=${designId}`)
+    // Kundenansicht (Produkt mit Motiv) statt A4-Druckblatt; Rückseite, wenn vorn leer
+    fetch(`/api/designs?id=${encodeURIComponent(designId)}&nur=vorschau`)
       .then((r) => r.json())
       .then((data) => {
-        if (data.design?.front_image) setSrc(data.design.front_image);
+        const d = data.design;
+        const bild = d?.front_preview || d?.back_preview;
+        if (bild) {
+          setSrc(bild);
+          return;
+        }
+        // ältere Designs ohne Kundenansicht: Druckblatt wie bisher
+        return fetch(`/api/designs?id=${encodeURIComponent(designId)}`)
+          .then((r) => r.json())
+          .then((voll) => {
+            const b = voll.design?.front_image || voll.design?.back_image;
+            if (b) setSrc(b);
+          });
       })
       .catch(() => {});
   }, [designId]);
