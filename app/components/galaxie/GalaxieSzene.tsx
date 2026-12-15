@@ -50,7 +50,7 @@ const AUTO = 0.06;
 /** Startseite: Produktbahn und Bühne 40 % größer (Jonny 14.12.2026) */
 const BUEHNE_S = 1.4;
 /** Fokus-Startseite: Champion zusätzlich größer, er steht vorn an der Ellipse */
-const FOKUS_S = 1.57; // +10 % (15.12. abends) und nochmals +10 % (15.12. nachts)
+const FOKUS_S = 1.73; // +10 % (15.12. abends), +10 % (15.12. nachts), +10 % (16.12.)
 const SONNE = {
   gesamt: { y: 1.1, scale: 0.82 },
   kategorie: { y: 0.85, scale: 0.65 },
@@ -895,6 +895,45 @@ function Gyroskop({
   return <group ref={g}>{children}</group>;
 }
 
+/** Champion schwingt mit (Jonny 16.12.2026): Das Bühnenprodukt ist Teil der Animation.
+ *  Beim Kategoriewechsel hebt es sich, kippt und dreht mit dem Gyroskop (gedämpfter als die
+ *  Bahn, damit es lesbar bleibt) und setzt dann auf; im Ruhezustand schwebt es sanft. */
+function ChampionSchwung({
+  fortschrittRef,
+  richtungRef,
+  ruhig,
+  bewegt,
+  children,
+}: {
+  fortschrittRef: MutableRefObject<number>;
+  richtungRef: MutableRefObject<number>;
+  ruhig: boolean;
+  bewegt: boolean;
+  children: ReactNode;
+}) {
+  const g = useRef<THREE.Group>(null);
+  const zeit = useRef(0);
+  useFrame((_, dt) => {
+    const h = g.current;
+    if (!h) return;
+    const p = ruhig ? 1 : Math.max(0, Math.min(1, fortschrittRef.current));
+    const u = 1 - p;
+    const r = richtungRef.current || 1;
+    if (bewegt && !ruhig) zeit.current += Math.min(dt, 0.1);
+    const t = zeit.current;
+    const daempf = Math.pow(u, 1.1);
+    // Ruhe: Schweben und leichtes Wiegen; Wechsel: Kippen + Präzession wie das Gyroskop
+    h.rotation.set(
+      daempf * 0.5 * Math.cos(p * Math.PI * 3.2) + 0.03 * Math.sin(t * 0.6),
+      -r * daempf * Math.PI * 0.7,
+      r * daempf * 0.32 * Math.sin(p * Math.PI * 4.1) +
+        0.025 * Math.cos(t * 0.45),
+    );
+    h.position.y = daempf * 0.2 + 0.05 * Math.sin(t * 1.1);
+  });
+  return <group ref={g}>{children}</group>;
+}
+
 /** Kardanringe um den Champion: drei feine Goldreifen, die beim Kategoriewechsel um
  *  verschiedene Achsen wirbeln und sich dann flach ums Podest legen. Im Ruhezustand
  *  driften sie kaum merklich (nur wenn die Szene ohnehin läuft). */
@@ -1132,13 +1171,22 @@ export default function GalaxieSzene(props: SzeneProps) {
                 position={[0, 0, props.fokus ? CRYPTEX_BAHN * ARM_E * 0.8 : 0]}
                 scale={props.fokus ? FOKUS_S : 1}
               >
-                <Mittelbuehne
-                  sku={props.buehneSku ?? null}
+                <ChampionSchwung
+                  fortschrittRef={fortschrittRef}
+                  richtungRef={richtungRef}
                   ruhig={ruhig}
                   bewegt={bewegt && !zahlung}
-                  akzent={akzent}
-                  onGreifen={props.fokus ? cryptex.onScheibeRunter : undefined}
-                />
+                >
+                  <Mittelbuehne
+                    sku={props.buehneSku ?? null}
+                    ruhig={ruhig}
+                    bewegt={bewegt && !zahlung}
+                    akzent={akzent}
+                    onGreifen={
+                      props.fokus ? cryptex.onScheibeRunter : undefined
+                    }
+                  />
+                </ChampionSchwung>
                 {props.fokus && (
                   <Kardanringe
                     fortschrittRef={fortschrittRef}
