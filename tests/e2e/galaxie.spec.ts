@@ -148,7 +148,9 @@ test("home cryptex: keyboard picks the category, the orbit turns, the name links
   await expect(name).toHaveText(ringe[0].produkte[0].name);
   // Scheibe per Tastatur wählen: Bahn dieser Kategorie, vorderes Produkt mit Link, kein Preis
   await g.focus();
+  // je Taste auf das Einrasten warten (Firefox verschluckte sonst den zweiten Wechsel)
   await page.keyboard.press("ArrowDown");
+  await expect(name).toHaveText(ringe[1].produkte[0].name);
   await page.keyboard.press("ArrowDown");
   await expect(name).toHaveText(ringe[2].produkte[0].name);
   await expect(karte).not.toContainText(euro(ringe[2].produkte[0].preis));

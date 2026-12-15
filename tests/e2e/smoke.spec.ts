@@ -216,8 +216,10 @@ test.describe("Smoke Tests", () => {
     page,
   }) => {
     await page.goto("/");
+    // Seit 15.12. (Fokus-Startseite) zeigt die Startseite Produkte nur noch in der 3D-Szene
+    // (GLB-Champion + GLB-Medaillons), keine Produktfotos im HTML.
+    await expect(page.getByTestId("produkt-galaxie")).toBeVisible();
     const html = await page.content();
-    expect(html).toContain("glb.webp");
     expect(html).not.toContain("airfit-front-t.png");
     expect(html).not.toMatch(/\/products\/\d{3}\/front\./);
   });
