@@ -2,6 +2,7 @@ import { PRODUCTS_133 } from "@/lib/products-all-133";
 import printProfilesDraft from "@/lib/catalog/print-profiles-draft.json";
 import { SORTIMENT } from "@/lib/catalog/sortiment";
 import { PRODUCTION_EVIDENCE } from "@/lib/catalog/freigaben";
+import { printMethodForSku, type PrintMethod } from "@/lib/print-method";
 // Einzige Wahrheit: Druckfläche, Maße, Viewer-Drehgeschwindigkeit
 // Overlay/Placement/mmReferenceHeight sind auf den BESTEHENDEN Foto-Satz kalibriert
 // (ehem. B&C TM062, 1024×1536 px) — der Blank-Bezug (TEE_PROFILE.blank) wurde am
@@ -237,6 +238,20 @@ export function getGarmentProfile(productId: string): GarmentProfile {
     throw new Error(`Unknown productId: ${productId}`);
   }
   return GARMENT_PROFILES[productId];
+}
+
+/** Shop-IDs der Live-Produkte → SKU (Druckverfahren, Katalog). */
+const SHOP_ZU_SKU: Record<string, string> = {
+  "1": "001",
+  "2": "015",
+  "3": "051",
+};
+
+/** Druckverfahren eines Produkts (Shop-ID oder SKU), siehe lib/print-method.ts. */
+export function getPrintMethod(productId: string): PrintMethod {
+  const sku = SHOP_ZU_SKU[productId] ?? productId;
+  const familie = PRODUCTS_133.find((p) => p.sku === sku)?.family ?? "";
+  return printMethodForSku(sku, familie, SORTIMENT[sku]?.technik);
 }
 
 /** Fehlende productId wird nicht als Tee gedruckt. Unbekannte IDs wirft getGarmentProfile. */
