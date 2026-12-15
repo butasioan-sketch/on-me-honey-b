@@ -16,9 +16,9 @@ const GalaxieSzene = dynamic(() => import("./GalaxieSzene"), {
   loading: () => <div className="galaxie-laden" aria-hidden="true" />,
 });
 
-/** Scheitert WebGL, verschwindet nur die Bühne – Karte, Pfeile und Kategorien bleiben bedienbar. */
+/** Scheitert WebGL, zeigt die Bühne das Produktfoto – Karte, Pfeile und Kategorien bleiben bedienbar. */
 class BuehnenSchutz extends Component<
-  { children: ReactNode },
+  { children: ReactNode; ersatz?: ReactNode },
   { fehler: boolean }
 > {
   state = { fehler: false };
@@ -26,8 +26,30 @@ class BuehnenSchutz extends Component<
     return { fehler: true };
   }
   render() {
-    return this.state.fehler ? null : this.props.children;
+    return this.state.fehler
+      ? (this.props.ersatz ?? null)
+      : this.props.children;
   }
+}
+
+/** Kann der Browser überhaupt WebGL? (abgeschaltet, alte Geräte, manche Firmen-PCs) */
+function hatWebGL(): boolean {
+  try {
+    const c = document.createElement("canvas");
+    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
+/** Ersatzbühne ohne WebGL (15.12.2026): Produktfoto mittig statt leerer Fläche. */
+function FotoBuehne({ src, name }: { src: string; name: string }) {
+  return (
+    <div className="galaxie-foto-buehne" data-testid="galaxie-foto-buehne">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={name} />
+    </div>
+  );
 }
 
 const FARBE: Record<string, string> = { weiss: "Weiß", schwarz: "Schwarz" };
@@ -112,6 +134,12 @@ export default function ProduktGalaxie({
 
   const n = Math.min(ringe[aktiv].produkte.length, maxProRing);
   const produkt = ringe[aktiv].produkte[vorne[aktiv] ?? 0];
+  // nach dem Einhängen prüfen (SSR kennt kein WebGL)
+  const [ohneWebGL, setOhneWebGL] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (!hatWebGL()) setOhneWebGL(true);
+  }, []);
 
   // Zielwinkel je Ring (eingerastet), Basis für Weiter/Zurück
   const zielRef = useRef<number[]>([...startDrehung]);
@@ -309,34 +337,44 @@ export default function ProduktGalaxie({
           onPointerCancel={hoch}
           onPointerLeave={() => zieht.current && hoch()}
         >
-          <BuehnenSchutz>
-            <GalaxieSzene
-              ringe={ringe}
-              aktiv={aktiv}
-              drehung={drehung}
-              onZeichner={(f) => {
-                zeichne.current = f;
-              }}
-              angehalten={angehalten}
-              einzeln={einzeln}
-              maxProRing={maxProRing}
-              sichtbar={sichtbar}
-              reise={cryptex ? "cryptex" : `${aktiv}-${vorne[aktiv] ?? 0}`}
-              buehneSku={produkt?.sku}
-              fokus={fokus}
-              onWaehle={waehle}
-              cryptex={
-                cryptex
-                  ? {
-                      onScheibe: waehleScheibe,
-                      istGezogen: () => !!zieht.current?.bewegt,
-                      onScheibeRunter: () => {
-                        aufScheibe.current = true;
-                      },
-                    }
-                  : undefined
-              }
-            />
+          <BuehnenSchutz
+            ersatz={
+              produkt ? (
+                <FotoBuehne src={produkt.medaillon} name={produkt.name} />
+              ) : null
+            }
+          >
+            {ohneWebGL && produkt ? (
+              <FotoBuehne src={produkt.medaillon} name={produkt.name} />
+            ) : (
+              <GalaxieSzene
+                ringe={ringe}
+                aktiv={aktiv}
+                drehung={drehung}
+                onZeichner={(f) => {
+                  zeichne.current = f;
+                }}
+                angehalten={angehalten}
+                einzeln={einzeln}
+                maxProRing={maxProRing}
+                sichtbar={sichtbar}
+                reise={cryptex ? "cryptex" : `${aktiv}-${vorne[aktiv] ?? 0}`}
+                buehneSku={produkt?.sku}
+                fokus={fokus}
+                onWaehle={waehle}
+                cryptex={
+                  cryptex
+                    ? {
+                        onScheibe: waehleScheibe,
+                        istGezogen: () => !!zieht.current?.bewegt,
+                        onScheibeRunter: () => {
+                          aufScheibe.current = true;
+                        },
+                      }
+                    : undefined
+                }
+              />
+            )}
           </BuehnenSchutz>
         </div>
         {fokus && produkt && (
