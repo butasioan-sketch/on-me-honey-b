@@ -22,6 +22,7 @@ import {
   getProductIncludingInactive,
 } from "../../../../lib/products";
 import { ausgeschalteteSkus } from "@/lib/produkt-schalter";
+import { CHECKOUT_PAYMENT_METHODS } from "@/lib/payment-methods";
 import { ersterAusgeschalteterArtikel } from "@/lib/produkt-schalter-regeln";
 
 type CheckoutItem = {
@@ -192,6 +193,15 @@ function demoCheckout(
   status: string,
   amount: number,
 ) {
+  // Produktion: nie „Zahlung erfolgreich“ melden, ohne dass Stripe geantwortet hat
+  // (Jonny-Regel). Ohne gültigen Schlüssel ist die Kasse dort nicht verfügbar.
+  if (process.env.VERCEL_ENV === "production") {
+    console.error("[checkout] Zahlungsanbieter nicht konfiguriert:", status);
+    return NextResponse.json(
+      { ok: false, code: "payment_unavailable", error: "payment_unavailable" },
+      { status: 503 },
+    );
+  }
   return NextResponse.json({
     ok: true,
     provider: method.provider,
@@ -570,7 +580,7 @@ export async function POST(request: Request) {
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       allow_promotion_codes: true,
-      payment_method_types: ["card", "paypal", "klarna", "sepa_debit", "link"],
+      payment_method_types: [...CHECKOUT_PAYMENT_METHODS],
       line_items: buildLineItems(priced, applyBundle, locale),
       shipping_address_collection: { allowed_countries: [country] },
       shipping_options: [

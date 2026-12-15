@@ -163,7 +163,10 @@ test("home cryptex: keyboard picks the category, the orbit turns, the name links
     "href",
     p2!.href,
   );
-  await expect(karte.locator("a.galaxie-knopf")).toHaveText("Gestalten");
+  // Kaufbar: „Gestalten“, sonst ehrlich „Ansehen“ (führt zur Vorschau „Bald verfügbar“)
+  await expect(karte.locator("a.galaxie-knopf")).toHaveText(
+    p2!.kaufbar ? "Gestalten" : "Ansehen",
+  );
   // Pfeil dreht die Bahn um genau ein Produkt
   const liste = ringe[2].produkte.slice(0, 40);
   const k = liste.indexOf(p2!);

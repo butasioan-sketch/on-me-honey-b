@@ -31,20 +31,12 @@ export default function HomeView({
         untertitel={`${categories.length} Kategorien im Cryptex, das gewählte Produkt steht auf der Bühne.`}
       />
 
-      <section
-        className="arena-rang"
-        style={{
-          padding: "5rem 2rem 2rem",
-          borderTop: "1px solid rgba(255,255,255,0.08)",
-        }}
-      >
-        <ReviewsSection locale={locale} compact />
-      </section>
+      <ReviewsSection locale={locale} compact />
 
       <section
         className="arena-rang"
         style={{
-          padding: "5rem 2rem 6rem",
+          padding: "3rem 2rem 3.5rem",
           borderTop: "1px solid rgba(255,255,255,0.08)",
         }}
       >
@@ -69,7 +61,7 @@ export default function HomeView({
                     height: "64px",
                     borderRadius: "50%",
                     background: "#141414",
-                    border: "1px solid rgba(226,0,26,0.35)",
+                    border: "1px solid rgba(212,175,55,0.45)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",

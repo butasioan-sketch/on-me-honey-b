@@ -106,6 +106,8 @@ export default function ProduktGalaxie({
   const zieht = useRef<{ x: number; d: number; bewegt: boolean } | null>(null);
   // Zug, der auf einer Cryptex-Scheibe beginnt, dreht nicht die Bahn darunter
   const aufScheibe = useRef(false);
+  // Zeitpunkt des letzten Maus-Drucks auf einen Pfeil (Firefox-Fix, kein Doppelschritt)
+  const mausPfeil = useRef(0);
   const anim = useRef<number | null>(null);
 
   const n = Math.min(ringe[aktiv].produkte.length, maxProRing);
@@ -346,12 +348,14 @@ export default function ProduktGalaxie({
               // Firefox: über der 3D-Fläche landet das Loslassen auf dem Canvas, der Klick
               // erreicht den Knopf nie. Darum beim Drücken drehen; Tastatur bleibt bei onClick.
               onPointerDown={(e) => {
-                if (e.button !== 0) return;
+                if (e.pointerType !== "mouse" || e.button !== 0) return;
                 e.preventDefault();
+                mausPfeil.current = Date.now();
                 weiter(-1);
               }}
-              onClick={(e) => {
-                if (e.detail === 0) weiter(-1);
+              onClick={() => {
+                // Maus wurde schon beim Drücken behandelt; Touch/Tastatur hier
+                if (Date.now() - mausPfeil.current > 800) weiter(-1);
               }}
             >
               <span aria-hidden="true">‹</span>
@@ -363,12 +367,14 @@ export default function ProduktGalaxie({
               // Firefox: über der 3D-Fläche landet das Loslassen auf dem Canvas, der Klick
               // erreicht den Knopf nie. Darum beim Drücken drehen; Tastatur bleibt bei onClick.
               onPointerDown={(e) => {
-                if (e.button !== 0) return;
+                if (e.pointerType !== "mouse" || e.button !== 0) return;
                 e.preventDefault();
+                mausPfeil.current = Date.now();
                 weiter(1);
               }}
-              onClick={(e) => {
-                if (e.detail === 0) weiter(1);
+              onClick={() => {
+                // Maus wurde schon beim Drücken behandelt; Touch/Tastatur hier
+                if (Date.now() - mausPfeil.current > 800) weiter(1);
               }}
             >
               <span aria-hidden="true">›</span>
@@ -387,7 +393,7 @@ export default function ProduktGalaxie({
             >
               <p className="galaxie-karte-name">{produkt.name}</p>
               <Link href={produkt.href} className="galaxie-knopf">
-                Gestalten
+                {produkt.kaufbar ? "Gestalten" : "Ansehen"}
               </Link>
             </div>
           )}
