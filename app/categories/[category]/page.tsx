@@ -138,7 +138,7 @@ export default async function CategoryPage({
           <div
             style={{
               maxWidth: "68ch",
-              color: "#c8c8c8",
+              color: "var(--plt-text-secondary)",
               lineHeight: 1.7,
               display: "grid",
               gap: "0.75rem",
@@ -173,7 +173,7 @@ export default async function CategoryPage({
                   className="category-card-photo"
                   style={{
                     aspectRatio: "1",
-                    background: "#1a1a1a",
+                    background: "var(--plt-surface-raised)",
                     position: "relative",
                     overflow: "hidden",
                   }}
@@ -207,7 +207,7 @@ export default async function CategoryPage({
                   <div
                     style={{
                       fontSize: "0.75rem",
-                      color: "#888",
+                      color: "var(--plt-text-muted)",
                       marginBottom: "0.25rem",
                     }}
                   >
@@ -218,7 +218,7 @@ export default async function CategoryPage({
                       fontWeight: "bold",
                       fontSize: "1.125rem",
                       marginBottom: "0.5rem",
-                      color: "#fff",
+                      color: "var(--plt-text)",
                     }}
                   >
                     {product.name.de}
@@ -236,7 +236,7 @@ export default async function CategoryPage({
                         style={{
                           fontSize: "1.5rem",
                           fontWeight: "bold",
-                          color: "#fff",
+                          color: "var(--plt-text)",
                         }}
                       >
                         {formatEuro(preis(product), "de")}
@@ -247,7 +247,7 @@ export default async function CategoryPage({
                         href={`/product/${product.id || product.sku}`}
                         style={{
                           padding: "0.5rem 1rem",
-                          background: "#d4af37",
+                          background: "var(--plt-brand)",
                           color: "#000",
                           borderRadius: "8px",
                           fontSize: "0.875rem",
@@ -263,13 +263,13 @@ export default async function CategoryPage({
                         href={`/product/${product.sku}`}
                         style={{
                           padding: "0.5rem 1rem",
-                          background: "#222",
-                          color: "#fff",
+                          background: "var(--plt-surface-high)",
+                          color: "var(--plt-text)",
                           borderRadius: "8px",
                           fontSize: "0.875rem",
                           fontWeight: 600,
                           textDecoration: "none",
-                          border: "1px solid #444",
+                          border: "1px solid var(--plt-border-mid)",
                           display: "inline-block",
                         }}
                       >
@@ -281,9 +281,9 @@ export default async function CategoryPage({
                     style={{
                       marginTop: "0.75rem",
                       paddingTop: "0.75rem",
-                      borderTop: "1px solid #333",
+                      borderTop: "1px solid var(--plt-border-mid)",
                       fontSize: "0.75rem",
-                      color: "#888",
+                      color: "var(--plt-text-muted)",
                     }}
                   >
                     {product.blank.replace(

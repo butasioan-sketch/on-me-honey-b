@@ -613,7 +613,7 @@ textarea {
 
 .plt-footer-social-btn:hover {
   color: var(--plt-text);
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: var(--plt-border-brand);
   opacity: 1;
 }
 
@@ -622,7 +622,7 @@ textarea {
   padding: 0.5rem 1.1rem;
   border-radius: var(--plt-r-full);
   border: 1px solid var(--plt-border-mid);
-  color: #aaa;
+  color: var(--plt-text-secondary);
   text-decoration: none;
   font-size: 0.82rem;
   font-weight: 500;
@@ -634,7 +634,7 @@ textarea {
 
 .plt-footer-link:hover {
   color: var(--plt-text);
-  border-color: rgba(255, 255, 255, 0.28);
+  border-color: var(--plt-border-brand);
   opacity: 1;
 }
 
