@@ -71,11 +71,14 @@ export function Mittelbuehne({
   ruhig,
   bewegt,
   akzent,
+  onGreifen,
 }: {
   sku: string | null;
   ruhig: boolean;
   bewegt: boolean;
   akzent: string;
+  /** Startseite: Produkt mit dem Finger drehen (Jonny 15.12.); sperrt solange das Bahn-Ziehen */
+  onGreifen?: () => void;
 }) {
   const invalidate = useThree((s) => s.invalidate);
   // gezeigtes Modell und das, das gerade nachkommt
@@ -87,6 +90,38 @@ export function Mittelbuehne({
   const phase = useRef<"steht" | "ab" | "auf">("steht");
   const t = useRef(1);
   const dreh = useRef(0);
+  // Anfassen: Ziehen dreht das Produkt, beim Loslassen läuft es mit Schwung aus
+  const schwung = useRef(0);
+  const griff = useRef<{ x: number; t: number } | null>(null);
+  const greifen = (e: { clientX: number }) => {
+    if (!onGreifen) return;
+    onGreifen();
+    griff.current = { x: e.clientX, t: performance.now() };
+    schwung.current = 0;
+    const zieh = (ev: PointerEvent) => {
+      const g = griff.current;
+      if (!g) return;
+      const dx = ev.clientX - g.x;
+      const jetzt = performance.now();
+      const w = dx * 0.012;
+      dreh.current += w;
+      schwung.current = w / Math.max(0.008, (jetzt - g.t) / 1000);
+      griff.current = { x: ev.clientX, t: jetzt };
+      if (halter.current) halter.current.rotation.y = dreh.current;
+      invalidate();
+    };
+    const los = () => {
+      griff.current = null;
+      if (ruhig) schwung.current = 0;
+      window.removeEventListener("pointermove", zieh);
+      window.removeEventListener("pointerup", los);
+      window.removeEventListener("pointercancel", los);
+      invalidate();
+    };
+    window.addEventListener("pointermove", zieh);
+    window.addEventListener("pointerup", los);
+    window.addEventListener("pointercancel", los);
+  };
 
   useEffect(() => {
     if (!sku) return;
@@ -200,8 +235,15 @@ export function Mittelbuehne({
       licht.current.opacity = Math.max(0.25, licht.current.opacity - d);
       weiter = true;
     }
+    // Schwung nach dem Loslassen klingt ab
+    if (!griff.current && Math.abs(schwung.current) > 0.02) {
+      dreh.current += schwung.current * d;
+      schwung.current *= Math.exp(-d * 2.6);
+      h.rotation.y = dreh.current;
+      weiter = true;
+    } else if (!griff.current) schwung.current = 0;
     // Champion dreht sich langsam, solange die Szene ohnehin läuft
-    if (bewegt && !ruhig) {
+    if (bewegt && !ruhig && !griff.current) {
       dreh.current += d * 0.35;
       h.rotation.y = dreh.current;
     }
@@ -253,6 +295,25 @@ export function Mittelbuehne({
         distance={9}
         decay={1.2}
       />
+      {onGreifen && (
+        // unsichtbare Griff-Fläche um das Produkt
+        <mesh
+          position={[0, y0 + PRODUKT_GROESSE * 0.5, 0]}
+          onPointerDown={(e) => greifen(e.nativeEvent)}
+          onPointerOver={() => (document.body.style.cursor = "grab")}
+          onPointerOut={() => (document.body.style.cursor = "")}
+        >
+          <cylinderGeometry
+            args={[PODEST_R, PODEST_R, PRODUKT_GROESSE * 1.1, 20]}
+          />
+          <meshBasicMaterial
+            transparent
+            opacity={0}
+            depthWrite={false}
+            colorWrite={false}
+          />
+        </mesh>
+      )}
       <group position={[0, y0, 0]}>
         <group ref={halter}>{gezeigt && <primitive object={gezeigt} />}</group>
       </group>

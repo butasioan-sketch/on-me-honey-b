@@ -42,6 +42,7 @@ export default function ProduktGalaxie({
   kicker,
   ebene = "h1",
   cryptex = false,
+  fokus = false,
 }: {
   ringe: GalaxieRing[];
   startRing?: number;
@@ -55,6 +56,10 @@ export default function ProduktGalaxie({
   /** Startseite (Jonny 01.12.2026): Kategorien als Cryptex-Scheiben über der Umlaufbahn;
    *  eine Scheibe wählen kippt sie zur Bahn mit allen Produkten der Kategorie. */
   cryptex?: boolean;
+  /** Startseite (Jonny 15.12.2026, Mockup v2): nur das Produkt zählt. Titel nur für
+   *  Screenreader, keine Preiskarte, keine Kategorie-Pillen; unter der Bühne nur Name,
+   *  „Gestalten →“ und „Bewegung anhalten“. Die Pfeile sitzen links und rechts der Scheibe. */
+  fokus?: boolean;
 }) {
   const maxProRing = einzeln || cryptex ? 40 : 8;
   const [aktiv, setAktiv] = useState(startRing);
@@ -253,7 +258,7 @@ export default function ProduktGalaxie({
   return (
     <section
       ref={sektion}
-      className={`galaxie${einzeln ? " galaxie-einzeln" : ""}${cryptex ? " galaxie-cryptex" : ""}`}
+      className={`galaxie${einzeln ? " galaxie-einzeln" : ""}${cryptex ? " galaxie-cryptex" : ""}${fokus ? " galaxie-fokus" : ""}`}
       aria-roledescription={cryptex ? "Produkt-Cryptex" : "Produkt-Galaxie"}
       aria-label={titel}
       aria-describedby={`${hilfeId}`}
@@ -282,7 +287,7 @@ export default function ProduktGalaxie({
       }}
     >
       {/* Zone 1: Titel */}
-      <header className="galaxie-kopf">
+      <header className={fokus ? "sr-only" : "galaxie-kopf"}>
         <p className="galaxie-kicker">{kicker}</p>
         {ebene === "h1" ? (
           <h1 className="galaxie-titel">{titel}</h1>
@@ -316,6 +321,7 @@ export default function ProduktGalaxie({
               sichtbar={sichtbar}
               reise={cryptex ? "cryptex" : `${aktiv}-${vorne[aktiv] ?? 0}`}
               buehneSku={produkt?.sku}
+              fokus={fokus}
               onWaehle={waehle}
               cryptex={
                 cryptex
@@ -331,141 +337,197 @@ export default function ProduktGalaxie({
             />
           </BuehnenSchutz>
         </div>
-      </div>
-
-      {/* Zone 3: Produktkarte, Kategorien, Hinweis */}
-      <div className="galaxie-fuss">
-        {produkt && ziel && (
-          <div className="galaxie-zeile">
+        {fokus && produkt && (
+          <>
             <button
               type="button"
-              className="galaxie-pfeil"
+              className="galaxie-pfeil galaxie-pfeil-links"
               aria-label="Vorheriges Produkt"
               onClick={() => weiter(-1)}
             >
               <span aria-hidden="true">‹</span>
             </button>
-            <div
-              // neue Kategorie: Karte blendet ein, während die Scheibe sich entfaltet
-              key={cryptex ? aktiv : undefined}
-              className="galaxie-karte"
-              data-testid="galaxie-karte"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                className="galaxie-karte-bild"
-                src={produkt.medaillon}
-                alt=""
-                width={88}
-                height={88}
-              />
-              <div className="galaxie-karte-text">
-                {!einzeln && (
-                  <p className="galaxie-karte-kat">
-                    {cryptex ? (
-                      <Link href={`/categories/${ringe[aktiv].id}`}>
-                        {ringe[aktiv].name} ·{" "}
-                        {produkteText(ringe[aktiv].anzahl)}
-                      </Link>
-                    ) : (
-                      <>
-                        {ringe[aktiv].name} ·{" "}
-                        {produkteText(ringe[aktiv].anzahl)}
-                      </>
-                    )}
-                  </p>
-                )}
-                <p className="galaxie-karte-name">{produkt.name}</p>
-                <p className="galaxie-karte-preis">
-                  {formatEuro(produkt.preis, "de")}
-                </p>
-                <p className="galaxie-karte-pangv">
-                  Endpreis · § 19 UStG keine USt. · zzgl.{" "}
-                  <Link href="/versand">Versandkosten</Link>
-                </p>
-                <p className="galaxie-farben">
-                  {produkt.farben.map((f) => (
-                    <i
-                      key={f}
-                      className={`galaxie-farbe galaxie-farbe-${f}`}
-                      aria-hidden="true"
-                    />
-                  ))}
-                  {produkt.farben.map((f) => FARBE[f]).join(" · ")}
-                  {!produkt.kaufbar && <em>Bald verfügbar</em>}
-                </p>
-              </div>
-              <Link href={ziel.href} className="galaxie-knopf">
-                {ziel.text}
-              </Link>
-            </div>
             <button
               type="button"
-              className="galaxie-pfeil"
+              className="galaxie-pfeil galaxie-pfeil-rechts"
               aria-label="Nächstes Produkt"
               onClick={() => weiter(1)}
             >
               <span aria-hidden="true">›</span>
             </button>
-          </div>
+          </>
         )}
-
-        <nav className="galaxie-kategorien" aria-label="Kategorien">
-          {ringe.map((r, i) =>
-            einzeln ? (
-              <Link
-                key={r.id}
-                href={`/categories/${r.id}`}
-                className={`galaxie-pille${i === aktiv ? " aktiv" : ""}`}
-                aria-current={i === aktiv ? "page" : undefined}
-              >
-                {r.name}
-              </Link>
-            ) : (
-              <button
-                key={r.id}
-                type="button"
-                className={`galaxie-pille${i === aktiv ? " aktiv" : ""}`}
-                aria-pressed={i === aktiv}
-                onClick={() => kategorie(i)}
-              >
-                {r.name}
-                {cryptex && (
-                  <span className="galaxie-pille-zahl"> · {r.anzahl}</span>
-                )}
-              </button>
-            ),
-          )}
-        </nav>
-
-        <div className="galaxie-unten">
-          <p className="galaxie-hinweis" aria-hidden="true">
-            {cryptex
-              ? "Scheibe wählen · Bahn ziehen oder Pfeile nutzen"
-              : "Zum Drehen ziehen oder wischen"}
-          </p>
-          {!einzeln && (
-            <button
-              type="button"
-              className="galaxie-pause"
-              aria-pressed={angehalten}
-              onClick={() => setAngehalten((a) => !a)}
-            >
-              {angehalten ? "Bewegung fortsetzen" : "Bewegung anhalten"}
-            </button>
-          )}
-        </div>
-        <p id={hilfeId} className="sr-only">
-          {einzeln
-            ? "Pfeiltasten links und rechts wechseln das Produkt."
-            : "Pfeiltasten links und rechts wechseln das Produkt, hoch und runter die Kategorie."}
-        </p>
-        <p className="sr-only" role="status">
-          {produkt
-            ? `${einzeln ? "" : `${ringe[aktiv].name}, ${produkteText(ringe[aktiv].anzahl)}. `}Produkt ${(vorne[aktiv] ?? 0) + 1} von ${n}: ${produkt.name}, ${formatEuro(produkt.preis, "de")}`
-            : ""}
-        </p>
       </div>
+
+      {fokus && (
+        <div className="galaxie-fokus-fuss">
+          {produkt && (
+            <div
+              key={aktiv}
+              className="galaxie-fokus-karte"
+              data-testid="galaxie-karte"
+            >
+              <p className="galaxie-karte-name">{produkt.name}</p>
+              <Link href={produkt.href} className="galaxie-knopf">
+                Gestalten
+              </Link>
+            </div>
+          )}
+          <button
+            type="button"
+            className="galaxie-pause"
+            aria-pressed={angehalten}
+            onClick={() => setAngehalten((a) => !a)}
+          >
+            {angehalten ? "Bewegung fortsetzen" : "Bewegung anhalten"}
+          </button>
+          <p id={hilfeId} className="sr-only">
+            Pfeiltasten links und rechts wechseln das Produkt, hoch und runter
+            die Kategorie.
+          </p>
+          <p className="sr-only" role="status">
+            {produkt
+              ? `${ringe[aktiv].name}, ${produkteText(ringe[aktiv].anzahl)}. Produkt ${(vorne[aktiv] ?? 0) + 1} von ${n}: ${produkt.name}`
+              : ""}
+          </p>
+        </div>
+      )}
+
+      {/* Zone 3: Produktkarte, Kategorien, Hinweis */}
+      {!fokus && (
+        <div className="galaxie-fuss">
+          {produkt && ziel && (
+            <div className="galaxie-zeile">
+              <button
+                type="button"
+                className="galaxie-pfeil"
+                aria-label="Vorheriges Produkt"
+                onClick={() => weiter(-1)}
+              >
+                <span aria-hidden="true">‹</span>
+              </button>
+              <div
+                // neue Kategorie: Karte blendet ein, während die Scheibe sich entfaltet
+                key={cryptex ? aktiv : undefined}
+                className="galaxie-karte"
+                data-testid="galaxie-karte"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  className="galaxie-karte-bild"
+                  src={produkt.medaillon}
+                  alt=""
+                  width={88}
+                  height={88}
+                />
+                <div className="galaxie-karte-text">
+                  {!einzeln && (
+                    <p className="galaxie-karte-kat">
+                      {cryptex ? (
+                        <Link href={`/categories/${ringe[aktiv].id}`}>
+                          {ringe[aktiv].name} ·{" "}
+                          {produkteText(ringe[aktiv].anzahl)}
+                        </Link>
+                      ) : (
+                        <>
+                          {ringe[aktiv].name} ·{" "}
+                          {produkteText(ringe[aktiv].anzahl)}
+                        </>
+                      )}
+                    </p>
+                  )}
+                  <p className="galaxie-karte-name">{produkt.name}</p>
+                  <p className="galaxie-karte-preis">
+                    {formatEuro(produkt.preis, "de")}
+                  </p>
+                  <p className="galaxie-karte-pangv">
+                    Endpreis · § 19 UStG keine USt. · zzgl.{" "}
+                    <Link href="/versand">Versandkosten</Link>
+                  </p>
+                  <p className="galaxie-farben">
+                    {produkt.farben.map((f) => (
+                      <i
+                        key={f}
+                        className={`galaxie-farbe galaxie-farbe-${f}`}
+                        aria-hidden="true"
+                      />
+                    ))}
+                    {produkt.farben.map((f) => FARBE[f]).join(" · ")}
+                    {!produkt.kaufbar && <em>Bald verfügbar</em>}
+                  </p>
+                </div>
+                <Link href={ziel.href} className="galaxie-knopf">
+                  {ziel.text}
+                </Link>
+              </div>
+              <button
+                type="button"
+                className="galaxie-pfeil"
+                aria-label="Nächstes Produkt"
+                onClick={() => weiter(1)}
+              >
+                <span aria-hidden="true">›</span>
+              </button>
+            </div>
+          )}
+
+          <nav className="galaxie-kategorien" aria-label="Kategorien">
+            {ringe.map((r, i) =>
+              einzeln ? (
+                <Link
+                  key={r.id}
+                  href={`/categories/${r.id}`}
+                  className={`galaxie-pille${i === aktiv ? " aktiv" : ""}`}
+                  aria-current={i === aktiv ? "page" : undefined}
+                >
+                  {r.name}
+                </Link>
+              ) : (
+                <button
+                  key={r.id}
+                  type="button"
+                  className={`galaxie-pille${i === aktiv ? " aktiv" : ""}`}
+                  aria-pressed={i === aktiv}
+                  onClick={() => kategorie(i)}
+                >
+                  {r.name}
+                  {cryptex && (
+                    <span className="galaxie-pille-zahl"> · {r.anzahl}</span>
+                  )}
+                </button>
+              ),
+            )}
+          </nav>
+
+          <div className="galaxie-unten">
+            <p className="galaxie-hinweis" aria-hidden="true">
+              {cryptex
+                ? "Scheibe wählen · Bahn ziehen oder Pfeile nutzen"
+                : "Zum Drehen ziehen oder wischen"}
+            </p>
+            {!einzeln && (
+              <button
+                type="button"
+                className="galaxie-pause"
+                aria-pressed={angehalten}
+                onClick={() => setAngehalten((a) => !a)}
+              >
+                {angehalten ? "Bewegung fortsetzen" : "Bewegung anhalten"}
+              </button>
+            )}
+          </div>
+          <p id={hilfeId} className="sr-only">
+            {einzeln
+              ? "Pfeiltasten links und rechts wechseln das Produkt."
+              : "Pfeiltasten links und rechts wechseln das Produkt, hoch und runter die Kategorie."}
+          </p>
+          <p className="sr-only" role="status">
+            {produkt
+              ? `${einzeln ? "" : `${ringe[aktiv].name}, ${produkteText(ringe[aktiv].anzahl)}. `}Produkt ${(vorne[aktiv] ?? 0) + 1} von ${n}: ${produkt.name}, ${formatEuro(produkt.preis, "de")}`
+              : ""}
+          </p>
+        </div>
+      )}
     </section>
   );
 }

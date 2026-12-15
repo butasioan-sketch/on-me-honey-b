@@ -47,6 +47,8 @@ const PODEST_VORN = new THREE.Color("#a6843c");
 const AUTO = 0.06;
 /** Startseite: Produktbahn und Bühne 40 % größer (Jonny 14.12.2026) */
 const BUEHNE_S = 1.4;
+/** Fokus-Startseite: Champion zusätzlich größer, er steht vorn an der Ellipse */
+const FOKUS_S = 1.3;
 const SONNE = {
   gesamt: { y: 1.1, scale: 0.82 },
   kategorie: { y: 0.85, scale: 0.65 },
@@ -72,6 +74,8 @@ export interface SzeneProps {
    *  gewählte Scheibe die Umlaufbahn ihrer Produkte. */
   /** Startseite: SKU des Produkts, das gerade vorn steht (Mittelbühne) */
   buehneSku?: string;
+  /** Startseite Mockup v2: Nachbarn nach außen kleiner/blasser, vorn steht nur der Champion */
+  fokus?: boolean;
   cryptex?: {
     /** Klick auf eine Scheibe wählt ihre Kategorie */
     onScheibe: (ring: number) => void;
@@ -108,12 +112,15 @@ function KameraPassung({
   einzeln,
   zielRef,
   cryptexB,
+  fokus = false,
 }: {
   rMax: number;
   einzeln: boolean;
   zielRef: MutableRefObject<KameraZiel | null>;
   /** Breite des geschlossenen Cryptex (dann wird er statt der Bahnen eingepasst) */
   cryptexB?: number;
+  /** Startseite: im Hochformat nur Champion + direkte Nachbarn einpassen (Rest darf raus) */
+  fokus?: boolean;
 }) {
   const { size, invalidate, get } = useThree();
   useEffect(() => {
@@ -122,16 +129,27 @@ function KameraPassung({
     const logoOben = sonne.y + sonne.scale * 1.35;
     const vorneMedaillon = einzeln ? 1.3 : 1.15;
     const R = CRYPTEX.R * 1.12;
+    const hochformat = size.width < size.height * 0.95;
+    const bahnX = rMax * BUEHNE_S * (fokus && hochformat ? 0.55 : 1.18);
     // Cryptex oben und Bahn darunter passen gemeinsam ins Bild
     const punkte = cryptexB
       ? [
           new THREE.Vector3(-cryptexB / 2, CRYPTEX_Y, 0),
           new THREE.Vector3(cryptexB / 2, CRYPTEX_Y, 0),
           new THREE.Vector3(0, CRYPTEX_Y + R, 0),
-          new THREE.Vector3(-rMax * 1.18 * BUEHNE_S, 0.45 * BUEHNE_S, 0),
-          new THREE.Vector3(rMax * 1.18 * BUEHNE_S, 0.45 * BUEHNE_S, 0),
+          new THREE.Vector3(-bahnX, 0.45 * BUEHNE_S, 0),
+          new THREE.Vector3(bahnX, 0.45 * BUEHNE_S, 0),
           new THREE.Vector3(0, 1.25 * BUEHNE_S, rMax * ARM_E * BUEHNE_S),
           new THREE.Vector3(0, -0.15 * BUEHNE_S, rMax * ARM_E * BUEHNE_S),
+          ...(fokus
+            ? [
+                new THREE.Vector3(
+                  0,
+                  1.6 * FOKUS_S * BUEHNE_S,
+                  rMax * ARM_E * 0.8 * BUEHNE_S,
+                ),
+              ]
+            : []),
         ]
       : [
           new THREE.Vector3(-rMax * (einzeln ? 1.22 : 1.02), 0.45, 0),
@@ -185,6 +203,7 @@ function KameraPassung({
     invalidate,
     zielRef,
     cryptexB,
+    fokus,
   ]);
   return null;
 }
@@ -403,6 +422,7 @@ function Ring({
   onWaehle,
   kreis = false,
   akzent,
+  fokus = false,
 }: {
   ring: GalaxieRing;
   index: number;
@@ -417,6 +437,7 @@ function Ring({
   /** Cryptex: geschlossene Ellipse um das Logo statt offenem Arm */
   kreis?: boolean;
   akzent?: string;
+  fokus?: boolean;
 }) {
   const r = kreis ? CRYPTEX_BAHN : radius(einzeln ? 0 : index, einzeln);
   const liste = ring.produkte.slice(0, maxProRing);
@@ -437,8 +458,13 @@ function Ring({
       g.position.set(lage.x, lage.y, lage.z);
       const vorne = lage.vorne; // 0 hinten … 1 vorne
       const nah = vorne * vorne;
+      // Fokus: der vordere Platz gehört dem Champion auf dem Podest, die Nachbarn
+      // werden nach außen deutlich kleiner (Mockup v2: 190/140/100 px).
+      const mitte = fokus ? Math.max(0, (vorne - 0.93) / 0.07) : 0;
       const s = kreis
-        ? (0.42 + nah * 0.55) * dichte
+        ? fokus
+          ? (0.22 + nah * nah * 1.05) * Math.max(dichte, 0.72) * (1 - mitte)
+          : (0.42 + nah * 0.55) * dichte
         : einzeln
           ? (0.5 + nah * 0.95) * dichte
           : hell
@@ -481,9 +507,14 @@ function Ring({
           .lerp(PODEST_VORN, hell ? nah : vorne * 0.25);
         podMat.opacity = hell ? 0.14 + nah * 0.28 : 0.06 + vorne * 0.06;
       }
-      if (muenzMat) muenzMat.opacity = 0.35 + nah * 0.55;
+      if (muenzMat)
+        muenzMat.opacity = fokus ? 0.2 + nah * nah * 0.75 : 0.35 + nah * 0.55;
       if (bildMat) {
-        const o = hell ? 0.3 + nah * 0.7 : 0.14 + vorne * 0.18;
+        const o = fokus
+          ? 0.12 + nah * nah * 0.88
+          : hell
+            ? 0.3 + nah * 0.7
+            : 0.14 + vorne * 0.18;
         bildMat.opacity = o;
         bildMat.transparent = true;
         bildMat.depthWrite = nah > 0.7;
@@ -860,6 +891,7 @@ export default function GalaxieSzene(props: SzeneProps) {
           einzeln={alsEinzeln}
           zielRef={kameraZiel}
           cryptexB={cryptex ? cryptexBreite(ringe.length) : undefined}
+          fokus={props.fokus}
         />
         <KameraReise
           zielRef={kameraZiel}
@@ -916,12 +948,20 @@ export default function GalaxieSzene(props: SzeneProps) {
             {/* Mitte = Produktbühne der Arena (Jonny 14.12.2026): statt Logo und Sonne
                 steht das Produkt, das gerade vorn ist, auf dem Podest */}
             <group scale={BUEHNE_S}>
-              <Mittelbuehne
-                sku={props.buehneSku ?? null}
-                ruhig={ruhig}
-                bewegt={bewegt && !zahlung}
-                akzent={akzent}
-              />
+              {/* Fokus (Mockup v2): der Champion steht vorn am Rand der Ellipse und ist so
+                  groß wie der Cryptex; man kann ihn mit dem Finger drehen. */}
+              <group
+                position={[0, 0, props.fokus ? CRYPTEX_BAHN * ARM_E * 0.8 : 0]}
+                scale={props.fokus ? FOKUS_S : 1}
+              >
+                <Mittelbuehne
+                  sku={props.buehneSku ?? null}
+                  ruhig={ruhig}
+                  bewegt={bewegt && !zahlung}
+                  akzent={akzent}
+                  onGreifen={props.fokus ? cryptex.onScheibeRunter : undefined}
+                />
+              </group>
             </group>
             <Cryptex
               ringe={ringe}
@@ -951,6 +991,7 @@ export default function GalaxieSzene(props: SzeneProps) {
                   onWaehle={(_, k) => onWaehle(aktiv, k)}
                   kreis
                   akzent={akzent}
+                  fokus={props.fokus}
                 />
               </Entfalten>
             </group>

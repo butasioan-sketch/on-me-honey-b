@@ -55,19 +55,24 @@ test("galaxy gives the scene its own space on desktop and mobile @smoke", async 
   const galaxy = page.getByTestId("produkt-galaxie");
   const scene = galaxy.locator(".galaxie-buehne");
   const card = galaxy.getByTestId("galaxie-karte");
+  // Fokus-Startseite: Name + „Gestalten“ stehen unter der Bühne (Desktop und Mobil)
   const desktopScene = (await scene.boundingBox())!;
   const desktopCard = (await card.boundingBox())!;
-  expect(Math.round(desktopScene.height)).toBeGreaterThanOrEqual(180);
-  expect(Math.round(desktopCard.x)).toBeGreaterThanOrEqual(
-    Math.round(desktopScene.x + desktopScene.width),
+  expect(Math.round(desktopScene.height)).toBeGreaterThanOrEqual(400);
+  expect(Math.round(desktopCard.y)).toBeGreaterThanOrEqual(
+    Math.round(desktopScene.y + desktopScene.height) - 12,
   );
+  await expect(
+    galaxy.getByRole("navigation", { name: "Kategorien" }),
+  ).toHaveCount(0);
+  await expect(card).not.toContainText("€");
 
   await page.setViewportSize({ width: 390, height: 720 });
   const mobileScene = (await scene.boundingBox())!;
   const mobileCard = (await card.boundingBox())!;
-  expect(Math.round(mobileScene.height)).toBeGreaterThanOrEqual(180);
+  expect(Math.round(mobileScene.height)).toBeGreaterThanOrEqual(300);
   expect(Math.round(mobileCard.y)).toBeGreaterThanOrEqual(
-    Math.round(mobileScene.y + mobileScene.height),
+    Math.round(mobileScene.y + mobileScene.height) - 12,
   );
   await expect(card.locator("a.galaxie-knopf")).toBeVisible();
 });
@@ -131,7 +136,7 @@ test("fast clicks during the turn animation move exactly one product each @smoke
   await expect(name).toHaveText(ringe[0].produkte[1].name);
 });
 
-test("home cryptex: a disc picks its category, the orbit turns, the card links the product @smoke", async ({
+test("home cryptex: keyboard picks the category, the orbit turns, the name links the product @smoke", async ({
   page,
 }) => {
   await page.goto("/");
@@ -141,25 +146,17 @@ test("home cryptex: a disc picks its category, the orbit turns, the card links t
   const name = karte.locator(".galaxie-karte-name");
   // Beim Laden ist die erste Scheibe offen
   await expect(name).toHaveText(ringe[0].produkte[0].name);
-  await expect(karte.locator(".galaxie-karte-kat a")).toHaveAttribute(
-    "href",
-    `/categories/${ringe[0].id}`,
-  );
-  // Scheibe (Pille) wählen: Bahn dieser Kategorie, vorderes Produkt mit Preis und Link
-  await g
-    .getByRole("navigation", { name: "Kategorien" })
-    .getByRole("button", { name: ringe[2].name })
-    .click();
+  // Scheibe per Tastatur wählen: Bahn dieser Kategorie, vorderes Produkt mit Link, kein Preis
+  await g.focus();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
   await expect(name).toHaveText(ringe[2].produkte[0].name);
-  await expect(karte).toContainText(euro(ringe[2].produkte[0].preis));
+  await expect(karte).not.toContainText(euro(ringe[2].produkte[0].preis));
   await expect(karte.locator("a.galaxie-knopf")).toHaveAttribute(
     "href",
     ringe[2].produkte[0].href,
   );
-  await expect(karte.locator(".galaxie-karte-kat a")).toHaveAttribute(
-    "href",
-    `/categories/${ringe[2].id}`,
-  );
+  await expect(karte.locator("a.galaxie-knopf")).toHaveText("Gestalten");
   // Pfeil dreht die Bahn um genau ein Produkt
   await g.getByRole("button", { name: "Nächstes Produkt" }).click();
   await expect(name).toHaveText(ringe[2].produkte[1].name);
