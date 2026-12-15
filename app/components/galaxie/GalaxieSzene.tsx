@@ -48,7 +48,7 @@ const AUTO = 0.06;
 /** Startseite: Produktbahn und Bühne 40 % größer (Jonny 14.12.2026) */
 const BUEHNE_S = 1.4;
 /** Fokus-Startseite: Champion zusätzlich größer, er steht vorn an der Ellipse */
-const FOKUS_S = 1.3;
+const FOKUS_S = 1.43; // +10 % (Jonny 15.12. abends)
 const SONNE = {
   gesamt: { y: 1.1, scale: 0.82 },
   kategorie: { y: 0.85, scale: 0.65 },
@@ -502,7 +502,7 @@ function Ring({
       const mitte = fokus ? Math.max(0, (vorne - 0.93) / 0.07) : 0;
       const s = kreis
         ? fokus
-          ? (0.22 + nah * nah * 1.05) * Math.max(dichte, 0.72) * (1 - mitte)
+          ? (0.24 + nah * nah * 1.16) * Math.max(dichte, 0.72) * (1 - mitte)
           : (0.42 + nah * 0.55) * dichte
         : einzeln
           ? (0.5 + nah * 0.95) * dichte
@@ -686,7 +686,7 @@ function CryptexUhr({
   useFrame((_, dt) => {
     if (ruhig) roh.current = 1;
     else if (roh.current < 1) {
-      roh.current = Math.min(1, roh.current + Math.min(dt, 0.25) / 1.2);
+      roh.current = Math.min(1, roh.current + Math.min(dt, 0.25) / 1.6);
     }
     const x = roh.current;
     fortschrittRef.current =
@@ -846,6 +846,126 @@ function Entfalten({
   return <group ref={g}>{children}</group>;
 }
 
+/** Gyroskop (Jonny 15.12.2026): Kategorie und Produkte hängen wie in einer Kardan-
+ *  aufhängung zusammen. Beim Wechsel kippt die Bahn steil weg, präzediert um die Hochachse
+ *  und nutiert gedämpft in die Waagerechte – wie ein Kreisel, der sich fängt.
+ *  Am Ende (fortschritt = 1) ist alles exakt null: die Einrastung der Produkte bleibt gültig. */
+function Gyroskop({
+  fortschrittRef,
+  richtungRef,
+  ruhig,
+  children,
+}: {
+  fortschrittRef: MutableRefObject<number>;
+  richtungRef: MutableRefObject<number>;
+  ruhig: boolean;
+  children: ReactNode;
+}) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const h = g.current;
+    if (!h) return;
+    const p = ruhig ? 1 : Math.max(0, Math.min(1, fortschrittRef.current));
+    const u = 1 - p;
+    const r = richtungRef.current || 1;
+    // gedämpfte Nutation: Amplitude fällt mit u², Frequenz steigt leicht (Kreisel fängt sich)
+    const daempf = Math.pow(u, 1.4);
+    h.rotation.set(
+      daempf * 1.15 * Math.cos(p * Math.PI * 3.2),
+      -r * daempf * Math.PI * 0.9,
+      r * daempf * 0.55 * Math.sin(p * Math.PI * 4.1),
+    );
+  });
+  return <group ref={g}>{children}</group>;
+}
+
+/** Kardanringe um den Champion: drei feine Goldreifen, die beim Kategoriewechsel um
+ *  verschiedene Achsen wirbeln und sich dann flach ums Podest legen. Im Ruhezustand
+ *  driften sie kaum merklich (nur wenn die Szene ohnehin läuft). */
+function Kardanringe({
+  fortschrittRef,
+  richtungRef,
+  akzent,
+  bewegt,
+  ruhig,
+}: {
+  fortschrittRef: MutableRefObject<number>;
+  richtungRef: MutableRefObject<number>;
+  akzent: string;
+  bewegt: boolean;
+  ruhig: boolean;
+}) {
+  const ringe = useRef<(THREE.Mesh | null)[]>([]);
+  const mat = useRef<THREE.MeshBasicMaterial>(null);
+  const zeit = useRef(0);
+  const geo = useMemo(
+    () =>
+      [0.98, 1.1, 1.22].map((r) => new THREE.TorusGeometry(r, 0.008, 6, 96)),
+    [],
+  );
+  useEffect(() => () => geo.forEach((x) => x.dispose()), [geo]);
+  useFrame((_, dt) => {
+    const p = ruhig ? 1 : Math.max(0, Math.min(1, fortschrittRef.current));
+    const u = 1 - p;
+    const r = richtungRef.current || 1;
+    if (bewegt && !ruhig) zeit.current += Math.min(dt, 0.1);
+    const t = zeit.current;
+    // Auslenkung: im Wechsel groß, im Ruhezustand ein Hauch
+    const w = u * u;
+    ringe.current.forEach((m, i) => {
+      if (!m) return;
+      const k = i + 1;
+      // flach liegend (−π/2 um X) ist die Ruhelage
+      m.rotation.set(
+        -Math.PI / 2 +
+          w * Math.PI * (0.5 + 0.22 * k) * Math.sin(p * Math.PI * (1.5 + k)) +
+          0.04 * Math.sin(t * 0.35 * k),
+        r * w * Math.PI * 0.8 * k,
+        w * Math.PI * 0.35 * Math.cos(p * Math.PI * (2 + k)) +
+          0.04 * Math.cos(t * 0.27 * k),
+      );
+      // im Wechsel heben sie sich mit dem Produkt, danach liegen sie auf Podesthöhe
+      m.position.y = 0.26 + w * (0.45 + 0.12 * k);
+    });
+    if (mat.current) mat.current.opacity = 0.32 + w * 0.6;
+  });
+  return (
+    <group>
+      {geo.map((x, i) => (
+        <mesh
+          key={i}
+          geometry={x}
+          ref={(m) => {
+            ringe.current[i] = m;
+          }}
+          raycast={() => null}
+        >
+          {i === 0 ? (
+            <meshBasicMaterial
+              ref={mat}
+              color={akzent}
+              transparent
+              opacity={0.32}
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
+              toneMapped={false}
+            />
+          ) : (
+            <meshBasicMaterial
+              color="#f3d27a"
+              transparent
+              opacity={0.28}
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
+              toneMapped={false}
+            />
+          )}
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 export default function GalaxieSzene(props: SzeneProps) {
   const {
     ringe,
@@ -878,7 +998,7 @@ export default function GalaxieSzene(props: SzeneProps) {
   }, []);
   const bewegt = sichtbar && !schwach && !ruhig && !einzeln && !angehalten;
   // Fokus-Startseite: Cryptex höher, damit der größere Champion frei darunter steht
-  const cryptexY = props.fokus ? CRYPTEX_Y + 0.85 : CRYPTEX_Y;
+  const cryptexY = props.fokus ? CRYPTEX_Y + 1.15 : CRYPTEX_Y;
   // Handys: weniger Pixel rendern (Akku, Wärme); Software-Grafik nur 1×
   const [grob] = useState(
     () => window.matchMedia?.("(pointer: coarse)").matches ?? false,
@@ -1003,6 +1123,15 @@ export default function GalaxieSzene(props: SzeneProps) {
                   akzent={akzent}
                   onGreifen={props.fokus ? cryptex.onScheibeRunter : undefined}
                 />
+                {props.fokus && (
+                  <Kardanringe
+                    fortschrittRef={fortschrittRef}
+                    richtungRef={richtungRef}
+                    akzent={akzent}
+                    bewegt={bewegt && !zahlung}
+                    ruhig={ruhig}
+                  />
+                )}
               </group>
             </group>
             <CryptexVersatz
@@ -1025,21 +1154,27 @@ export default function GalaxieSzene(props: SzeneProps) {
             </CryptexVersatz>
             <group scale={BUEHNE_S}>
               <Entfalten fortschrittRef={fortschrittRef}>
-                <Ring
-                  key={ringe[aktiv].id}
-                  ring={ringe[aktiv]}
-                  index={0}
-                  hell
-                  einzeln
-                  drehung={drehung}
-                  dreh={aktiv}
-                  maxProRing={maxProRing}
-                  bewegt={bewegt}
-                  onWaehle={(_, k) => onWaehle(aktiv, k)}
-                  kreis
-                  akzent={akzent}
-                  fokus={props.fokus}
-                />
+                <Gyroskop
+                  fortschrittRef={fortschrittRef}
+                  richtungRef={richtungRef}
+                  ruhig={ruhig}
+                >
+                  <Ring
+                    key={ringe[aktiv].id}
+                    ring={ringe[aktiv]}
+                    index={0}
+                    hell
+                    einzeln
+                    drehung={drehung}
+                    dreh={aktiv}
+                    maxProRing={maxProRing}
+                    bewegt={bewegt}
+                    onWaehle={(_, k) => onWaehle(aktiv, k)}
+                    kreis
+                    akzent={akzent}
+                    fokus={props.fokus}
+                  />
+                </Gyroskop>
               </Entfalten>
             </group>
           </>

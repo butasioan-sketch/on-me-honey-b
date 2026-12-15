@@ -134,6 +134,8 @@ export function Mittelbuehne({
             freigeben(gltf.scene);
             return;
           }
+          // schnelles Blättern: ein noch wartendes Modell wird ersetzt, also freigeben
+          if (naechstes.current) freigeben(naechstes.current);
           naechstes.current = einpassen(gltf.scene);
           // altes Modell versinkt erst, dann kommt das neue
           phase.current = ruhig ? "auf" : "ab";

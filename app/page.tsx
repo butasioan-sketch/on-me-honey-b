@@ -48,11 +48,11 @@ export default async function HomePage() {
 
       <SiteHeader />
 
-      <span id="main-content" tabIndex={-1} />
-
-      <HomeLocaleGate aus={aus}>
-        <HomeView locale="de" aus={aus} />
-      </HomeLocaleGate>
+      <main id="main-content" tabIndex={-1}>
+        <HomeLocaleGate aus={aus}>
+          <HomeView locale="de" aus={aus} />
+        </HomeLocaleGate>
+      </main>
     </div>
   );
 }

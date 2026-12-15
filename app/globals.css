@@ -166,6 +166,7 @@ a:focus-visible {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
@@ -1725,6 +1726,35 @@ button.galaxie-knopf {
   }
 }
 
+/* Startseite: die Bühne erscheint sofort (kein Auftritt/Scroll-Rang über dem WebGL-Canvas,
+   sonst teures Compositing und spätes LCP – Leistungs-Audit 15.12.2026) */
+#main-content:has(.galaxie-fokus),
+#main-content .galaxie-fokus {
+  animation: none;
+}
+/* Versandkosten-Link am Preis: Gold statt Browser-Blau (auf Schwarz kaum lesbar) */
+.glb-product a[href="/versand"] {
+  color: var(--gold-hell);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* Vertrauens-Kacheln: hatten kein Layout (Klasse ohne CSS) */
+.trust-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+@media (max-width: 900px) {
+  .trust-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 420px) {
+  .trust-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ── Cryptex-Walze in der Kopfleiste (Jonny 14.12.2026) ──────────────────────────────
    Die Navigation ist eine goldene Walze mit dunklen Scheiben. Beim Darüberfahren rollt die
    Beschriftung eine Stelle weiter (wie ein Zahlenschloss), die aktive Seite glüht golden. */
@@ -1914,7 +1944,6 @@ a:hover > .site-emblem {
   from {
     opacity: 0;
     transform: translateY(14px);
-    filter: blur(4px);
   }
 }
 /* Ränge: Abschnitte steigen beim Scrollen auf (nur wo Scroll-Animationen gehen) */
