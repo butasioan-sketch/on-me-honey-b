@@ -1,0 +1,72 @@
+# Tägliches, verschlüsseltes Backup der Shop-Datenbank (Jonny-OK 15.12.2026).
+# Dump aller Tabellen (Bestellungen, Designs, Bewertungen, Newsletter, Anfragen …) mit
+# pg_dump 17 (wie Neon), AES-256 verschlüsselt mit BACKUP_PASSPHRASE, 90 Tage als Artefakt.
+# Wiederherstellen:
+#   gh run download <run-id> -n bestell-backup-<datum> -D ./backup
+#   gpg --decrypt ./backup/onme-*.sql.gz.gpg | gunzip > onme.sql   (Passphrase: ~/.config/onme/backup-passphrase)
+name: Backup Bestellungen
+
+on:
+  schedule:
+    - cron: "17 3 * * *" # täglich 03:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-bestellungen
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Geheimnisse vorhanden?
+        env:
+          DB: ${{ secrets.BACKUP_DATABASE_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          test -n "$DB" || { echo "::error::BACKUP_DATABASE_URL fehlt"; exit 1; }
+          test -n "$PASS" || { echo "::error::BACKUP_PASSPHRASE fehlt"; exit 1; }
+
+      - name: Dump (pg_dump 17) und verschlüsseln
+        env:
+          DB: ${{ secrets.BACKUP_DATABASE_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          DATUM=$(date -u +%Y-%m-%d)
+          echo "DATUM=$DATUM" >> "$GITHUB_ENV"
+          mkdir -p out
+          docker run --rm -e DB postgres:17 \
+            pg_dump --no-owner --no-privileges --format=plain "$DB" \
+            | gzip -9 \
+            | gpg --batch --yes --symmetric --cipher-algo AES256 \
+                  --pinentry-mode loopback --passphrase-fd 3 \
+                  --output "out/onme-$DATUM.sql.gz.gpg" 3<<<"$PASS"
+          GROESSE=$(stat -c %s "out/onme-$DATUM.sql.gz.gpg")
+          echo "Verschlüsseltes Backup: $GROESSE Bytes"
+          # ein leerer Dump wäre kein Backup (gzip+gpg-Hülle allein ~100 Bytes)
+          test "$GROESSE" -gt 1000 || { echo "::error::Backup verdächtig klein"; exit 1; }
+
+      - name: Prüfen, dass das Backup lesbar ist (Tabellen vorhanden)
+        env:
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          for t in orders designs reviews; do
+            gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 \
+                --decrypt "out/onme-$DATUM.sql.gz.gpg" 3<<<"$PASS" \
+              | gunzip | grep -q "CREATE TABLE public.$t " \
+              || { echo "::error::Tabelle $t fehlt im Backup"; exit 1; }
+            echo "ok: $t"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bestell-backup-${{ env.DATUM }}
+          path: out/onme-*.sql.gz.gpg
+          retention-days: 90
+          if-no-files-found: error
