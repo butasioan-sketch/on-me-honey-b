@@ -34,6 +34,8 @@ import {
 import { CRYPTEX, Cryptex, cryptexBreite, scheibenX } from "./Cryptex";
 import { Mittelbuehne } from "./Mittelbuehne";
 import { akzentFuer, HONIG } from "@/lib/catalog/galaxie-farben";
+import { useSparmodus } from "@/lib/use-leistung";
+import { rendererIstSchwach, rendererName, stufeHerab } from "@/lib/leistung";
 
 /** Höhe der Cryptex-Achse über der Umlaufbahn */
 const CRYPTEX_Y = 3.05;
@@ -983,6 +985,8 @@ export default function GalaxieSzene(props: SzeneProps) {
   const fortschrittRef = useRef(0);
   const richtungRef = useRef(0);
   const [schwach, setSchwach] = useState(false);
+  // Sparmodus (lib/leistung.ts): Bewegung bleibt, aber weniger Pixel und Teilchen
+  const spar = useSparmodus();
   const [ruhig, setRuhig] = useState(false);
   // Die Zahlungsseite nutzt eine gesteuerte Uhr. Ein endloser Animationsrahmen
   // lässt page.clock.runFor nicht mehr zurückkommen.
@@ -1023,7 +1027,7 @@ export default function GalaxieSzene(props: SzeneProps) {
     <div style={{ position: "absolute", inset: 0 }} aria-hidden="true">
       <Canvas
         frameloop={bewegt && !zahlung ? "always" : "demand"}
-        dpr={schwach ? 1 : grob ? [1, 1.5] : [1, 1.75]}
+        dpr={schwach || spar ? 1 : grob ? [1, 1.5] : [1, 1.75]}
         camera={{ position: [0, 5, 11], fov: 40 }}
         gl={{
           antialias: true,
@@ -1032,18 +1036,9 @@ export default function GalaxieSzene(props: SzeneProps) {
         }}
         onCreated={({ gl }) => {
           gl.outputColorSpace = THREE.SRGBColorSpace;
-          try {
-            const ctx = gl.getContext();
-            const ext = ctx.getExtension("WEBGL_debug_renderer_info");
-            const name = String(
-              ext
-                ? ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL)
-                : ctx.getParameter(ctx.RENDERER),
-            );
-            setSchwach(/swiftshader|llvmpipe|software|softpipe/i.test(name));
-          } catch {
-            /* unbekannt → normal */
-          }
+          const name = rendererName(gl.getContext());
+          setSchwach(/swiftshader|llvmpipe|software|softpipe/i.test(name));
+          if (rendererIstSchwach(name)) stufeHerab();
         }}
         style={{ background: "transparent" }}
       >
@@ -1064,7 +1059,7 @@ export default function GalaxieSzene(props: SzeneProps) {
               ? {
                   fortschrittRef,
                   richtungRef,
-                  parallaxe: !grob && !angehalten,
+                  parallaxe: !grob && !spar && !angehalten,
                 }
               : undefined
           }
@@ -1084,13 +1079,17 @@ export default function GalaxieSzene(props: SzeneProps) {
         <Stars
           radius={70}
           depth={40}
-          count={schwach ? 900 : 2200}
+          count={schwach || spar ? 900 : 2200}
           factor={3}
           saturation={0}
           fade
           speed={0}
         />
-        <Staub rMax={rMax} schwach={schwach} bewegt={bewegt && !zahlung} />
+        <Staub
+          rMax={rMax}
+          schwach={schwach || spar}
+          bewegt={bewegt && !zahlung}
+        />
         {cryptex ? (
           <>
             <CryptexUhr
@@ -1104,7 +1103,7 @@ export default function GalaxieSzene(props: SzeneProps) {
                 farbe={akzent}
                 fortschrittRef={fortschrittRef}
                 bewegt={bewegt && !zahlung}
-                schwach={schwach || grob}
+                schwach={schwach || grob || spar}
               />
             )}
             {/* Mitte = Produktbühne der Arena (Jonny 14.12.2026): statt Logo und Sonne
