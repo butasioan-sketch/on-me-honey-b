@@ -230,6 +230,35 @@ const diff = (a, b) => {
       "Sparmodus: keine Glas-Unschärfe",
     );
     await c.close();
+    // Sprachen: Walze folgt der gewählten Sprache (RO/EN, 15.12.2026)
+    for (const [l, erwartet] of [
+      ["en", "Next product"],
+      ["ro", "Produsul următor"],
+    ]) {
+      c = await neu();
+      await c.addInitScript((x) => {
+        localStorage.setItem("on_me_honey_b_locale", x);
+        localStorage.setItem("onme-leistung", "spar");
+      }, l);
+      p = await c.newPage();
+      await p.goto(BASE + "/", {
+        waitUntil: "domcontentloaded",
+        timeout: 90000,
+      });
+      const knopf = p.getByRole("button", { name: erwartet }).first();
+      const da = await knopf.waitFor({ timeout: 60000 }).then(
+        () => true,
+        () => false,
+      );
+      const deutsch = await p
+        .getByRole("button", { name: "Nächstes Produkt" })
+        .count();
+      ok(
+        da && deutsch === 0,
+        `Sprache ${l}: Walze zeigt „${erwartet}“, kein Deutsch`,
+      );
+      await c.close();
+    }
   }
   // ── Produktseiten: 3D, Motiv landet, Ziehen, Zentrieren, Rückseite, 360°
   for (const sku of (process.env.SKUS || "1,027,098,051").split(",")) {
