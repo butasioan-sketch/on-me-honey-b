@@ -5,7 +5,7 @@
 
 export const ARM_E = 0.4;
 const ARM_STEIGUNG = 0.72;
-const ARM_BOGEN = 2.2;
+export const ARM_BOGEN = 2.2;
 const ARM_DREH = 0.85;
 
 export type V3 = { x: number; y: number; z: number };
