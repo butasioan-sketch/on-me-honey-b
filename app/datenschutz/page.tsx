@@ -94,11 +94,13 @@ export default function DatenschutzPage() {
           nach dem Hochladen vollständig. Bei bezahlten Bestellungen entfernen
           wir die Bilddaten (Motiv und Vorschau) 30 Tage nach dem Versand; bei
           älteren Bestellungen ohne gespeichertes Versanddatum 60 Tage nach der
-          Zahlung. Solange eine Bestellung geklärt wird (z. B. bei einer
-          Reklamation), bleiben die Bilddaten bis zum Abschluss erhalten. Die
-          Bestelldaten selbst (Beträge, Anschrift, Positionen) bewahren wir
-          wegen der gesetzlichen Aufbewahrungspflichten auf. Auf Anfrage löschen
-          wir Motive auch früher.
+          Zahlung. Bei stornierten Bestellungen entfernen wir sie 30 Tage nach
+          der Stornierung. Zusammen mit den Bilddaten löschen wir auch Texte,
+          die du für dein Motiv eingegeben hast. Solange eine Bestellung geklärt
+          wird (z. B. bei einer Reklamation), bleiben die Bilddaten bis zum
+          Abschluss erhalten. Die Bestelldaten selbst (Beträge, Anschrift,
+          Positionen) bewahren wir wegen der gesetzlichen Aufbewahrungspflichten
+          auf. Auf Anfrage löschen wir Motive auch früher.
         </p>
 
         <h2 style={S.h2}>Stripe (Zahlungsdienstleister)</h2>
