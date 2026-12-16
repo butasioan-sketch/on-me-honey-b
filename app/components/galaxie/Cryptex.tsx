@@ -40,8 +40,11 @@ export function cryptexBreite(n: number): number {
   return n * CRYPTEX.abstand + 2 * (CRYPTEX.kappe + CRYPTEX.spitze);
 }
 
-/** Drei Beschriftungsfelder rund um den Mantel: die sichtbare Vorderseite zeigt genau eins. */
-const FELDER = 3;
+/** Waben-Reaktor (Jonny 16.12.2026): jede Scheibe ist ein sechseckiges Prisma; jede der
+ *  sechs Flächen trägt ein Feld, die Vorderseite zeigt genau eins. */
+const FELDER = 6;
+/** Kanten der Prismen (Ecken des Sechsecks) */
+const SEITEN = 6;
 /** Drehung um die eigene Achse, damit ein Feld genau nach vorn zeigt. */
 const DREH_BASIS = -Math.PI / FELDER;
 
@@ -216,62 +219,76 @@ function mantelTextur(
   c.width = W;
   c.height = H;
   const g = c.getContext("2d")!;
-  // Grund: Pergament in der Mitte, Messingkanten an beiden Seiten
+  // Grund: dunkles Glas-Metall, zur Mitte hin leicht aufgehellt (kein Pergament mehr)
   const grund = g.createLinearGradient(0, 0, 0, H);
-  grund.addColorStop(0, "#5b3f12");
-  grund.addColorStop(0.06, "#e6c06a");
-  grund.addColorStop(0.11, "#8a6420");
-  grund.addColorStop(0.16, "#e9d3a0");
-  grund.addColorStop(0.5, "#f3e2b8");
-  grund.addColorStop(0.84, "#e9d3a0");
-  grund.addColorStop(0.89, "#8a6420");
-  grund.addColorStop(0.94, "#e6c06a");
-  grund.addColorStop(1, "#5b3f12");
+  grund.addColorStop(0, "#0b0906");
+  grund.addColorStop(0.5, "#1d1810");
+  grund.addColorStop(1, "#0b0906");
   g.fillStyle = grund;
   g.fillRect(0, 0, W, H);
   const feld = W / FELDER;
   for (let k = 0; k < FELDER; k++) {
-    // Trennfuge zwischen den Feldern
-    g.fillStyle = "rgba(90, 60, 18, 0.55)";
-    g.fillRect(k * feld - 3, H * 0.12, 6, H * 0.76);
-    g.save();
-    g.translate(k * feld + feld / 2, H / 2);
-    g.rotate(-Math.PI / 2);
-    // lokal: x = Bildschirm rechts (Breite H), y = Bildschirm unten (Höhe feld)
-    const b = NAME_BREITE;
-    g.fillStyle = "#3b2508";
-    g.strokeStyle = "#3b2508";
-    if (kompakt) {
-      g.save();
-      g.translate(0, -feld * 0.12);
-      g.scale(2.6, 2.6);
-      (SYMBOLE[ring.slug] ?? SYMBOLE.geschenke)(g);
-      g.restore();
-      g.font = `700 150px Georgia, "Times New Roman", serif`;
-      g.textAlign = "center";
-      g.textBaseline = "middle";
-      g.fillText(String(ring.anzahl), 0, feld * 0.25);
-      g.restore();
-      continue;
+    const x0 = k * feld;
+    // feiner Glanz quer über die Fläche
+    const glanz = g.createLinearGradient(x0, 0, x0 + feld, 0);
+    glanz.addColorStop(0, "rgba(255,220,150,0)");
+    glanz.addColorStop(0.5, "rgba(255,220,150,0.06)");
+    glanz.addColorStop(1, "rgba(255,220,150,0)");
+    g.fillStyle = glanz;
+    g.fillRect(x0, 0, feld, H);
+    // HUD-Skala: kurze Striche an beiden Rändern
+    g.fillStyle = "rgba(243,210,122,0.45)";
+    for (let i = 1; i < 12; i++) {
+      const xs = x0 + (i * feld) / 12;
+      const l = i % 3 === 0 ? H * 0.07 : H * 0.035;
+      g.fillRect(xs - 1, H * 0.04, 2, l);
+      g.fillRect(xs - 1, H * 0.96 - l, 2, l);
     }
     g.save();
-    g.translate(0, -feld * 0.27);
-    g.scale(1.25, 1.25);
+    g.translate(x0 + feld / 2, H / 2);
+    g.rotate(-Math.PI / 2);
+    // lokal: x = Bildschirm rechts (Breite H), y = Bildschirm unten (Höhe feld)
+    // Eckklammern wie ein Zielrahmen
+    const rw = H * 0.36;
+    const rh = feld * 0.4;
+    const ek = Math.min(rw, rh) * 0.28;
+    g.strokeStyle = "rgba(243,210,122,0.55)";
+    g.lineWidth = 3;
+    for (const [sx, sy] of [
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1],
+    ]) {
+      g.beginPath();
+      g.moveTo(sx * rw, sy * rh + -sy * ek);
+      g.lineTo(sx * rw, sy * rh);
+      g.lineTo(sx * rw + -sx * ek, sy * rh);
+      g.stroke();
+    }
+    // Symbol leuchtet golden (Licht von innen)
+    g.fillStyle = "#f6d98a";
+    g.strokeStyle = "#f6d98a";
+    g.shadowColor = "rgba(255,200,90,0.9)";
+    g.shadowBlur = 18;
+    g.save();
+    g.translate(0, -feld * (kompakt ? 0.1 : 0.14));
+    const sk = kompakt ? 1.45 : 1.1;
+    g.scale(sk, sk);
     (SYMBOLE[ring.slug] ?? SYMBOLE.geschenke)(g);
     g.restore();
-    const { zeilen, px } = namensZeilen(g, kurzname(ring), b, schrift);
-    g.font = `700 ${px}px Georgia, "Times New Roman", serif`;
+    g.shadowBlur = 10;
     g.textAlign = "center";
     g.textBaseline = "middle";
-    const zh = px * 1.1;
-    const y0 = -feld * 0.04 - ((zeilen.length - 1) * zh) / 2;
-    zeilen.forEach((z, i) => g.fillText(z.replace(" ", " "), 0, y0 + i * zh));
-    // Linie, Anzahl, „Produkte“
-    g.fillRect(-b * 0.36, feld * 0.14, b * 0.72, 4);
-    g.font = `700 84px Georgia, "Times New Roman", serif`;
-    g.fillText(String(ring.anzahl), 0, feld * 0.24);
-    g.font = `400 50px Georgia, "Times New Roman", serif`;
-    g.fillText(ring.anzahl === 1 ? "Produkt" : "Produkte", 0, feld * 0.34);
+    g.font = `600 ${kompakt ? 92 : 72}px system-ui, "Segoe UI", sans-serif`;
+    g.fillText(String(ring.anzahl).padStart(2, "0"), 0, feld * 0.25);
+    if (!kompakt) {
+      g.shadowBlur = 0;
+      g.fillStyle = "rgba(243,210,122,0.75)";
+      const { px } = namensZeilen(g, kurzname(ring), NAME_BREITE, schrift);
+      g.font = `600 ${Math.min(px, 34)}px system-ui, "Segoe UI", sans-serif`;
+      g.fillText(kurzname(ring).toUpperCase(), 0, feld * 0.1);
+    }
     g.restore();
   }
   const t = new THREE.CanvasTexture(c);
@@ -280,42 +297,28 @@ function mantelTextur(
   return t;
 }
 
-/** Endkappe: dunkles Messing mit Ranken (Gravur). */
+/** Endkappe: dunkles Metall mit feiner Lichtlinie (keine Ranken mehr). */
 function kappenTextur(): THREE.CanvasTexture {
-  const W = 1024;
-  const H = 160;
+  const W = 512;
+  const H = 128;
   const c = document.createElement("canvas");
   c.width = W;
   c.height = H;
   const g = c.getContext("2d")!;
   const grund = g.createLinearGradient(0, 0, 0, H);
-  grund.addColorStop(0, "#3a2a0e");
-  grund.addColorStop(0.15, "#c99d45");
-  grund.addColorStop(0.3, "#5a4214");
-  grund.addColorStop(0.7, "#5a4214");
-  grund.addColorStop(0.85, "#c99d45");
-  grund.addColorStop(1, "#3a2a0e");
+  grund.addColorStop(0, "#0a0806");
+  grund.addColorStop(0.5, "#221c12");
+  grund.addColorStop(1, "#0a0806");
   g.fillStyle = grund;
   g.fillRect(0, 0, W, H);
-  g.strokeStyle = "#e8c470";
-  g.lineWidth = 4;
-  const n = 8;
-  for (let k = 0; k < n; k++) {
-    const x = (k + 0.5) * (W / n);
-    g.beginPath();
-    for (let a = 0; a < Math.PI * 3; a += 0.2) {
-      const r = 4 + a * 7;
-      const px = x + Math.cos(a) * r * 0.9;
-      const py = H / 2 + Math.sin(a) * r * 0.9;
-      if (a === 0) g.moveTo(px, py);
-      else g.lineTo(px, py);
-    }
-    g.stroke();
-  }
+  g.fillStyle = "rgba(243,210,122,0.8)";
+  g.fillRect(0, H / 2 - 2, W, 4);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+
+const KANTE_LEISE = new THREE.Color("#b98f3e");
 
 const glatt = (x: number) => {
   const t = Math.max(0, Math.min(1, x));
@@ -407,8 +410,8 @@ export function Cryptex({
     () =>
       texturen.map((map) => [
         new THREE.MeshBasicMaterial({ map }),
-        new THREE.MeshBasicMaterial({ color: "#7a5a1e" }),
-        new THREE.MeshBasicMaterial({ color: "#7a5a1e" }),
+        new THREE.MeshBasicMaterial({ color: "#16120b" }),
+        new THREE.MeshBasicMaterial({ color: "#16120b" }),
       ]),
     [texturen],
   );
@@ -428,9 +431,24 @@ export function Cryptex({
   const gestell = useMemo(
     () => ({
       kappe: new THREE.MeshBasicMaterial({ map: kappe }),
-      boden: new THREE.MeshBasicMaterial({ color: "#4a3510" }),
-      spitze: new THREE.MeshBasicMaterial({ color: "#b8913f" }),
-      fuge: new THREE.MeshBasicMaterial({ color: "#f0cf78" }),
+      boden: new THREE.MeshBasicMaterial({ color: "#0e0b07" }),
+      spitze: new THREE.MeshBasicMaterial({ color: "#241c11" }),
+      // Lichtkanten der Kappen und Kern der Stirnseiten
+      fuge: new THREE.LineBasicMaterial({
+        color: "#f3d27a",
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+      kern: new THREE.MeshBasicMaterial({
+        color: "#ffc847",
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
       glanz: new THREE.MeshBasicMaterial({
         color: "#ffc847",
         transparent: true,
@@ -450,6 +468,50 @@ export function Cryptex({
     [texturen, materialien],
   );
   useEffect(() => () => fliegerMat.forEach((m) => m.dispose()), [fliegerMat]);
+  // Lichtkanten: Sechseck-Prismen zeichnen sich mit Linien aus Licht (Waben-Reaktor)
+  const kanten = useMemo(() => {
+    const prisma = new THREE.CylinderGeometry(
+      CRYPTEX.R,
+      CRYPTEX.R,
+      CRYPTEX.B,
+      SEITEN,
+    );
+    const kap = new THREE.CylinderGeometry(
+      CRYPTEX.R * 1.1,
+      CRYPTEX.R * 1.1,
+      CRYPTEX.kappe,
+      SEITEN,
+    );
+    const geo = {
+      scheibe: new THREE.EdgesGeometry(prisma, 1),
+      kappe: new THREE.EdgesGeometry(kap, 1),
+    };
+    prisma.dispose();
+    kap.dispose();
+    return geo;
+  }, []);
+  const kantenMat = useMemo(
+    () =>
+      ringe.map(
+        () =>
+          new THREE.LineBasicMaterial({
+            color: "#b98f3e",
+            transparent: true,
+            opacity: 0.55,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          }),
+      ),
+    [ringe],
+  );
+  useEffect(
+    () => () => {
+      kanten.scheibe.dispose();
+      kanten.kappe.dispose();
+    },
+    [kanten],
+  );
+  useEffect(() => () => kantenMat.forEach((m) => m.dispose()), [kantenMat]);
   useEffect(
     () => () => {
       kappe.dispose();
@@ -499,6 +561,21 @@ export function Cryptex({
       const mats = m.material as THREE.MeshBasicMaterial[];
       // gewählte Scheibe hell, die übrigen treten deutlich zurück (Handy: vorher kaum Unterschied)
       mats[0].color.setScalar(i === aktiv ? 1 : hover === i ? 0.86 : 0.56);
+      const km = (m.children[0] as THREE.LineSegments | undefined)?.material as
+        | THREE.LineBasicMaterial
+        | undefined;
+      if (km) {
+        km.color.lerp(
+          i === aktiv ? akzentFarbe : KANTE_LEISE,
+          1 - Math.exp(-Math.min(dt, 0.05) * 6),
+        );
+        km.opacity =
+          i === aktiv
+            ? 0.95
+            : hover === i
+              ? 0.75
+              : 0.42 + 0.08 * Math.sin(zeit.current * 1.3 + i);
+      }
     }
     const gl = glanz.current;
     if (gl) {
@@ -543,7 +620,7 @@ export function Cryptex({
   return (
     <group>
       <group position={[0, y, 0]} scale={massstab}>
-        {/* Endkappen mit Gravur und Spitze */}
+        {/* Endkappen: sechseckige Kappe mit Lichtkanten, Stirnseite mit leuchtendem Kern */}
         {[-1, 1].map((s) => (
           <group key={s} position={[s * kappenX, 0, 0]}>
             <mesh
@@ -551,38 +628,33 @@ export function Cryptex({
               material={[gestell.kappe, gestell.boden, gestell.boden]}
             >
               <cylinderGeometry
-                args={[CRYPTEX.R * 1.1, CRYPTEX.R * 1.1, CRYPTEX.kappe, 48]}
+                args={[CRYPTEX.R * 1.1, CRYPTEX.R * 1.1, CRYPTEX.kappe, SEITEN]}
               />
+              <lineSegments geometry={kanten.kappe} material={gestell.fuge} />
             </mesh>
-            {[-1, 1].map((r) => (
-              <mesh
-                key={r}
-                position={[(r * CRYPTEX.kappe) / 2, 0, 0]}
-                rotation={[0, Math.PI / 2, 0]}
-                material={gestell.fuge}
-              >
-                <torusGeometry args={[CRYPTEX.R * 1.1, 0.035, 8, 64]} />
-              </mesh>
-            ))}
+            {/* kurzer Stutzen statt Spitze, vorne ein Lichtkern */}
             <mesh
-              position={[s * (CRYPTEX.kappe / 2 + CRYPTEX.spitze / 2), 0, 0]}
-              rotation={[0, 0, (-s * Math.PI) / 2]}
+              position={[s * (CRYPTEX.kappe / 2 + CRYPTEX.spitze * 0.25), 0, 0]}
+              rotation={[0, 0, Math.PI / 2]}
               material={gestell.spitze}
             >
-              <coneGeometry args={[CRYPTEX.R * 0.62, CRYPTEX.spitze, 4]} />
+              <cylinderGeometry
+                args={[
+                  CRYPTEX.R * 0.55,
+                  CRYPTEX.R * 0.8,
+                  CRYPTEX.spitze * 0.5,
+                  SEITEN,
+                ]}
+              />
+            </mesh>
+            <mesh
+              position={[s * (CRYPTEX.kappe / 2 + CRYPTEX.spitze * 0.51), 0, 0]}
+              rotation={[0, (s * Math.PI) / 2, 0]}
+              material={gestell.kern}
+            >
+              <circleGeometry args={[CRYPTEX.R * 0.32, SEITEN]} />
             </mesh>
           </group>
-        ))}
-        {/* goldene Fugen zwischen den Scheiben */}
-        {Array.from({ length: n + 1 }, (_, k) => (
-          <mesh
-            key={`f${k}`}
-            position={[(k - n / 2) * CRYPTEX.abstand, 0, 0]}
-            rotation={[0, Math.PI / 2, 0]}
-            material={gestell.fuge}
-          >
-            <torusGeometry args={[CRYPTEX.R * 1.02, 0.03, 8, 64]} />
-          </mesh>
         ))}
         {/* Lichtfahrt über alle Scheiben (leicht schräg wie ein Glanzlicht) */}
         <mesh
@@ -607,7 +679,7 @@ export function Cryptex({
               CRYPTEX.R * 1.12,
               CRYPTEX.R * 1.12,
               CRYPTEX.B * 1.08,
-              48,
+              SEITEN,
               1,
               true,
             ]}
@@ -634,14 +706,19 @@ export function Cryptex({
             onPointerOut={() => setHover((h) => (h === i ? null : h))}
           >
             <cylinderGeometry
-              args={[CRYPTEX.R, CRYPTEX.R, CRYPTEX.B, 64, 1, false]}
+              args={[CRYPTEX.R, CRYPTEX.R, CRYPTEX.B, SEITEN, 1, false]}
+            />
+            <lineSegments
+              geometry={kanten.scheibe}
+              material={kantenMat[i]}
+              raycast={() => null}
             />
           </mesh>
         ))}
       </group>
       <mesh ref={flieger} material={fliegerMat} visible={false} renderOrder={4}>
         <cylinderGeometry
-          args={[CRYPTEX.R, CRYPTEX.R, CRYPTEX.B, 64, 1, false]}
+          args={[CRYPTEX.R, CRYPTEX.R, CRYPTEX.B, SEITEN, 1, false]}
         />
       </mesh>
     </group>
