@@ -1,7 +1,7 @@
 {
-  "name": "ON ME HONEY B — Premium Custom Shirts & Shorts",
+  "name": "ON ME HONEY B — Personalisierte Textilien",
   "short_name": "ON ME",
-  "description": "Dein Motiv auf AirFit Performance Fabric. Vorne & hinten. Maßgefertigt auf Bestellung.",
+  "description": "Dein Motiv auf Shirts, Taschen, Tassen, Caps und mehr. Maßgefertigt auf Bestellung.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0a0a0a",
@@ -12,14 +12,44 @@
   "dir": "ltr",
   "categories": ["shopping", "lifestyle"],
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    { "name": "So bestellst du (Video)", "short_name": "So geht's", "url": "/so-gehts", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "T-Shirt gestalten", "short_name": "T-Shirt", "url": "/product/1", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Warenkorb", "short_name": "Warenkorb", "url": "/cart", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+    {
+      "name": "So bestellst du (Video)",
+      "short_name": "So geht's",
+      "url": "/so-gehts",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "T-Shirt gestalten",
+      "short_name": "T-Shirt",
+      "url": "/product/1",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Warenkorb",
+      "short_name": "Warenkorb",
+      "url": "/cart",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    }
   ],
   "screenshots": [
     {
