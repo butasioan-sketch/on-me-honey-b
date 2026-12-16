@@ -22,7 +22,7 @@ const PRODUKT_GROESSE = 1.35;
 const WARTE_MS = 280;
 
 let loader: GLTFLoader | null = null;
-function gltfLoader(): GLTFLoader {
+export function gltfLoader(): GLTFLoader {
   if (loader) return loader;
   const draco = new DRACOLoader();
   draco.setDecoderPath("/draco/gltf/");
@@ -31,7 +31,7 @@ function gltfLoader(): GLTFLoader {
   return loader;
 }
 
-function freigeben(o: THREE.Object3D) {
+export function freigeben(o: THREE.Object3D) {
   o.traverse((x) => {
     const m = x as THREE.Mesh;
     if (!m.isMesh) return;

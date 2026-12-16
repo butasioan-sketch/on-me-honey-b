@@ -11,6 +11,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useCallback,
   type MutableRefObject,
   type ReactNode,
 } from "react";
@@ -32,6 +33,7 @@ import {
   type V3,
 } from "@/lib/catalog/galaxie-arm";
 import { CRYPTEX, Cryptex, cryptexBreite } from "./Cryptex";
+import { MiniModell, miniVorladen } from "./MiniModell";
 import { Mittelbuehne } from "./Mittelbuehne";
 import { akzentFuer, HONIG } from "@/lib/catalog/galaxie-farben";
 import { useSparmodus } from "@/lib/use-leistung";
@@ -386,18 +388,59 @@ function Medaillon({
   hell,
   onClick,
   gruppe,
+  mini,
+  bewegt = false,
+  akzent,
+  phase = 0,
 }: {
   url: string;
   hell: boolean;
   onClick: () => void;
   gruppe: (g: THREE.Group | null) => void;
+  /** Nachbar des Champions: echtes 3D-Modell statt Foto (Jonny 16.12.2026) */
+  mini?: string;
+  bewegt?: boolean;
+  akzent?: string;
+  phase?: number;
 }) {
   const tex = useTexture(url, (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
   });
+  const [geladen, setGeladen] = useState(false);
+  const geladenMelden = useCallback((ok: boolean) => setGeladen(ok), []);
+  const modell = !!mini && geladen;
   return (
     <group ref={gruppe}>
+      {mini && (
+        <>
+          <MiniModell
+            sku={mini}
+            bewegt={bewegt}
+            phase={phase}
+            onGeladen={geladenMelden}
+            onClick={onClick}
+          />
+          {modell && (
+            // Lichtschein in Kategoriefarbe unter dem Mini-Modell
+            <mesh
+              rotation={[-Math.PI / 2, 0, 0]}
+              position={[0, 0.01, 0]}
+              raycast={() => null}
+            >
+              <circleGeometry args={[0.62, 40]} />
+              <meshBasicMaterial
+                map={schein()}
+                color={akzent ?? "#ffc847"}
+                transparent
+                depthWrite={false}
+                blending={THREE.AdditiveBlending}
+                toneMapped={false}
+              />
+            </mesh>
+          )}
+        </>
+      )}
       {/* goldenes Podest */}
       <mesh
         position={[0, -0.03, 0]}
@@ -407,7 +450,7 @@ function Medaillon({
         <cylinderGeometry args={[1, 1, 0.05, 48]} />
         <meshBasicMaterial color="#3a2c14" transparent opacity={0.2} />
       </mesh>
-      <Billboard position={[0, 0.56, 0]}>
+      <Billboard position={[0, 0.56, 0]} visible={!modell}>
         <mesh position={[0, 0, -0.02]} userData={{ rolle: "muenze" }}>
           <circleGeometry args={[0.58, 48]} />
           <meshBasicMaterial color="#120e0a" transparent opacity={0.82} />
@@ -430,6 +473,15 @@ function Medaillon({
       </Billboard>
     </group>
   );
+}
+
+let scheinTextur: THREE.Texture | null = null;
+function schein() {
+  return (scheinTextur ??= weicheTextur([
+    [0, "rgba(255,220,150,0.55)"],
+    [0.5, "rgba(255,200,120,0.16)"],
+    [1, "rgba(255,200,120,0)"],
+  ]));
 }
 
 /** Lichtkranz unter dem Produkt vorne auf der aktiven Bahn */
@@ -512,6 +564,9 @@ function Ring({
   const zeit = useRef(0);
   const letzteDrehung = useRef<number | null>(null);
   const schwung = useRef(0);
+  // Index des vordersten Produkts (Champion); seine Nachbarn ±2 werden 3D-Modelle
+  const [vorn, setVorn] = useState(-1);
+  const vornRef = useRef(-1);
 
   useFrame((_, dt) => {
     const d = Math.min(dt, 0.05);
@@ -538,6 +593,8 @@ function Ring({
     // Wirbel: der Kreis dreht im Wechsel nach und rastet bei p = 1 exakt ein
     const wirbel = lebt ? rDir * daempf * Math.PI * 0.9 : 0;
     const dichte = Math.min(1, 16 / n);
+    let besteK = -1;
+    let besteV = -1;
     for (let k = 0; k < n; k++) {
       const g = gruppen.current[k];
       if (!g) continue;
@@ -545,6 +602,10 @@ function Ring({
       const lage = kreis ? kreisLage(a, rr) : armLage(index, a, r);
       g.position.set(lage.x, lage.y, lage.z);
       const vorne = lage.vorne; // 0 hinten … 1 vorne
+      if (vorne > besteV) {
+        besteV = vorne;
+        besteK = k;
+      }
       const nah = vorne * vorne;
       // Fokus: der vordere Platz gehört dem Champion auf dem Podest, die Nachbarn
       // werden nach außen deutlich kleiner (Mockup v2: 190/140/100 px).
@@ -624,10 +685,29 @@ function Ring({
         bildMat.color.setScalar(hell ? 0.78 + nah * 0.22 : 0.62);
       }
     }
+    // vorderstes Produkt gewechselt → Nachbarn neu bestimmen (selten, kein Re-Render je Bild)
+    if (besteK !== vornRef.current) {
+      vornRef.current = besteK;
+      setVorn(besteK);
+    }
   });
+  const mitModellen = kreis && fokus && !!fortschrittRef;
+  const abstand = (k: number) => {
+    const d = Math.abs(k - vorn);
+    return Math.min(d, n - d);
+  };
+  useEffect(() => {
+    if (!mitModellen || vorn < 0) return;
+    // übernächste Nachbarn schon laden, damit Weiterschalten flüssig bleibt
+    for (const d of [3, -3]) miniVorladen(liste[(vorn + d + n) % n].sku);
+  }, [mitModellen, vorn, liste, n]);
 
   return (
     <group>
+      {mitModellen && (
+        // weiches Raumlicht für die Mini-Modelle (die Fotos brauchten keins)
+        <hemisphereLight args={["#fff3da", "#3a2a12", 0.9]} />
+      )}
       {hell && (
         <Bahn
           ring={index}
@@ -647,6 +727,14 @@ function Ring({
               gruppen.current[k] = g;
             }}
             onClick={() => onWaehle(index, k)}
+            mini={
+              mitModellen && vorn >= 0 && abstand(k) >= 1 && abstand(k) <= 2
+                ? p.sku
+                : undefined
+            }
+            bewegt={bewegt}
+            akzent={akzent}
+            phase={k * 1.3}
           />
         </Suspense>
       ))}
