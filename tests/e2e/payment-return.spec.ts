@@ -99,11 +99,19 @@ test("checkout return explains a delayed order after the last status check @smok
   await expect(
     page.getByRole("status").filter({ hasText: "Auftrag wird verarbeitet" }),
   ).toBeVisible({ timeout: 20000 });
-  // Je Statusprüfung die Uhr vorspulen und auf die tatsächliche Anfrage warten (robust bei Netzlatenz)
+  // Je Statusprüfung die Uhr springen lassen, bis die nächste Anfrage da ist.
+  // fastForward statt runFor: runFor spielt jedes Animationsbild der 3D-Startseite einzeln ab
+  // (im Dev-Server mit Software-Grafik Sekunden je Schritt → Zeitüberschreitung, 16.12.2026).
+  // Kleine Sprünge, weil die vorige Antwort erst nach dem Sprung verarbeitet sein kann.
   for (let expected = 2; expected <= 20; expected++) {
-    await page.clock.runFor(3100);
     await expect
-      .poll(() => calls, { timeout: 15000 })
+      .poll(
+        async () => {
+          if (calls < expected) await page.clock.fastForward(500);
+          return calls;
+        },
+        { timeout: 30000, intervals: [50] },
+      )
       .toBeGreaterThanOrEqual(expected);
   }
   await expect(
