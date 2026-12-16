@@ -244,7 +244,8 @@ test.describe("Bestellbild – Karte nach der Zahlung", () => {
     await page.goto(`/?payment=success&session_id=${EIGENE}`);
     const karte = page.getByTestId("bestellbild");
     await expect(karte).toBeVisible({ timeout: 20000 });
-    expect(angefragt).toBe(EIGENE);
+    // Karte kann vor der Antwort sichtbar sein (Ladezustand): auf die Anfrage warten
+    await expect.poll(() => angefragt, { timeout: 15000 }).toBe(EIGENE);
     await expect(karte.getByTestId("bestellbild-nummer")).toHaveText(
       "OMHB-1-eigen",
     );
