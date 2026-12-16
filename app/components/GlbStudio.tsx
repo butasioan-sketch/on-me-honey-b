@@ -343,7 +343,8 @@ export default function GlbStudio({
   const wuerfeln = () => {
     if (!selected) return;
     const r = (a: number, b: number) => a + Math.random() * (b - a);
-    const lim = PRINT_SPEC.maxOffsetPercent * 0.7;
+    // Brustbereich: nicht bis an Seitennaht oder Saum
+    const lim = PRINT_SPEC.maxOffsetPercent * 0.35;
     update(selected.id, {
       scale: r(PRINT_SPEC.scaleMin + 0.1, PRINT_SPEC.scaleMax * 0.9),
       x: Math.round(r(-lim, lim)),
@@ -519,16 +520,18 @@ export default function GlbStudio({
         {selected && !spinning && (
           <div className="glb-spiel" role="group">
             <button type="button" onClick={wuerfeln} aria-label={tx.wurf}>
-              <span aria-hidden="true">🎲</span> {tx.wurf}
+              <span aria-hidden="true">🎲</span>
+              <span className="glb-spiel-text">{tx.wurf}</span>
             </button>
             <button
               type="button"
+              aria-label={tx.mitte}
               onClick={() => {
                 update(selected.id, { x: 0, y: 0 });
                 tick(8);
               }}
             >
-              <span aria-hidden="true">◎</span> {tx.mitte}
+              <span aria-hidden="true">◎</span>
             </button>
           </div>
         )}

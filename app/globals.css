@@ -2222,27 +2222,55 @@ html[data-leistung="spar"] .galaxie.galaxie-cryptex::before {
       0 0 38px rgba(255, 190, 59, 0.45);
   }
 }
+/* Werkzeuge als kleine runde Knöpfe unten rechts: verdecken weder Motiv noch Brust */
 .glb-spiel {
   position: absolute;
-  top: 7.4rem;
   right: 0.75rem;
+  bottom: 1rem;
   z-index: 3;
   display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.5rem;
 }
 .glb-spiel button {
-  padding: 0.45rem 0.75rem;
-  border: 1px solid rgba(243, 210, 122, 0.55);
-  border-radius: 999px;
-  background: rgba(24, 16, 8, 0.82);
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid rgba(243, 210, 122, 0.6);
+  border-radius: 50%;
+  background: rgba(24, 16, 8, 0.85);
   color: #f6d98a;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 1.25rem;
   cursor: pointer;
 }
 .glb-spiel button:active {
-  transform: scale(0.94);
+  transform: scale(0.92);
+}
+.glb-spiel .glb-spiel-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+/* „Noch ein Bild“ sitzt dann links unten, die Werkzeuge rechts */
+.glb-studio-drop.glb-wabe.is-klein {
+  left: 0.75rem;
+  transform: none;
+}
+/* Handy: die Bühne klebt nicht (position: static) – für die Knöpfe trotzdem Bezugsrahmen */
+@media (max-width: 768px) {
+  .glb-studio-viewer,
+  .glb-product .glb-studio-viewer {
+    position: relative;
+  }
+}
+/* Chat-Knopf im Atelier kleiner, damit er Ebenen und Hinweise nicht verdeckt */
+body:has(.glb-studio) .chat-toggle-button {
+  transform: scale(0.72);
+  transform-origin: bottom left;
 }
 @media (prefers-reduced-motion: reduce) {
   .glb-studio-drop.glb-wabe {
