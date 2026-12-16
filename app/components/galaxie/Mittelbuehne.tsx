@@ -157,6 +157,9 @@ export function Mittelbuehne({
   // gezeigtes Modell und das, das gerade nachkommt
   const [gezeigt, setGezeigt] = useState<THREE.Group | null>(null);
   const naechstes = useRef<THREE.Group | null>(null);
+  // Modell konnte nicht geladen werden: altes Produkt löst sich auf, Bühne bleibt leer
+  // (sonst stünde das vorige Produkt unter dem neuen Namen – Handy-Test 16.12.2026)
+  const leeren = useRef(false);
   const halter = useRef<THREE.Group>(null);
   const licht = useRef<THREE.MeshBasicMaterial>(null);
   // Studiolicht (Jonny 16.12.2026): schwarze Rohlinge waren nur Schattenrisse
@@ -229,6 +232,7 @@ export function Mittelbuehne({
             freigeben(gltf.scene);
             return;
           }
+          leeren.current = false;
           // schnelles Blättern: ein noch wartendes Modell wird ersetzt, also freigeben
           if (naechstes.current) freigeben(naechstes.current);
           naechstes.current = einpassen(gltf.scene);
@@ -248,7 +252,14 @@ export function Mittelbuehne({
         },
         undefined,
         () => {
-          /* Modell fehlt: Podest bleibt ohne Produkt stehen */
+          // Modell fehlt (Netz, Datei): altes Produkt nicht unter falschem Namen stehen lassen
+          if (!live) return;
+          if (naechstes.current) freigeben(naechstes.current);
+          naechstes.current = null;
+          leeren.current = true;
+          phase.current = "ab";
+          t.current = 0;
+          invalidate();
         },
       );
     }, WARTE_MS);
@@ -311,7 +322,17 @@ export function Mittelbuehne({
       schnitt.constant = hu.oben - (hu.oben - hu.unten) * x * x;
       h.scale.setScalar(1 - x * 0.08);
       scanFolgen(schnitt.constant, 1 - x * 0.3);
-      if (x >= 1 && naechstes.current) {
+      if (x >= 1 && !naechstes.current && leeren.current) {
+        leeren.current = false;
+        setGezeigt((alt) => {
+          if (alt) freigeben(alt);
+          return null;
+        });
+        phase.current = "steht";
+        h.scale.setScalar(1);
+        huelle.current.aktiv = false;
+        scanFolgen(0, 0);
+      } else if (x >= 1 && naechstes.current) {
         const neu = naechstes.current;
         naechstes.current = null;
         setGezeigt((alt) => {
