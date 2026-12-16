@@ -186,19 +186,6 @@ export function Mittelbuehne({
 
   const geo = useMemo(
     () => ({
-      podest: new THREE.CylinderGeometry(
-        PODEST_R,
-        PODEST_R * 1.08,
-        PODEST_H,
-        64,
-      ),
-      stufe: new THREE.CylinderGeometry(
-        PODEST_R * 1.22,
-        PODEST_R * 1.3,
-        PODEST_H * 0.55,
-        64,
-      ),
-      rand: new THREE.TorusGeometry(PODEST_R * 1.01, 0.018, 8, 96),
       lichtring: new THREE.RingGeometry(PODEST_R * 1.35, PODEST_R * 1.6, 96),
     }),
     [],
@@ -263,24 +250,8 @@ export function Mittelbuehne({
   const y0 = PODEST_H * 0.55 + PODEST_H; // Oberkante Podest
   return (
     <group>
-      {/* Stufe + Podest aus Marmor, Goldrand, Lichtring in Kategoriefarbe */}
-      <mesh geometry={geo.stufe} position={[0, (PODEST_H * 0.55) / 2, 0]}>
-        <meshStandardMaterial color="#d9cdb6" roughness={0.4} />
-      </mesh>
-      <mesh
-        geometry={geo.podest}
-        position={[0, PODEST_H * 0.55 + PODEST_H / 2, 0]}
-        receiveShadow
-      >
-        <meshStandardMaterial color="#efe8da" roughness={0.25} />
-      </mesh>
-      <mesh
-        geometry={geo.rand}
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, y0, 0]}
-      >
-        <meshStandardMaterial color="#d4af37" metalness={1} roughness={0.3} />
-      </mesh>
+      {/* Jonny 16.12.2026: kein Podest mehr (Stufe, Platte, Goldrand) – das Produkt schwebt
+          frei über dem Lichtring in Kategoriefarbe */}
       <mesh
         geometry={geo.lichtring}
         rotation={[-Math.PI / 2, 0, 0]}
