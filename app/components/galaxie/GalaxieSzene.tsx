@@ -344,6 +344,14 @@ function v3(v: THREE.Vector3): V3 {
  *  Gleiches Prinzip wie vorher: Deckkraft folgt der Aktivität, in Ruhe unsichtbar und ohne Rechnen.
  *  Vorlage: docs/THEMEN-VORLAGEN.md („Pollenstrom“). */
 let pollenTextur: THREE.Texture | null = null;
+function pollenBild() {
+  return weicheTextur([
+    [0, "rgba(255,246,214,1)"],
+    [0.22, "rgba(255,210,110,0.75)"],
+    [0.55, "rgba(233,181,71,0.18)"],
+    [1, "rgba(233,181,71,0)"],
+  ]);
+}
 function Pollenstrom({
   ring,
   basis,
@@ -361,12 +369,7 @@ function Pollenstrom({
   const N = kreis ? 72 : 48;
   const mat = useRef<THREE.PointsMaterial>(null);
   const punkte = useRef<THREE.Points>(null);
-  const tex = (pollenTextur ??= weicheTextur([
-    [0, "rgba(255,246,214,1)"],
-    [0.22, "rgba(255,210,110,0.75)"],
-    [0.55, "rgba(233,181,71,0.18)"],
-    [1, "rgba(233,181,71,0)"],
-  ]));
+  const tex = (pollenTextur ??= pollenBild());
   const daten = useMemo(() => {
     // feste Zufallswerte je Funke (Startlage, Tempo, Abstand zur Bahn, Größe des Schwebens)
     let saat = 7 + ring * 13;
@@ -1158,9 +1161,11 @@ function ChampionSchwung({
   return <group ref={g}>{children}</group>;
 }
 
-/** Kardanringe um den Champion: drei feine Goldreifen, die beim Kategoriewechsel um
- *  verschiedene Achsen wirbeln und sich dann flach ums Podest legen. Im Ruhezustand
- *  driften sie kaum merklich (nur wenn die Szene ohnehin läuft). */
+/** Kardanringe um den Champion – als Pollenschwärme (Jonny 16.12.2026: „andere Formen statt
+ *  sichtbarer Kreise“). Drei Schwärme kreisen auf den alten Reifenbahnen, mit Lücken und
+ *  eigenem Tempo; beim Kategoriewechsel wirbeln sie um verschiedene Achsen und legen sich
+ *  dann flach ums Podest. Kein Strich mehr, nur Licht in Bewegung.
+ *  Vorlage: docs/THEMEN-VORLAGEN.md („Pollenstrom“). */
 function Kardanringe({
   fortschrittRef,
   richtungRef,
@@ -1176,12 +1181,39 @@ function Kardanringe({
   ruhig: boolean;
   aktivRef?: MutableRefObject<number>;
 }) {
-  const ringe = useRef<(THREE.Mesh | null)[]>([]);
-  const mat = useRef<THREE.MeshBasicMaterial>(null);
+  const ringe = useRef<(THREE.Group | null)[]>([]);
+  const kreisel = useRef<(THREE.Points | null)[]>([]);
+  const mats = useRef<(THREE.PointsMaterial | null)[]>([]);
   const zeit = useRef(0);
+  const tex = (pollenTextur ??= pollenBild());
   const geo = useMemo(
     () =>
-      [0.98, 1.1, 1.22].map((r) => new THREE.TorusGeometry(r, 0.012, 6, 96)),
+      [0.98, 1.1, 1.22].map((r, ring) => {
+        // Funken in Grüppchen: dichte Wolken mit Lücken dazwischen statt gleichmäßiger Linie
+        let saat = 11 + ring * 29;
+        const zufall = () => {
+          saat = (saat * 16807) % 2147483647;
+          return saat / 2147483647;
+        };
+        const n = 54 + ring * 12;
+        const pos = new Float32Array(n * 3);
+        const col = new Float32Array(n * 3);
+        const wolken = 5 + ring;
+        for (let i = 0; i < n; i++) {
+          const w = (i % wolken) / wolken;
+          const a = (w + (zufall() - 0.5) * 0.11) * Math.PI * 2;
+          const rr = r * (1 + (zufall() - 0.5) * 0.06);
+          pos[i * 3] = Math.cos(a) * rr;
+          pos[i * 3 + 1] = Math.sin(a) * rr;
+          pos[i * 3 + 2] = (zufall() - 0.5) * 0.05;
+          const hell = 0.45 + zufall() * 0.55;
+          col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = hell;
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+        return g;
+      }),
     [],
   );
   useEffect(() => () => geo.forEach((x) => x.dispose()), [geo]);
@@ -1196,6 +1228,11 @@ function Kardanringe({
     ringe.current.forEach((m, i) => {
       if (!m) return;
       const k = i + 1;
+      // die Schwärme kreisen auf ihrer Bahn, gegenläufig; im Wechsel schneller
+      const kr = kreisel.current[i];
+      if (kr)
+        kr.rotation.z +=
+          Math.min(dt, 0.1) * (0.12 + w * 1.6) * (i % 2 ? -1 : 1) * r;
       // flach liegend (−π/2 um X) ist die Ruhelage
       m.rotation.set(
         -Math.PI / 2 +
@@ -1212,44 +1249,44 @@ function Kardanringe({
     const a = aktivRef ? aktivRef.current : 0.45 + w * 0.5;
     ringe.current.forEach((m, i) => {
       if (!m) return;
-      (m.material as THREE.MeshBasicMaterial).opacity =
-        Math.max(a, w) * (i === 0 ? 0.95 : 0.75);
+      const mt = mats.current[i];
+      if (mt) mt.opacity = Math.max(a, w) * (i === 0 ? 1 : 0.85);
       m.visible = Math.max(a, w) > 0.005;
     });
-    if (mat.current && !aktivRef) mat.current.opacity = 0.45 + w * 0.5;
   });
   return (
     <group>
       {geo.map((x, i) => (
-        <mesh
+        <group
           key={i}
-          geometry={x}
           ref={(m) => {
             ringe.current[i] = m;
           }}
-          raycast={() => null}
         >
-          {i === 0 ? (
-            <meshBasicMaterial
-              ref={mat}
-              color={akzent}
+          <points
+            geometry={x}
+            ref={(p) => {
+              kreisel.current[i] = p;
+            }}
+            raycast={() => null}
+          >
+            <pointsMaterial
+              ref={(m) => {
+                mats.current[i] = m;
+              }}
+              map={tex}
+              color={i === 0 ? akzent : "#f3d27a"}
+              size={i === 0 ? 0.075 : 0.06}
+              sizeAttenuation
+              vertexColors
               transparent
-              opacity={0.32}
+              opacity={0}
               blending={THREE.AdditiveBlending}
               depthWrite={false}
               toneMapped={false}
             />
-          ) : (
-            <meshBasicMaterial
-              color="#f3d27a"
-              transparent
-              opacity={0.28}
-              blending={THREE.AdditiveBlending}
-              depthWrite={false}
-              toneMapped={false}
-            />
-          )}
-        </mesh>
+          </points>
+        </group>
       ))}
     </group>
   );
