@@ -1,4 +1,6 @@
 "use client";
+
+import Link from "next/link";
 /* eslint-disable */
 
 import { useEffect, useState } from "react";
@@ -227,6 +229,22 @@ export default function PaymentSuccessBanner() {
                   ? t.asyncPending
                   : t.pending}
         </span>
+        {status === "paid" && (
+          <Link
+            href="/konto"
+            style={{
+              fontSize: "0.8rem",
+              fontWeight: 400,
+              textDecoration: "underline",
+            }}
+          >
+            {locale === "en"
+              ? "View orders later in your account"
+              : locale === "ro"
+                ? "Vezi comenzile mai târziu în contul tău"
+                : "Bestellungen später im Konto ansehen"}
+          </Link>
+        )}
         {status === "paid" && (
           <button
             onClick={handleShare}

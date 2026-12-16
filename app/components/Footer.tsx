@@ -1,4 +1,5 @@
 "use client";
+import { kontoTitle } from "@/lib/konto-title";
 import Link from "next/link";
 import { socialChannels } from "@/data/social";
 import { useLocale } from "@/app/components/LocaleProvider";
@@ -89,6 +90,9 @@ export default function Footer() {
               {label}
             </Link>
           ))}
+          <Link href="/konto" className="plt-footer-link">
+            {kontoTitle[locale]}
+          </Link>
           <AppHinweis locale={locale} />
         </div>
 
