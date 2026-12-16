@@ -356,8 +356,12 @@ function CustomerPrint({
             emissiveIntensity={0}
             opacity={faellt ? 0 : 1}
             transparent
+            // Kleiner, fester Versatz (Jonny 16.12.2026): factor −10 wächst mit der Schräge –
+            // beim Drehen schob das den Druck vor die Seitennaht, das Motiv lag sichtbar
+            // über dem Stoff neben dem Shirt. Das Decal liegt ohnehin exakt auf der Fläche.
             polygonOffset
-            polygonOffsetFactor={-10 - layerIndex}
+            polygonOffsetFactor={-1}
+            polygonOffsetUnits={-4 - layerIndex * 2}
             depthWrite={false}
             // Druck wirkt wie die Oberfläche: matt im Stoff, glänzend unter Glasur und Lack
             // (vorher toneMapped=false: Motiv wirkte leuchtend aufgeklebt)
