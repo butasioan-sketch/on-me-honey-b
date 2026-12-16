@@ -36,7 +36,9 @@ test("all products page shows the cryptex (no planet orbits) with the front prod
   await expect(g.getByRole("heading", { level: 1 })).toHaveText(
     `${PRODUCTS_133.length} Produkte`,
   );
-  await expect(g.locator("canvas")).toBeVisible({ timeout: 20000 });
+  await expect(g.locator(".galaxie-buehne canvas")).toBeVisible({
+    timeout: 20000,
+  });
   const karte = g.getByTestId("galaxie-karte");
   await expect(karte).toContainText(ringe[0].produkte[0].name);
   await expect(karte.locator("a.galaxie-knopf")).toHaveAttribute(

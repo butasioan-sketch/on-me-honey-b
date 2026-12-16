@@ -1686,10 +1686,11 @@ button.galaxie-knopf {
   justify-self: center;
   padding: 0.55rem 1.7rem;
   background: rgba(10, 9, 7, 0.6);
-  border: 1.5px solid color-mix(in srgb, var(--akzent) 85%, #fff3cf);
+  /* Rahmen immer Honiggold, Blütenfarbe nur als Schimmer (Kornblume/Minze wirkten kalt) */
+  border: 1.5px solid color-mix(in srgb, var(--akzent) 25%, #f2bf4d);
   color: var(--gold-hell);
   font-weight: 600;
-  box-shadow: 0 0 22px color-mix(in srgb, var(--akzent) 25%, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--akzent) 22%, transparent);
 }
 .galaxie-cryptex.galaxie-fokus .galaxie-knopf:hover,
 .galaxie-cryptex.galaxie-fokus .galaxie-knopf:focus-visible {
@@ -2084,17 +2085,17 @@ html[data-leistung="spar"] .plt-btn-primary::before {
   pointer-events: none;
   background: radial-gradient(
       ellipse 42% 30% at 22% 30%,
-      color-mix(in srgb, var(--akzent) 50%, rgba(140, 80, 24, 0.5)),
+      color-mix(in srgb, var(--akzent) 22%, rgba(176, 104, 28, 0.5)),
       transparent 72%
     ),
     radial-gradient(
       ellipse 38% 28% at 80% 62%,
-      color-mix(in srgb, var(--akzent) 40%, rgba(120, 60, 30, 0.44)),
+      color-mix(in srgb, var(--akzent) 18%, rgba(150, 84, 26, 0.44)),
       transparent 72%
     ),
     radial-gradient(
       ellipse 30% 20% at 62% 18%,
-      color-mix(in srgb, var(--akzent) 38%, transparent),
+      color-mix(in srgb, var(--akzent) 26%, rgba(214, 150, 50, 0.3)),
       transparent 70%
     ),
     radial-gradient(
@@ -2365,5 +2366,313 @@ body:has(.glb-studio) .chat-toggle-button {
 @media (prefers-reduced-motion: reduce) {
   .glb-studio-drop.glb-wabe {
     animation: none;
+  }
+}
+
+/* ── Waben-Cryptex (Jonny 16.12.2026, docs/WABEN-CRYPTEX-KONZEPT.md) ─────────────────
+   Je Kategorie eine Honigwabe als Cryptex-Ring über der Bühne. Desktop: eine Reihe im
+   Zickzack. Handy: zwei versetzte Reihen wie echte Waben (eine Spalte wäre ~600 px hoch).
+   Die 3D-Fläche rückt um die Wabenhöhe nach unten – die Bühne selbst bleibt gleich hoch. */
+.galaxie-cryptex {
+  /* Breite und Höhe des Schirms begrenzen: flache Laptops (1280×720) behalten ≥ 400 px Bühne */
+  --w: clamp(52px, min(8vw, 8.5svh), 88px);
+  --wh: calc(var(--w) * 1.1547);
+  --waben-h: calc(var(--wh) * 1.3 + 1.1rem);
+}
+.galaxie-cryptex .galaxie-buehne {
+  top: var(--waben-h);
+}
+.waben {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: calc(var(--w) * 0.08);
+  padding-top: 0.6rem;
+  pointer-events: none;
+}
+.wabe {
+  position: relative;
+  width: var(--w);
+  height: var(--wh);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  perspective: calc(var(--w) * 3.2);
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    scale 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 0.35s,
+    opacity 0.35s;
+}
+.wabe:nth-child(even) {
+  translate: 0 calc(var(--wh) * 0.3);
+}
+.wabe:not(.ist-aktiv) {
+  filter: brightness(0.66) saturate(0.85);
+}
+.wabe:not(.ist-aktiv):hover,
+.wabe:focus-visible {
+  filter: none;
+}
+.wabe:focus-visible {
+  outline: none;
+}
+.wabe:focus-visible .wabe-front {
+  background: #fff3c4;
+}
+.wabe.ist-aktiv {
+  scale: 1.08;
+  z-index: 2;
+}
+/* Glühen hinter der aktiven Wabe, in Gold und Blütenfarbe */
+.wabe::before {
+  content: "";
+  position: absolute;
+  inset: -16%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--akzent) 55%, transparent) 0%,
+    rgba(242, 191, 77, 0.22) 45%,
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.35s;
+  pointer-events: none;
+}
+.wabe.ist-aktiv::before {
+  opacity: 1;
+}
+.wabe-prisma {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform-style: preserve-3d;
+}
+.wabe-kante,
+.wabe-front,
+.wabe-innen {
+  position: absolute;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.wabe-kante,
+.wabe-front {
+  inset: 0;
+}
+/* Prisma-Tiefe: dunkelgoldene Rückwand, beim Kippen als Seitenkante sichtbar */
+.wabe-kante {
+  transform: translateZ(calc(var(--w) * -0.14));
+  background: linear-gradient(180deg, #8a5f1c, #3a2608);
+}
+.wabe-front {
+  background: linear-gradient(160deg, #fbe39a 0%, #f2bf4d 42%, #9a6a1c 100%);
+}
+.wabe.ist-aktiv .wabe-front {
+  background: linear-gradient(
+    160deg,
+    #fff6d6 0%,
+    #f2bf4d 40%,
+    color-mix(in srgb, var(--akzent) 35%, #b07a22) 100%
+  );
+}
+.wabe-innen {
+  inset: calc(var(--w) * 0.045);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--w) * 0.015);
+  background: radial-gradient(
+    circle at 50% 32%,
+    #3d2b13 0%,
+    #1c1308 60%,
+    #120c05 100%
+  );
+}
+.wabe-symbol {
+  width: 50%;
+  aspect-ratio: 1;
+}
+.wabe-zahl {
+  font:
+    300 calc(var(--w) * 0.16) / 1 "Roboto",
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: #f6d488;
+}
+.wabe-name {
+  max-width: 82%;
+  overflow: hidden;
+  font-size: calc(var(--w) * 0.095);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #e9cf8d;
+}
+/* Auftritt: Waben ploppen nacheinander auf (das Einrollen macht WabenCryptex.tsx) */
+.waben.intro .wabe {
+  animation: wabe-auf 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  animation-delay: calc(var(--i) * 100ms);
+}
+@keyframes wabe-auf {
+  from {
+    scale: 0;
+    opacity: 0;
+  }
+}
+/* Einrasten: kurz größer, Goldglühen */
+.wabe.rastet {
+  animation: wabe-rast 0.55s ease-out;
+}
+@keyframes wabe-rast {
+  0% {
+    scale: 1;
+  }
+  35% {
+    scale: 1.17;
+    filter: drop-shadow(0 0 14px #f2bf4d);
+  }
+  100% {
+    scale: 1.08;
+  }
+}
+/* Lichtpuls von der Wabe hinunter zur Bühne */
+.waben-puls {
+  position: absolute;
+  width: 4px;
+  height: calc(var(--waben-h) + 22svh);
+  margin-left: -2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to bottom,
+    #fff3c4,
+    var(--akzent, #f2bf4d) 35%,
+    transparent
+  );
+  box-shadow: 0 0 12px var(--akzent, #f2bf4d);
+  transform-origin: top;
+  pointer-events: none;
+  animation: waben-puls 0.85s ease-out forwards;
+}
+@keyframes waben-puls {
+  0% {
+    transform: scaleY(0);
+    opacity: 1;
+  }
+  55% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}
+/* Handy: zwei versetzte Reihen à 4, ohne Namen */
+@media (max-width: 600px) {
+  .galaxie-cryptex {
+    --w: min(62px, calc((100vw - 2.5rem) / 4.9));
+    --waben-h: calc(var(--wh) * 1.75 + 0.9rem);
+  }
+  .waben {
+    display: grid;
+    grid-template-columns: repeat(9, calc(var(--w) / 2 + 2px));
+    justify-content: center;
+    gap: 0;
+  }
+  .wabe,
+  .wabe:nth-child(even) {
+    translate: none;
+    grid-row: 1;
+  }
+  .wabe:nth-child(1) {
+    grid-column: 1 / 3;
+  }
+  .wabe:nth-child(2) {
+    grid-column: 3 / 5;
+  }
+  .wabe:nth-child(3) {
+    grid-column: 5 / 7;
+  }
+  .wabe:nth-child(4) {
+    grid-column: 7 / 9;
+  }
+  .wabe:nth-child(n + 5) {
+    grid-row: 2;
+    margin-top: calc(var(--wh) * -0.22);
+  }
+  .wabe:nth-child(5) {
+    grid-column: 2 / 4;
+  }
+  .wabe:nth-child(6) {
+    grid-column: 4 / 6;
+  }
+  .wabe:nth-child(7) {
+    grid-column: 6 / 8;
+  }
+  .wabe:nth-child(8) {
+    grid-column: 8 / 10;
+  }
+  .wabe-name {
+    display: none;
+  }
+  .wabe-symbol {
+    width: 54%;
+  }
+  .galaxie-fokus.galaxie-cryptex .galaxie-mitte {
+    min-height: max(430px, 64svh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wabe,
+  .waben.intro .wabe,
+  .wabe.rastet {
+    transition: none;
+    animation: none;
+  }
+  .waben-puls {
+    display: none;
+  }
+}
+:root[data-leistung="spar"] .waben-puls {
+  display: none;
+}
+
+/* Header schlanker (Konzept §2): kleineres Logo, Unterzeile auf dem Handy weg */
+:root {
+  --kopfleiste: 60px;
+}
+.plt-header.site-header {
+  padding-top: 0.4rem;
+  padding-bottom: 0.4rem;
+}
+.site-header .brand-name {
+  font-size: 0.92rem;
+}
+@media (max-width: 600px) {
+  :root {
+    --kopfleiste: 54px;
+  }
+  .plt-header.site-header {
+    padding-top: 0.35rem !important;
+    padding-bottom: 0.35rem !important;
+  }
+  .site-header .brand-tagline {
+    display: none;
   }
 }

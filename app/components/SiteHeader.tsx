@@ -19,16 +19,16 @@ export default function SiteHeader() {
         <Image
           src="/logo.png"
           alt="ON ME HONEY B"
-          width={40}
-          height={40}
+          width={30}
+          height={30}
           className="site-emblem"
           style={{ borderRadius: "50%", marginRight: "0.6rem" }}
           priority
         />
         <div className="brand-text">
           <span
+            className="brand-name"
             style={{
-              fontSize: "1.02rem",
               fontWeight: 800,
               letterSpacing: "0.05em",
               color: "#fff",
@@ -37,8 +37,9 @@ export default function SiteHeader() {
             ON ME HONEY B
           </span>
           <span
+            className="brand-tagline"
             style={{
-              fontSize: "0.58rem",
+              fontSize: "0.56rem",
               fontWeight: 500,
               letterSpacing: "0.08em",
               color: "#888",
