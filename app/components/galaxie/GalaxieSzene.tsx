@@ -1182,7 +1182,7 @@ function Kardanringe({
   aktivRef?: MutableRefObject<number>;
 }) {
   const ringe = useRef<(THREE.Group | null)[]>([]);
-  const kreisel = useRef<(THREE.Points | null)[]>([]);
+  const kreisel = useRef<(THREE.Object3D | null)[]>([]);
   const mats = useRef<(THREE.PointsMaterial | null)[]>([]);
   const zeit = useRef(0);
   const tex = (pollenTextur ??= pollenBild());
