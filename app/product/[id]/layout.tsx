@@ -68,8 +68,9 @@ export async function generateMetadata({
         description: `${desc} Jetzt gestalten!`,
         type: "website",
         url,
-        images: [{ url: catalogFrontSrc(catalog.sku), alt: name }],
       },
+      // Teilen-Bild kommt aus opengraph-image.tsx (Waben-Vitrine); twitter ohne festes Bild
+      twitter: { card: "summary_large_image" },
     };
   }
 
@@ -87,8 +88,8 @@ export async function generateMetadata({
       description: aus ? "Derzeit nicht verfügbar." : "Bald verfügbar.",
       type: "website",
       url,
-      images: [{ url: catalogFrontSrc(catalog.sku), alt: catalog.name }],
     },
+    twitter: { card: "summary_large_image" },
   };
 }
 
