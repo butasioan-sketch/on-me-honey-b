@@ -99,11 +99,18 @@ test("checkout return explains a delayed order after the last status check @smok
   await expect(
     page.getByRole("status").filter({ hasText: "Auftrag wird verarbeitet" }),
   ).toBeVisible({ timeout: 20000 });
-  // Je Statusprüfung die Uhr vorspulen und auf die tatsächliche Anfrage warten (robust bei Netzlatenz)
+  // Je Statusprüfung die Uhr in kleinen Schritten vorspulen, bis die nächste Anfrage da ist.
+  // Ein einzelner großer Sprung verpufft, wenn die vorige Antwort erst danach verarbeitet
+  // wird (langsamer CI-Rechner): dann steht die künstliche Uhr und der Test wartet ewig.
   for (let expected = 2; expected <= 20; expected++) {
-    await page.clock.runFor(3100);
     await expect
-      .poll(() => calls, { timeout: 15000 })
+      .poll(
+        async () => {
+          if (calls < expected) await page.clock.runFor(500);
+          return calls;
+        },
+        { timeout: 30000, intervals: [50] },
+      )
       .toBeGreaterThanOrEqual(expected);
   }
   await expect(
