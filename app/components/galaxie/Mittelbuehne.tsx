@@ -1,7 +1,7 @@
 "use client";
 /**
  * Mittelbühne (Jonny 14.12.2026): Wo früher Logo und Sonne standen, steht jetzt das Produkt,
- * das gerade vorn ist – auf einem Podest aus Marmor und Gold, wie ein Champion in der Arena.
+ * das gerade vorn ist – frei schwebend über einem Lichtring in Kategoriefarbe.
  * Kamera, Bahn und Cryptex bleiben; nur die Mitte wechselt ihre Rolle.
  *
  * Wechsel: das alte Produkt versinkt im Podest, das neue fährt hoch (Gladiator-Auftritt) und
