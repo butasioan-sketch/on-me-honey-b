@@ -1686,10 +1686,11 @@ button.galaxie-knopf {
   justify-self: center;
   padding: 0.55rem 1.7rem;
   background: rgba(10, 9, 7, 0.6);
-  border: 1.5px solid color-mix(in srgb, var(--akzent) 85%, #fff3cf);
+  /* Rahmen immer Honiggold, Blütenfarbe nur als Schimmer (Kornblume/Minze wirkten kalt) */
+  border: 1.5px solid color-mix(in srgb, var(--akzent) 25%, #f2bf4d);
   color: var(--gold-hell);
   font-weight: 600;
-  box-shadow: 0 0 22px color-mix(in srgb, var(--akzent) 25%, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--akzent) 22%, transparent);
 }
 .galaxie-cryptex.galaxie-fokus .galaxie-knopf:hover,
 .galaxie-cryptex.galaxie-fokus .galaxie-knopf:focus-visible {
@@ -2480,7 +2481,7 @@ body:has(.glb-studio) .chat-toggle-button {
     160deg,
     #fff6d6 0%,
     #f2bf4d 40%,
-    color-mix(in srgb, var(--akzent) 70%, #9a6a1c) 100%
+    color-mix(in srgb, var(--akzent) 35%, #b07a22) 100%
   );
 }
 .wabe-innen {
