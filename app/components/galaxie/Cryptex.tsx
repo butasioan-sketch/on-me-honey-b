@@ -175,10 +175,11 @@ const PFADE: Record<string, Pfad> = {
 };
 
 /** Zeichnet ein Piktogramm hochwertig: Füllung, Goldlinie mit Verlauf, Schein. */
-function zeichneSymbol(
+export function zeichneSymbol(
   g: CanvasRenderingContext2D,
   slug: string,
   farbe: string,
+  schein = 22,
 ): void {
   const p = new Path2D();
   (PFADE[slug] ?? PFADE.geschenke)(p);
@@ -187,7 +188,7 @@ function zeichneSymbol(
   g.lineCap = "round";
   // 1. weicher Schein in Kategoriefarbe
   g.shadowColor = farbe;
-  g.shadowBlur = 22;
+  g.shadowBlur = schein;
   g.strokeStyle = farbe;
   g.globalAlpha = 0.55;
   g.lineWidth = 7;
@@ -221,7 +222,7 @@ const KURZ: Record<string, string> = {
   teller: "Keramik",
   stifte: "Stifte",
 };
-const kurzname = (r: GalaxieRing) => r.kurz ?? KURZ[r.slug] ?? r.name;
+export const kurzname = (r: GalaxieRing) => r.kurz ?? KURZ[r.slug] ?? r.name;
 
 /** Name in höchstens drei Zeilen, so groß wie es passt. */
 function namensZeilen(

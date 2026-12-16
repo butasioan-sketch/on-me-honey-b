@@ -32,7 +32,9 @@ import {
   staubPunkte,
   type V3,
 } from "@/lib/catalog/galaxie-arm";
-import { CRYPTEX, Cryptex, cryptexBreite } from "./Cryptex";
+// Die 3D-Walze ist durch den Waben-Cryptex (HTML/CSS) ersetzt (Jonny 16.12.2026);
+// ihre Maße bleiben für Kamerawinkel und Bühnenhöhe.
+import { CRYPTEX, cryptexBreite } from "./Cryptex";
 import { nurLicht } from "./Pollen";
 import { MiniModell, miniVorladen } from "./MiniModell";
 import { Mittelbuehne } from "./Mittelbuehne";
@@ -143,21 +145,14 @@ function KameraPassung({
     const sonne = einzeln ? SONNE.kategorie : SONNE.gesamt;
     const logoOben = sonne.y + sonne.scale * 1.35;
     const vorneMedaillon = einzeln ? 1.3 : 1.15;
-    const R0 = CRYPTEX.R * 1.12;
     const hochformat = size.width < size.height * 0.95;
     const bahnX = rMax * BUEHNE_S * (fokus && hochformat ? 0.55 : 1.18);
-    // Hochformat (Jonny 16.12.2026): die ganze Walze bleibt sichtbar und mittig. Statt die
-    // Kamera zurückzuziehen (Produkt würde winzig), schrumpft nur die Walze (Maßstab s).
-    const walzeSchrumpft = !!cryptexB && hochformat;
-    const bauePunkte = (s: number) => {
-      const yC = walzeY(cryptexY, s);
-      const R = R0 * s;
-      const cryptexX = ((cryptexB ?? 0) / 2) * s;
+    // Waben-Cryptex liegt als HTML über der Bühne: die Walze wird nicht mehr eingepasst,
+    // das Produkt bekommt die ganze Fläche.
+    const walzeSchrumpft = false;
+    const bauePunkte = () => {
       return cryptexB
         ? [
-            new THREE.Vector3(-cryptexX, yC, 0),
-            new THREE.Vector3(cryptexX, yC, 0),
-            new THREE.Vector3(0, yC + R, 0),
             new THREE.Vector3(-bahnX, 0.45 * BUEHNE_S, 0),
             new THREE.Vector3(bahnX, 0.45 * BUEHNE_S, 0),
             new THREE.Vector3(0, 1.25 * BUEHNE_S, rMax * ARM_E * BUEHNE_S),
@@ -186,7 +181,7 @@ function KameraPassung({
       walzeSchrumpft && cryptexB
         ? Math.min(1, (CRYPTEX.abstand * 3.2) / cryptexB)
         : 1;
-    let punkte = bauePunkte(massstab);
+    let punkte = bauePunkte();
     const look = cryptexB
       ? new THREE.Vector3(0, cryptexY * 0.45, 0)
       : new THREE.Vector3(0, einzeln ? 0.5 : 0.65, 0);
@@ -247,7 +242,7 @@ function KameraPassung({
         const neu = Math.min(1, 0.9 / ((proEinheit * cryptexB) / 2));
         if (Math.abs(neu - massstab) < 0.004) break;
         massstab = neu;
-        punkte = bauePunkte(massstab);
+        punkte = bauePunkte();
         mittig();
       }
     }
@@ -1258,7 +1253,7 @@ export default function GalaxieSzene(props: SzeneProps) {
     ? CRYPTEX_BAHN
     : armMaxRadius(radius(alsEinzeln ? 0 : anzahl - 1, alsEinzeln));
   const kameraZiel = useRef<KameraZiel | null>(null);
-  const [walzeS, setWalzeS] = useState(1);
+  const [, setWalzeS] = useState(1);
   // Licht-Geometrie: Bahn, Kranz, Kardanringe nur bei Bewegung sichtbar
   const aktivRef = useRef(0);
   const akzent = akzentFuer(ringe[aktiv]?.slug ?? "");
@@ -1391,20 +1386,6 @@ export default function GalaxieSzene(props: SzeneProps) {
                 )}
               </group>
             </group>
-            <Cryptex
-              ringe={ringe}
-              aktiv={aktiv}
-              y={walzeY(cryptexY, walzeS)}
-              massstab={walzeS}
-              fortschrittRef={fortschrittRef}
-              bewegt={bewegt && !zahlung}
-              zielRadius={CRYPTEX_BAHN * BUEHNE_S}
-              onWaehle={cryptex.onScheibe}
-              istGezogen={cryptex.istGezogen}
-              onRunter={cryptex.onScheibeRunter}
-              akzent={akzent}
-              ruhig={ruhig}
-            />
             <group scale={BUEHNE_S}>
               <Entfalten fortschrittRef={fortschrittRef}>
                 <Gyroskop

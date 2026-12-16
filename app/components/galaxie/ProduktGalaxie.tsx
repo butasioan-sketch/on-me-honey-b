@@ -11,6 +11,7 @@ import type { GalaxieRing } from "@/lib/catalog/galaxie";
 import { formatEuro } from "@/lib/format-price";
 import { akzentFuer } from "@/lib/catalog/galaxie-farben";
 import { WALZE } from "@/lib/catalog/galaxie-texte";
+import { WabenCryptex } from "./WabenCryptex";
 import type { Locale } from "@/lib/i18n";
 
 const GalaxieSzene = dynamic(() => import("./GalaxieSzene"), {
@@ -217,9 +218,28 @@ export default function ProduktGalaxie({
   const weiter = useCallback(
     (richtung: 1 | -1) => {
       const basis = zielRef.current[aktiv] ?? drehung.current[aktiv];
+      if (cryptex && ringe.length > 1) {
+        // Über die Kategoriegrenze blättern (Waben-Cryptex): nach dem letzten Produkt kommt
+        // die nächste Kategorie, vor dem ersten die vorige – ihre Wabe rollt mit.
+        const roh = Math.round((Math.PI / 2 - basis) / (ZWEI_PI / n));
+        const k = ((roh % n) + n) % n;
+        if ((richtung === 1 && k === n - 1) || (richtung === -1 && k === 0)) {
+          const m = ringe.length;
+          const ring = (aktiv + richtung + m) % m;
+          const ende = Math.min(ringe[ring].produkte.length, maxProRing) - 1;
+          setAktiv(ring);
+          const ziel = vorneWinkel(ring, richtung === 1 ? 0 : ende);
+          const d =
+            ((((ziel - drehung.current[ring]) % ZWEI_PI) + 3 * Math.PI) %
+              ZWEI_PI) -
+            Math.PI;
+          einrasten(ring, drehung.current[ring] + d);
+          return;
+        }
+      }
       einrasten(aktiv, basis - richtung * (ZWEI_PI / n));
     },
-    [aktiv, n, einrasten],
+    [aktiv, n, einrasten, cryptex, ringe, maxProRing, vorneWinkel, drehung],
   );
 
   /** Scheibe wählen: Kategorie wechseln, vorderes Produkt einrasten, Bahn entfaltet sich */
@@ -350,6 +370,16 @@ export default function ProduktGalaxie({
 
       {/* Zone 2: 3D-Bühne (Kamera passt sich der Größe an, nichts überlappt) */}
       <div className="galaxie-mitte">
+        {cryptex && (
+          <WabenCryptex
+            ringe={ringe}
+            aktiv={aktiv}
+            onWaehle={waehleScheibe}
+            angehalten={angehalten}
+            label={T.kategorien}
+            beschriftung={(r) => `${r.name}, ${produkteText(r.anzahl)}`}
+          />
+        )}
         <div
           className={`galaxie-buehne${angehalten ? " angehalten" : ""}`}
           onPointerDown={runter}
