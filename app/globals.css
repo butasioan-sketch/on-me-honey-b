@@ -2138,6 +2138,88 @@ html[data-leistung="spar"] .galaxie.galaxie-cryptex::before {
   cursor: pointer;
 }
 
+/* Wabenpuls (Jonny 16.12.2026): beim Einrasten leuchtet das Wabennetz in der Blütenfarbe
+   von der Mitte her auf und verklingt – der Hintergrund spielt mit. */
+.galaxie-wabenpuls {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  -webkit-mask-image: radial-gradient(
+    circle at 50% 50%,
+    #000 0%,
+    transparent 8%
+  );
+  mask-image: radial-gradient(circle at 50% 50%, #000 0%, transparent 8%);
+  animation: wabenpuls 1.5s ease-out 0.25s;
+}
+/* Netz in der Blütenfarbe: Farbfläche, durch das Wabenmuster ausgestanzt */
+.galaxie-wabenpuls::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--akzent, #ffbe3b);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66zm0 0v34' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3C/svg%3E")
+    center 40% / 56px 100px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66zm0 0v34' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3C/svg%3E")
+    center 40% / 56px 100px;
+}
+@keyframes wabenpuls {
+  0% {
+    opacity: 0.85;
+    -webkit-mask-image: radial-gradient(
+      circle at 50% 50%,
+      #000 0%,
+      transparent 8%
+    );
+    mask-image: radial-gradient(circle at 50% 50%, #000 0%, transparent 8%);
+  }
+  100% {
+    opacity: 0;
+    -webkit-mask-image: radial-gradient(
+      circle at 50% 50%,
+      transparent 40%,
+      #000 55%,
+      transparent 75%
+    );
+    mask-image: radial-gradient(
+      circle at 50% 50%,
+      transparent 40%,
+      #000 55%,
+      transparent 75%
+    );
+  }
+}
+/* Name und Knopf wechseln bei jedem Produkt im Takt mit (vorher nur beim Kategoriewechsel) */
+.galaxie-fokus-karte .galaxie-karte-name {
+  animation: name-schimmer 0.9s ease-out 0.35s both;
+}
+@keyframes name-schimmer {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.12em;
+    filter: blur(4px);
+  }
+  60% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    letter-spacing: normal;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .galaxie-wabenpuls {
+    display: none;
+  }
+  .galaxie-fokus-karte .galaxie-karte-name {
+    animation: none;
+  }
+}
+html[data-leistung="spar"] .galaxie-wabenpuls {
+  display: none;
+}
 /* ── Atelier-Spielplatz (Jonny 16.12.2026): Gestalten macht Spaß ─────────────────────────
    Honig-Bühne wie auf der Startseite, Waben-Knopf direkt am Produkt, Würfel + Mitte als
    schwebende Werkzeuge. Der Knopf atmet leise, solange noch kein Bild drauf ist. */

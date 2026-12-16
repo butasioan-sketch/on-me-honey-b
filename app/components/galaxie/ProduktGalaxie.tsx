@@ -138,6 +138,22 @@ export default function ProduktGalaxie({
 
   const n = Math.min(ringe[aktiv].produkte.length, maxProRing);
   const produkt = ringe[aktiv].produkte[vorne[aktiv] ?? 0];
+  // Einrasten spürbar machen (Jonny 16.12.2026): kurzer Tick, wenn ein neues Produkt vorn steht.
+  // Nicht beim ersten Anzeigen; Browser ohne Geste/Vibration bleiben still.
+  const ersteSku = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!produkt) return;
+    if (ersteSku.current === undefined) {
+      ersteSku.current = produkt.sku;
+      return;
+    }
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    try {
+      navigator.vibrate?.(9);
+    } catch {
+      /* ohne Nutzergeste verweigert */
+    }
+  }, [produkt]);
   const T = WALZE[sprache];
   // nach dem Einhängen prüfen (SSR kennt kein WebGL)
   const [ohneWebGL, setOhneWebGL] = useState(false);
@@ -426,11 +442,19 @@ export default function ProduktGalaxie({
         )}
       </div>
 
+      {cryptex && produkt && (
+        // Wabenpuls: das Netz leuchtet beim Einrasten von der Mitte her auf
+        <div
+          key={`puls-${produkt.sku}`}
+          className="galaxie-wabenpuls"
+          aria-hidden="true"
+        />
+      )}
       {fokus && (
         <div className="galaxie-fokus-fuss">
           {produkt && (
             <div
-              key={aktiv}
+              key={`${aktiv}-${produkt.sku}`}
               className="galaxie-fokus-karte"
               data-testid="galaxie-karte"
             >

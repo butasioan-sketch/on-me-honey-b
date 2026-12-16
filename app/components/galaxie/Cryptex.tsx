@@ -481,6 +481,24 @@ export function Cryptex({
     [streifMat],
   );
   const flieger = useRef<THREE.Mesh>(null);
+  // Energiestrahl (Jonny 16.12.2026): Ursache → Wirkung sichtbar, von der Scheibe zur Bühne
+  const strahl = useRef<THREE.Mesh>(null);
+  const strahlTex = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = 64;
+    c.height = 4;
+    const g = c.getContext("2d")!;
+    const v = g.createLinearGradient(0, 0, 64, 0);
+    v.addColorStop(0, "rgba(255,255,255,0)");
+    v.addColorStop(0.5, "rgba(255,255,255,1)");
+    v.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = v;
+    g.fillRect(0, 0, 64, 4);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }, []);
+  useEffect(() => () => strahlTex.dispose(), [strahlTex]);
   const zeit = useRef(0);
 
   // unter 900 px Canvasbreite wären Namen nur wenige Pixel hoch (Firefox-Test 13.12.: 690 px unlesbar)
@@ -671,6 +689,26 @@ export function Cryptex({
       (gl.material as THREE.MeshBasicMaterial).opacity =
         0.72 + 0.2 * Math.sin(zeit.current * 2.2);
     }
+    // Energiestrahl: blitzt am Anfang des Wechsels auf und verglimmt
+    const st = strahl.current;
+    if (st) {
+      const k = e > 0.001 && e < 0.6 ? Math.sin(Math.PI * (e / 0.6)) : 0;
+      st.visible = k > 0.01;
+      if (st.visible) {
+        const xa = scheibenX(aktiv, n) * massstab;
+        const ya = y - CRYPTEX.R * massstab;
+        const yb = -0.06;
+        const laenge = Math.hypot(xa, ya - yb);
+        st.rotation.set(0, 0, Math.atan2(-xa, ya - yb));
+        // wächst von oben nach unten, wird dabei schmaler
+        const wachs = glatt(e / 0.3);
+        st.scale.set(0.16 * (1.2 - wachs * 0.6), laenge * wachs, 1);
+        st.position.y = ya + ((yb - ya) * wachs) / 2;
+        st.position.x = xa * (1 - wachs / 2);
+        st.position.z = 0.05;
+        (st.material as THREE.MeshBasicMaterial).opacity = k;
+      }
+    }
     // gelöste Scheibe: gleitet nach unten, kippt um 90°, weitet sich zur Bahn
     const f = flieger.current;
     if (f) {
@@ -800,6 +838,17 @@ export function Cryptex({
           </mesh>
         ))}
       </group>
+      <mesh ref={strahl} visible={false} renderOrder={5} raycast={() => null}>
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial
+          map={strahlTex}
+          color={akzent}
+          transparent
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+          toneMapped={false}
+        />
+      </mesh>
       <mesh ref={flieger} material={fliegerMat} visible={false} renderOrder={4}>
         <cylinderGeometry
           args={[CRYPTEX.R, CRYPTEX.R, CRYPTEX.B, SEITEN, 1, false]}
