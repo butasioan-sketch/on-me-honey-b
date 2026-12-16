@@ -17,6 +17,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { GalaxieRing } from "@/lib/catalog/galaxie";
 import { ARM_E } from "@/lib/catalog/galaxie-arm";
+import { akzentFuer } from "@/lib/catalog/galaxie-farben";
 
 export const CRYPTEX = {
   /** Scheibenradius */
@@ -48,106 +49,166 @@ const SEITEN = 6;
 /** Drehung um die eigene Achse, damit ein Feld genau nach vorn zeigt. */
 const DREH_BASIS = -Math.PI / FELDER;
 
-type Zeichner = (g: CanvasRenderingContext2D) => void;
-
 /** Einfache Gravur-Symbole je Kategorie (Strichzeichnungen, 100 × 100 um 0,0). */
-const SYMBOLE: Record<string, Zeichner> = {
-  bekleidung: (g) => {
-    g.beginPath();
-    g.moveTo(-18, -40);
-    g.quadraticCurveTo(0, -26, 18, -40);
-    g.lineTo(46, -26);
-    g.lineTo(36, -2);
-    g.lineTo(26, -8);
-    g.lineTo(26, 40);
-    g.lineTo(-26, 40);
-    g.lineTo(-26, -8);
-    g.lineTo(-36, -2);
-    g.lineTo(-46, -26);
-    g.closePath();
-    g.fill();
+/** Piktogramme als feine Linienkunst (Jonny 16.12.2026: hochwertiger). Jede Funktion legt
+ *  nur den Pfad an (Feld −50…50); gezeichnet wird einheitlich in `zeichneSymbol`:
+ *  durchscheinende Füllung in Kategoriefarbe, Goldverlauf als Linie, weicher Schein. */
+type Pfad = (p: Path2D) => void;
+const PFADE: Record<string, Pfad> = {
+  bekleidung: (p) => {
+    p.moveTo(-15, -38);
+    p.bezierCurveTo(-8, -28, 8, -28, 15, -38);
+    p.lineTo(42, -26);
+    p.lineTo(34, -4);
+    p.lineTo(24, -9);
+    p.lineTo(24, 38);
+    p.quadraticCurveTo(0, 42, -24, 38);
+    p.lineTo(-24, -9);
+    p.lineTo(-34, -4);
+    p.lineTo(-42, -26);
+    p.closePath();
   },
-  taschen: (g) => {
-    g.fillRect(-36, -12, 72, 52);
-    g.lineWidth = 7;
-    g.beginPath();
-    g.arc(0, -12, 20, Math.PI, 0);
-    g.stroke();
+  taschen: (p) => {
+    p.moveTo(-32, -10);
+    p.lineTo(32, -10);
+    p.lineTo(36, 38);
+    p.lineTo(-36, 38);
+    p.closePath();
+    p.moveTo(-16, -10);
+    p.bezierCurveTo(-16, -40, 16, -40, 16, -10);
   },
-  wohnen: (g) => {
-    g.beginPath();
-    g.moveTo(0, -42);
-    g.lineTo(44, -4);
-    g.lineTo(32, -4);
-    g.lineTo(32, 40);
-    g.lineTo(8, 40);
-    g.lineTo(8, 16);
-    g.lineTo(-8, 16);
-    g.lineTo(-8, 40);
-    g.lineTo(-32, 40);
-    g.lineTo(-32, -4);
-    g.lineTo(-44, -4);
-    g.closePath();
-    g.fill();
+  wohnen: (p) => {
+    p.moveTo(-36, -4);
+    p.lineTo(0, -36);
+    p.lineTo(36, -4);
+    p.moveTo(-28, -10);
+    p.lineTo(-28, 36);
+    p.lineTo(28, 36);
+    p.lineTo(28, -10);
+    p.moveTo(-9, 36);
+    p.lineTo(-9, 12);
+    p.quadraticCurveTo(0, 4, 9, 12);
+    p.lineTo(9, 36);
   },
-  geschenke: (g) => {
-    g.fillRect(-36, -10, 72, 50);
-    g.fillRect(-40, -24, 80, 14);
-    g.lineWidth = 6;
-    g.beginPath();
-    g.ellipse(-12, -32, 12, 8, -0.4, 0, Math.PI * 2);
-    g.stroke();
-    g.beginPath();
-    g.ellipse(12, -32, 12, 8, 0.4, 0, Math.PI * 2);
-    g.stroke();
+  geschenke: (p) => {
+    p.rect(-32, -12, 64, 50);
+    p.rect(-38, -24, 76, 12);
+    p.moveTo(0, -24);
+    p.lineTo(0, 38);
+    p.moveTo(0, -24);
+    p.bezierCurveTo(-8, -44, -30, -40, -20, -28);
+    p.lineTo(0, -24);
+    p.bezierCurveTo(8, -44, 30, -40, 20, -28);
+    p.lineTo(0, -24);
   },
-  tassen: (g) => {
-    g.fillRect(-34, -18, 52, 50);
-    g.lineWidth = 8;
-    g.beginPath();
-    g.arc(18, 6, 14, -Math.PI / 2, Math.PI / 2);
-    g.stroke();
-    g.lineWidth = 4;
-    for (const x of [-22, -8, 6]) {
-      g.beginPath();
-      g.moveTo(x, -26);
-      g.quadraticCurveTo(x + 6, -34, x, -42);
-      g.stroke();
+  tassen: (p) => {
+    p.moveTo(-32, -14);
+    p.lineTo(18, -14);
+    p.lineTo(16, 30);
+    p.quadraticCurveTo(15, 38, 6, 38);
+    p.lineTo(-20, 38);
+    p.quadraticCurveTo(-29, 38, -30, 30);
+    p.closePath();
+    p.moveTo(18, -4);
+    p.bezierCurveTo(40, -6, 40, 24, 16, 22);
+    for (const x of [-18, -6, 6]) {
+      p.moveTo(x, -22);
+      p.bezierCurveTo(x - 6, -30, x + 6, -34, x, -42);
     }
   },
-  caps: (g) => {
-    g.beginPath();
-    g.arc(-4, 8, 36, Math.PI, 0);
-    g.closePath();
-    g.fill();
-    g.beginPath();
-    g.ellipse(30, 10, 24, 7, 0, 0, Math.PI * 2);
-    g.fill();
+  caps: (p) => {
+    p.moveTo(-36, 12);
+    p.bezierCurveTo(-36, -34, 26, -34, 26, 12);
+    p.closePath();
+    p.moveTo(26, 12);
+    p.quadraticCurveTo(50, 12, 48, 22);
+    p.quadraticCurveTo(30, 24, 8, 14);
+    p.moveTo(-5, -22);
+    p.lineTo(-5, 12);
+    p.moveTo(-8, -24);
+    p.arc(-5, -24, 3, Math.PI, Math.PI * 3);
   },
-  teller: (g) => {
-    g.lineWidth = 6;
-    g.beginPath();
-    g.arc(0, 0, 32, 0, Math.PI * 2);
-    g.stroke();
-    g.beginPath();
-    g.arc(0, 0, 20, 0, Math.PI * 2);
-    g.stroke();
-    g.fillRect(-48, -30, 5, 62);
-    g.fillRect(43, -30, 5, 62);
+  teller: (p) => {
+    p.arc(0, 0, 30, 0, Math.PI * 2);
+    p.moveTo(18, 0);
+    p.arc(0, 0, 18, 0, Math.PI * 2);
+    p.moveTo(-44, -30);
+    p.lineTo(-44, 32);
+    p.moveTo(-50, -30);
+    p.lineTo(-50, -14);
+    p.quadraticCurveTo(-44, -8, -38, -14);
+    p.lineTo(-38, -30);
+    p.moveTo(44, 32);
+    p.lineTo(44, -30);
+    p.quadraticCurveTo(52, -16, 44, -4);
   },
-  stifte: (g) => {
-    g.save();
-    g.rotate(Math.PI / 4);
-    g.fillRect(-8, -44, 16, 64);
-    g.beginPath();
-    g.moveTo(-8, 22);
-    g.lineTo(8, 22);
-    g.lineTo(0, 44);
-    g.closePath();
-    g.fill();
-    g.restore();
+  stifte: (p) => {
+    const c = Math.SQRT1_2;
+    const r = (x: number, y: number): [number, number] => [
+      (x - y) * c,
+      (x + y) * c,
+    ];
+    const z = (pts: [number, number][]) => {
+      pts.forEach(([x, y], i) => {
+        const [u, v] = r(x, y);
+        if (i) p.lineTo(u, v);
+        else p.moveTo(u, v);
+      });
+    };
+    z([
+      [-8, -46],
+      [8, -46],
+      [8, 22],
+      [0, 46],
+      [-8, 22],
+    ]);
+    p.closePath();
+    z([
+      [-8, 22],
+      [8, 22],
+    ]);
+    z([
+      [-8, -30],
+      [8, -30],
+    ]);
   },
 };
+
+/** Zeichnet ein Piktogramm hochwertig: Füllung, Goldlinie mit Verlauf, Schein. */
+function zeichneSymbol(
+  g: CanvasRenderingContext2D,
+  slug: string,
+  farbe: string,
+): void {
+  const p = new Path2D();
+  (PFADE[slug] ?? PFADE.geschenke)(p);
+  g.save();
+  g.lineJoin = "round";
+  g.lineCap = "round";
+  // 1. weicher Schein in Kategoriefarbe
+  g.shadowColor = farbe;
+  g.shadowBlur = 22;
+  g.strokeStyle = farbe;
+  g.globalAlpha = 0.55;
+  g.lineWidth = 7;
+  g.stroke(p);
+  g.globalAlpha = 1;
+  g.shadowBlur = 0;
+  // 2. durchscheinende Füllung
+  g.fillStyle = farbe;
+  g.globalAlpha = 0.2;
+  g.fill(p);
+  g.globalAlpha = 1;
+  // 3. Goldlinie mit Verlauf (oben hell, unten satt)
+  const v = g.createLinearGradient(0, -48, 0, 48);
+  v.addColorStop(0, "#fff6da");
+  v.addColorStop(0.5, "#f6d488");
+  v.addColorStop(1, "#d9a441");
+  g.strokeStyle = v;
+  g.lineWidth = 4.2;
+  g.stroke(p);
+  g.restore();
+}
 
 /** Kurzname auf der Scheibe (groß lesbar); der volle Name steht in Leiste und Karte. */
 const KURZ: Record<string, string> = {
@@ -221,9 +282,9 @@ function mantelTextur(
   const g = c.getContext("2d")!;
   // Grund: dunkles Glas-Metall, zur Mitte hin leicht aufgehellt (kein Pergament mehr)
   const grund = g.createLinearGradient(0, 0, 0, H);
-  grund.addColorStop(0, "#0b0906");
-  grund.addColorStop(0.5, "#1d1810");
-  grund.addColorStop(1, "#0b0906");
+  grund.addColorStop(0, "#1a130b");
+  grund.addColorStop(0.5, "#3b2c19");
+  grund.addColorStop(1, "#1a130b");
   g.fillStyle = grund;
   g.fillRect(0, 0, W, H);
   const feld = W / FELDER;
@@ -266,28 +327,51 @@ function mantelTextur(
       g.lineTo(sx * rw + -sx * ek, sy * rh);
       g.stroke();
     }
-    // Symbol leuchtet golden (Licht von innen)
-    g.fillStyle = "#f6d98a";
-    g.strokeStyle = "#f6d98a";
-    g.shadowColor = "rgba(255,200,90,0.9)";
-    g.shadowBlur = 18;
+    const farbe = akzentFuer(ring.slug);
     g.save();
     g.translate(0, -feld * (kompakt ? 0.1 : 0.14));
-    const sk = kompakt ? 1.45 : 1.1;
+    const sk = kompakt ? 1.55 : 1.15;
     g.scale(sk, sk);
-    (SYMBOLE[ring.slug] ?? SYMBOLE.geschenke)(g);
+    zeichneSymbol(g, ring.slug, farbe);
     g.restore();
-    g.shadowBlur = 10;
+    // feine Haarlinie zwischen Symbol und Zahl
+    const hl = g.createLinearGradient(-H * 0.2, 0, H * 0.2, 0);
+    hl.addColorStop(0, "rgba(243,210,122,0)");
+    hl.addColorStop(0.5, "rgba(243,210,122,0.8)");
+    hl.addColorStop(1, "rgba(243,210,122,0)");
+    g.fillStyle = hl;
+    g.fillRect(-H * 0.2, feld * (kompakt ? 0.1 : 0.04), H * 0.4, 2);
+    // Zahl: leichte Schrift, gleich breite Ziffern, Goldverlauf, feiner Schein
+    const zpx = kompakt ? 104 : 76;
+    g.font = `300 ${zpx}px Roboto, "Helvetica Neue", "Segoe UI", system-ui, sans-serif`;
+    (
+      g as CanvasRenderingContext2D & { fontVariantNumeric?: string }
+    ).fontVariantNumeric = "tabular-nums";
+    (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing =
+      "4px";
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.font = `600 ${kompakt ? 92 : 72}px system-ui, "Segoe UI", sans-serif`;
-    g.fillText(String(ring.anzahl).padStart(2, "0"), 0, feld * 0.25);
+    const zy = feld * (kompakt ? 0.27 : 0.25);
+    const zv = g.createLinearGradient(0, zy - zpx / 2, 0, zy + zpx / 2);
+    zv.addColorStop(0, "#fff8e2");
+    zv.addColorStop(0.55, "#f3cf7a");
+    zv.addColorStop(1, "#c8923a");
+    g.shadowColor = farbe;
+    g.shadowBlur = 14;
+    g.fillStyle = zv;
+    g.fillText(String(ring.anzahl).padStart(2, "0"), 0, zy);
+    g.shadowBlur = 0;
     if (!kompakt) {
-      g.shadowBlur = 0;
-      g.fillStyle = "rgba(243,210,122,0.75)";
+      g.fillStyle = "rgba(243,210,122,0.8)";
       const { px } = namensZeilen(g, kurzname(ring), NAME_BREITE, schrift);
-      g.font = `600 ${Math.min(px, 34)}px system-ui, "Segoe UI", sans-serif`;
+      g.font = `500 ${Math.min(px, 32)}px Roboto, "Helvetica Neue", system-ui, sans-serif`;
+      (
+        g as CanvasRenderingContext2D & { letterSpacing?: string }
+      ).letterSpacing = "6px";
       g.fillText(kurzname(ring).toUpperCase(), 0, feld * 0.1);
+      (
+        g as CanvasRenderingContext2D & { letterSpacing?: string }
+      ).letterSpacing = "0px";
     }
     g.restore();
   }
@@ -410,8 +494,8 @@ export function Cryptex({
     () =>
       texturen.map((map) => [
         new THREE.MeshBasicMaterial({ map }),
-        new THREE.MeshBasicMaterial({ color: "#16120b" }),
-        new THREE.MeshBasicMaterial({ color: "#16120b" }),
+        new THREE.MeshBasicMaterial({ color: "#2c2216" }),
+        new THREE.MeshBasicMaterial({ color: "#2c2216" }),
       ]),
     [texturen],
   );
@@ -431,8 +515,8 @@ export function Cryptex({
   const gestell = useMemo(
     () => ({
       kappe: new THREE.MeshBasicMaterial({ map: kappe }),
-      boden: new THREE.MeshBasicMaterial({ color: "#0e0b07" }),
-      spitze: new THREE.MeshBasicMaterial({ color: "#241c11" }),
+      boden: new THREE.MeshBasicMaterial({ color: "#21190f" }),
+      spitze: new THREE.MeshBasicMaterial({ color: "#3a2c1a" }),
       // Lichtkanten der Kappen und Kern der Stirnseiten
       fuge: new THREE.LineBasicMaterial({
         color: "#f3d27a",
@@ -560,7 +644,7 @@ export function Cryptex({
       m.scale.set(vor, 1, vor);
       const mats = m.material as THREE.MeshBasicMaterial[];
       // gewählte Scheibe hell, die übrigen treten deutlich zurück (Handy: vorher kaum Unterschied)
-      mats[0].color.setScalar(i === aktiv ? 1 : hover === i ? 0.86 : 0.56);
+      mats[0].color.setScalar(i === aktiv ? 1 : hover === i ? 0.9 : 0.68);
       const km = (m.children[0] as THREE.LineSegments | undefined)?.material as
         | THREE.LineBasicMaterial
         | undefined;

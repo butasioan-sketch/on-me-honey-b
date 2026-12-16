@@ -734,7 +734,7 @@ function Ring({
     <group>
       {mitModellen && (
         // weiches Raumlicht für die Mini-Modelle (die Fotos brauchten keins)
-        <hemisphereLight args={["#ffffff", "#4a3a22", 1.15]} />
+        <hemisphereLight args={["#ffffff", "#7a5a30", 1.6]} />
       )}
       {hell && (
         <Bahn
@@ -1302,7 +1302,7 @@ export default function GalaxieSzene(props: SzeneProps) {
               : undefined
           }
         />
-        <ambientLight intensity={0.55} color="#4a4034" />
+        <ambientLight intensity={0.8} color="#6a5a44" />
         {cryptex ? (
           <LichtTakt farbe={akzent} fortschrittRef={fortschrittRef} />
         ) : (
