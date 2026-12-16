@@ -5,8 +5,8 @@
 
 import { getPg } from "./db";
 import {
+  ABGESCHLOSSEN_STATUS,
   ENTWURF_FRIST_TAGE,
-  VERSENDET_STATUS,
   designIdsAusBestellung,
   ohneBilddaten,
   waehleLoeschungen,
@@ -36,7 +36,7 @@ export function istSpalteFehlt(err: unknown): boolean {
 
 // Bestellung verweist auf das Design (design_id oder items[].designId)
 const VERWEIST = `(o.design_id = designs.id OR o.items @> jsonb_build_array(jsonb_build_object('designId', designs.id)))`;
-const HAT_BILDDATEN = `(front_image IS NOT NULL OR back_image IS NOT NULL OR front_preview IS NOT NULL OR back_preview IS NOT NULL OR zones_data IS NOT NULL)`;
+const HAT_BILDDATEN = `(front_image IS NOT NULL OR back_image IS NOT NULL OR front_preview IS NOT NULL OR back_preview IS NOT NULL OR zones_data IS NOT NULL OR meta IS NOT NULL)`;
 
 export async function fuehreLoeschfristenAus(
   probelauf = false,
@@ -54,7 +54,7 @@ export async function fuehreLoeschfristenAus(
     [ENTWURF_FRIST_TAGE],
   );
   const orderRows = await sql.query(
-    `SELECT id, status, created_at, shipped_at, design_id, items,
+    `SELECT id, status, created_at, shipped_at, cancelled_at, design_id, items,
             (print_job IS NOT NULL AND print_job::text LIKE '%data:image%') AS print_job_hat_bilder
        FROM orders`,
   );
@@ -70,6 +70,7 @@ export async function fuehreLoeschfristenAus(
     status: String(r.status ?? ""),
     createdAt: r.created_at as string | Date | null,
     shippedAt: r.shipped_at as string | Date | null,
+    cancelledAt: r.cancelled_at as string | Date | null,
     designIds: designIdsAusBestellung(r.design_id, r.items),
     printJobHatBilder: r.print_job_hat_bilder === true,
   }));
@@ -104,7 +105,7 @@ export async function fuehreLoeschfristenAus(
       `UPDATE designs
           SET front_image = NULL, back_image = NULL,
               front_preview = NULL, back_preview = NULL,
-              zones_data = NULL,
+              zones_data = NULL, meta = NULL,
               bilder_geloescht_am = COALESCE(bilder_geloescht_am, NOW())
         WHERE id = ANY($1::text[])
           AND ${HAT_BILDDATEN}
@@ -113,7 +114,7 @@ export async function fuehreLoeschfristenAus(
              WHERE ${VERWEIST} AND NOT (o.status = ANY($2::text[]))
           )
         RETURNING id`,
-      [auswahl.motive, [...VERSENDET_STATUS]],
+      [auswahl.motive, [...ABGESCHLOSSEN_STATUS]],
     );
     motiveEntfernt = rows.length;
   }
@@ -122,7 +123,7 @@ export async function fuehreLoeschfristenAus(
   for (const id of auswahl.printJobs) {
     const rows = await sql.query(
       `SELECT print_job FROM orders WHERE id = $1 AND status = ANY($2::text[])`,
-      [id, [...VERSENDET_STATUS]],
+      [id, [...ABGESCHLOSSEN_STATUS]],
     );
     if (!rows.length) continue;
     const roh = rows[0].print_job;
@@ -131,7 +132,7 @@ export async function fuehreLoeschfristenAus(
     if (JSON.stringify(bereinigt) === JSON.stringify(job)) continue;
     await sql.query(
       `UPDATE orders SET print_job = $2::jsonb WHERE id = $1 AND status = ANY($3::text[])`,
-      [id, JSON.stringify(bereinigt), [...VERSENDET_STATUS]],
+      [id, JSON.stringify(bereinigt), [...ABGESCHLOSSEN_STATUS]],
     );
     printJobsBereinigt++;
   }

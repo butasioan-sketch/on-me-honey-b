@@ -298,7 +298,8 @@ export async function updateOrderStatus(
     try {
       await sql.query(
         `UPDATE orders SET status=$1, updated_at=NOW(),
-           shipped_at = CASE WHEN $1 IN ('shipped','delivered') THEN COALESCE(shipped_at, NOW()) ELSE shipped_at END
+           shipped_at = CASE WHEN $1 IN ('shipped','delivered') THEN COALESCE(shipped_at, NOW()) ELSE shipped_at END,
+           cancelled_at = CASE WHEN $1 = 'cancelled' THEN COALESCE(cancelled_at, NOW()) ELSE NULL END
          WHERE id=$2`,
         [status, id],
       );

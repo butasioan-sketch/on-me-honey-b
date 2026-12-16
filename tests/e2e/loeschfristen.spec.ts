@@ -122,9 +122,30 @@ test.describe("Löschfristen @smoke", () => {
     expect(entwuerfe).toEqual([]);
     expect(motive.sort()).toEqual([
       "d-legacy-61",
+      "d-storniert",
       "d-versand-31",
       "d-zugestellt-30",
     ]);
+  });
+
+  test("Stornierung: 30 Tage nach cancelled_at, sonst 60 Tage nach Anlage", () => {
+    const st = (extra: Partial<BestellZeile>) =>
+      bestellung("S", { status: "cancelled", shippedAt: null, ...extra });
+    expect(
+      bestellungFaellig(
+        st({ cancelledAt: vor(29), createdAt: vor(200) }),
+        JETZT,
+      ),
+    ).toBe(false);
+    expect(bestellungFaellig(st({ cancelledAt: vor(30, 1) }), JETZT)).toBe(
+      true,
+    );
+    expect(
+      bestellungFaellig(st({ cancelledAt: null, createdAt: vor(59) }), JETZT),
+    ).toBe(false);
+    expect(
+      bestellungFaellig(st({ cancelledAt: null, createdAt: vor(61) }), JETZT),
+    ).toBe(true);
   });
 
   test("on_hold wird nie angefasst – auch nicht, wenn das Design an mehreren Bestellungen hängt", () => {
