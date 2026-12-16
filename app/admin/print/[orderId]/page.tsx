@@ -9,6 +9,7 @@ import {
 } from "@/lib/print-spec";
 import { orderDesignIds } from "@/lib/order-review";
 import { getPrintMethodSpec } from "@/lib/print-method";
+import { MOTIV_GELOESCHT_HINWEIS } from "@/lib/loeschfristen";
 
 /** Dateiendung passend zum gespeicherten Druckblatt (DTF = PNG, Sublimation = JPEG). */
 function sheetExt(dataUrl: string): string {
@@ -34,7 +35,9 @@ export default async function PrintView({
     await Promise.all(ids.map((id) => getDesignById(id)))
   ).filter((d): d is DesignRecord => d !== null);
   const hasDesign = designs.some((d) => d.frontImage || d.backImage);
-  const missingDesign = !hasDesign;
+  // Löschfrist abgelaufen (lib/loeschfristen.ts): Bilder entfernt, kein fehlendes Motiv.
+  const deletedDesigns = designs.filter((d) => d.bilderGeloeschtAm);
+  const missingDesign = !hasDesign && deletedDesigns.length === 0;
   // Bestellung kann Tee + Shorts gemischt enthalten (unterschiedliche Blanks) —
   // alle vorkommenden Blanks zusammenfassen statt des global-falschen PRINT_SPEC.blank.
   const blanksUsed = Array.from(
@@ -134,6 +137,23 @@ export default async function PrintView({
         </div>
       )}
 
+      {deletedDesigns.length > 0 && (
+        <div
+          style={{
+            background: "#f3f4f6",
+            border: "1px solid #9ca3af",
+            borderRadius: 8,
+            padding: "1rem",
+            marginBottom: "1.5rem",
+            fontSize: "0.9rem",
+          }}
+        >
+          <strong>{MOTIV_GELOESCHT_HINWEIS}.</strong> Die Bilddaten wurden 30
+          Tage nach Versand entfernt. Bestelldaten und Platzierungswerte bleiben
+          erhalten.
+        </div>
+      )}
+
       <table
         style={{
           width: "100%",
@@ -226,7 +246,21 @@ export default async function PrintView({
             Design {d.id} · <strong>{methodOf(d).label}</strong>
             {d.frozenAt &&
               ` · eingefroren ${new Date(d.frozenAt).toLocaleString("de-DE")}`}
+            {d.bilderGeloeschtAm &&
+              ` · ${MOTIV_GELOESCHT_HINWEIS} am ${new Date(d.bilderGeloeschtAm).toLocaleDateString("de-DE")}`}
           </p>
+          {d.bilderGeloeschtAm && !d.frontImage && !d.backImage && (
+            <p style={{ fontSize: "0.8rem", color: "#555" }}>
+              {MOTIV_GELOESCHT_HINWEIS} — Platzierung vorne:{" "}
+              {d.frontTransform
+                ? `scale ${d.frontTransform.scale.toFixed(2)} · x ${d.frontTransform.x.toFixed(1)} · y ${d.frontTransform.y.toFixed(1)}`
+                : "—"}
+              {" · "}hinten:{" "}
+              {d.backTransform
+                ? `scale ${d.backTransform.scale.toFixed(2)} · x ${d.backTransform.x.toFixed(1)} · y ${d.backTransform.y.toFixed(1)}`
+                : "—"}
+            </p>
+          )}
           <div
             style={{
               display: "flex",

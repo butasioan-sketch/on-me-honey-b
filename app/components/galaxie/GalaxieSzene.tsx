@@ -33,6 +33,7 @@ import {
   type V3,
 } from "@/lib/catalog/galaxie-arm";
 import { CRYPTEX, Cryptex, cryptexBreite } from "./Cryptex";
+import { nurLicht } from "./Pollen";
 import { MiniModell, miniVorladen } from "./MiniModell";
 import { Mittelbuehne } from "./Mittelbuehne";
 import { akzentFuer, HONIG } from "@/lib/catalog/galaxie-farben";
@@ -734,7 +735,7 @@ function Ring({
     <group>
       {mitModellen && (
         // weiches Raumlicht für die Mini-Modelle (die Fotos brauchten keins)
-        <hemisphereLight args={["#ffffff", "#4a3a22", 1.15]} />
+        <hemisphereLight args={["#ffffff", "#7a5a30", 1.6]} />
       )}
       {hell && (
         <Bahn
@@ -967,14 +968,16 @@ function Funken({
         <bufferAttribute attach="attributes-position" args={[start, 3]} />
       </bufferGeometry>
       <pointsMaterial
-        ref={mat}
+        ref={(m) => {
+          mat.current = m;
+          if (m) nurLicht(m);
+        }}
         map={tex}
         color={farbe}
         size={0.1}
         sizeAttenuation
         transparent
         depthWrite={false}
-        blending={THREE.AdditiveBlending}
       />
     </points>
   );
@@ -1302,7 +1305,7 @@ export default function GalaxieSzene(props: SzeneProps) {
               : undefined
           }
         />
-        <ambientLight intensity={0.55} color="#4a4034" />
+        <ambientLight intensity={0.8} color="#6a5a44" />
         {cryptex ? (
           <LichtTakt farbe={akzent} fortschrittRef={fortschrittRef} />
         ) : (

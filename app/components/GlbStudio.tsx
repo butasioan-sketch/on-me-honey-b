@@ -39,6 +39,10 @@ const TXT = {
     gross: "Vollbild",
     klein: "Vollbild beenden",
     drop: "Bild hierher ziehen oder tippen",
+    dropKurz: "Dein Bild aufs Produkt",
+    dropMehr: "Noch ein Bild",
+    wurf: "Überrasch mich",
+    mitte: "Mitte",
     dropSub: "JPG, PNG oder WebP · beste Qualität ab {px} px",
     layer: "Bild {n}",
     size: "Größe",
@@ -71,6 +75,10 @@ const TXT = {
     gross: "Ecran complet",
     klein: "Ieșire ecran complet",
     drop: "Trage imaginea aici sau atinge",
+    dropKurz: "Imaginea ta pe produs",
+    dropMehr: "Încă o imagine",
+    wurf: "Surprinde-mă",
+    mitte: "Centru",
     dropSub: "JPG, PNG sau WebP · calitate optimă de la {px} px",
     layer: "Imagine {n}",
     size: "Mărime",
@@ -102,6 +110,10 @@ const TXT = {
     gross: "Full screen",
     klein: "Exit full screen",
     drop: "Drop an image here or tap",
+    dropKurz: "Your image on it",
+    dropMehr: "Add another image",
+    wurf: "Surprise me",
+    mitte: "Center",
     dropSub: "JPG, PNG or WebP · best quality from {px} px",
     layer: "Image {n}",
     size: "Size",
@@ -130,6 +142,17 @@ const TXT = {
 const MAX_LAYERS_PER_SIDE = 6;
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 const MAX_EDGE_PX = 3000;
+/** Kurzer Tick auf dem Handy (Android); still, wo es nicht geht oder Bewegung reduziert ist */
+function tick(muster: number | number[]): void {
+  if (typeof navigator === "undefined" || !navigator.vibrate) return;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  try {
+    navigator.vibrate(muster);
+  } catch {
+    /* manche Browser verweigern ohne Geste */
+  }
+}
+
 const genId = () => `L-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
 class ViewerBoundary extends Component<
@@ -205,6 +228,11 @@ export default function GlbStudio({
   const [landeId, setLandeId] = useState<string | null>(null);
   const [aufModell, setAufModell] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
+  // Spielplatz (Jonny 16.12.2026): Gestalten soll Spaß machen, nicht wie eine Aufgabe wirken.
+  // Zwei Finger skalieren das gewählte Motiv, in der Mitte rastet es spürbar ein.
+  const viewerRef = useRef<HTMLDivElement>(null);
+  const eingerastet = useRef(false);
+  const auswahlRef = useRef<{ id: string; scale: number } | null>(null);
 
   useEffect(() => {
     onDesignChange?.({ frontLayers, backLayers });
@@ -275,6 +303,8 @@ export default function GlbStudio({
       };
       setLayers((prev) => [...prev, layer]);
       setLandeId(layer.id);
+      // spürbares „Aufsetzen“, wenn das Motiv landet (Ende des Anflugs ~0,7 s)
+      window.setTimeout(() => tick([10, 40, 18]), 700);
       setSelectedId(layer.id);
       setSpinning(false);
     };
@@ -309,6 +339,72 @@ export default function GlbStudio({
       setSelectedId(next.length ? next[next.length - 1].id : null);
   };
 
+  // Würfel: probiert eine spielerische, aber druckbare Größe und Lage
+  const wuerfeln = () => {
+    if (!selected) return;
+    const r = (a: number, b: number) => a + Math.random() * (b - a);
+    // Brustbereich: nicht bis an Seitennaht oder Saum
+    const lim = PRINT_SPEC.maxOffsetPercent * 0.35;
+    update(selected.id, {
+      scale: r(PRINT_SPEC.scaleMin + 0.1, PRINT_SPEC.scaleMax * 0.9),
+      x: Math.round(r(-lim, lim)),
+      y: Math.round(r(-lim, lim)),
+    });
+    setLandeId(null);
+    tick(12);
+  };
+
+  // Zwei-Finger-Skalieren direkt auf dem Modell (Capture-Phase: vor den Orbit-Steuerungen)
+  useEffect(() => {
+    auswahlRef.current = selected
+      ? { id: selected.id, scale: selected.transform.scale }
+      : null;
+  }, [selected]);
+  useEffect(() => {
+    const el = viewerRef.current;
+    if (!el) return;
+    const finger = new Map<number, { x: number; y: number }>();
+    let start: { d: number; scale: number; id: string } | null = null;
+    const abstand = () => {
+      const [a, b] = [...finger.values()];
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    };
+    const runter = (e: PointerEvent) => {
+      if (e.pointerType !== "touch") return;
+      finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const sel = auswahlRef.current;
+      if (finger.size === 2 && sel) {
+        start = { d: abstand(), scale: sel.scale, id: sel.id };
+        e.stopPropagation();
+      }
+    };
+    const bewegen = (e: PointerEvent) => {
+      if (!finger.has(e.pointerId)) return;
+      finger.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (start && finger.size === 2) {
+        e.stopPropagation();
+        const f = abstand() / Math.max(1, start.d);
+        update(start.id, { scale: start.scale * f });
+      }
+    };
+    const hoch = (e: PointerEvent) => {
+      finger.delete(e.pointerId);
+      if (finger.size < 2) start = null;
+    };
+    el.addEventListener("pointerdown", runter, true);
+    el.addEventListener("pointermove", bewegen, true);
+    el.addEventListener("pointerup", hoch, true);
+    el.addEventListener("pointercancel", hoch, true);
+    return () => {
+      el.removeEventListener("pointerdown", runter, true);
+      el.removeEventListener("pointermove", bewegen, true);
+      el.removeEventListener("pointerup", hoch, true);
+      el.removeEventListener("pointercancel", hoch, true);
+    };
+    // update ist stabil genug (setzt nur State über setLayers der aktuellen Seite)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [side]);
+
   const toPrint = (ls: DesignLayer[]) =>
     ls.map((l) => ({
       id: l.id,
@@ -323,6 +419,7 @@ export default function GlbStudio({
   return (
     <section className="glb-studio" aria-label={productName}>
       <div
+        ref={viewerRef}
         className={`glb-studio-viewer${dragOver ? " is-dragover" : ""}`}
         data-testid="glb-viewer"
         data-print-count={aufModell}
@@ -392,10 +489,52 @@ export default function GlbStudio({
             onPrintCount={setAufModell}
             onPrintMove={(id, pos) => {
               setSelectedId(id);
-              update(id, pos);
+              // Mitte rastet ein (±4 %), mit kurzem Tick auf dem Handy
+              const mitte = Math.abs(pos.x) <= 4;
+              if (mitte && !eingerastet.current) tick(8);
+              eingerastet.current = mitte;
+              update(id, mitte ? { ...pos, x: 0 } : pos);
             }}
           />
         </ViewerBoundary>
+        {/* Waben-Knopf direkt am Produkt (vorher unter dem Bildrand, vom Chat verdeckt) */}
+        <button
+          type="button"
+          className={`glb-studio-drop glb-wabe${layers.length ? " is-klein" : ""}${dragOver ? " is-dragover" : ""}`}
+          aria-label={`${tx.drop} — ${side === "front" ? tx.front : tx.back}`}
+          onClick={() => fileRef.current?.click()}
+          disabled={atLimit}
+        >
+          <span className="glb-wabe-plus" aria-hidden="true">
+            +
+          </span>
+          <span className="glb-wabe-text">
+            {layers.length ? tx.dropMehr : tx.dropKurz}
+          </span>
+          {!layers.length && (
+            <span className="glb-studio-drop-sub">
+              {tx.dropSub.replace("{px}", String(PRINT_SPEC.minUploadPx))}
+            </span>
+          )}
+        </button>
+        {selected && !spinning && (
+          <div className="glb-spiel" role="group">
+            <button type="button" onClick={wuerfeln} aria-label={tx.wurf}>
+              <span aria-hidden="true">🎲</span>
+              <span className="glb-spiel-text">{tx.wurf}</span>
+            </button>
+            <button
+              type="button"
+              aria-label={tx.mitte}
+              onClick={() => {
+                update(selected.id, { x: 0, y: 0 });
+                tick(8);
+              }}
+            >
+              <span aria-hidden="true">◎</span>
+            </button>
+          </div>
+        )}
       </div>
 
       <input
@@ -411,32 +550,6 @@ export default function GlbStudio({
         tabIndex={-1}
         data-testid="glb-upload-input"
       />
-      <button
-        type="button"
-        className={`glb-studio-drop${dragOver ? " is-dragover" : ""}`}
-        onClick={() => fileRef.current?.click()}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragOver(true);
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragOver(false);
-          addFile(e.dataTransfer.files?.[0]);
-        }}
-        disabled={atLimit}
-      >
-        <span className="glb-studio-drop-icon" aria-hidden="true">
-          ⬆
-        </span>
-        <span className="glb-studio-drop-title">
-          {tx.drop} — {side === "front" ? tx.front : tx.back}
-        </span>
-        <span className="glb-studio-drop-sub">
-          {tx.dropSub.replace("{px}", String(PRINT_SPEC.minUploadPx))}
-        </span>
-      </button>
       {hint && (
         <p role="alert" className="glb-studio-hint">
           {hint}

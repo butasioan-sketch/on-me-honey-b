@@ -28,6 +28,7 @@ import {
   defaultPrintTransform,
   type PrintTransform,
 } from "./print-position";
+import { MOTIV_GELOESCHT_HINWEIS } from "./loeschfristen";
 import type { DesignRecord } from "./db";
 import type { Order } from "./types";
 
@@ -430,7 +431,20 @@ export async function generatePrintPdf(
     rgb(0.5, 0.5, 0.5),
   );
 
-  if (designs.every((d) => !d.frontImage && !d.backImage)) {
+  const geloeschteDesigns = designs.filter((d) => d.bilderGeloeschtAm);
+  if (geloeschteDesigns.length) {
+    // Löschfrist abgelaufen: Bilddaten entfernt, Bestelldaten und Platzierung bleiben.
+    y -= 30;
+    drawText(
+      cover,
+      bold,
+      `${MOTIV_GELOESCHT_HINWEIS} — ${geloeschteDesigns.length} Design(s); Platzierungswerte bleiben erhalten.`,
+      MARGIN,
+      y,
+      11,
+      rgb(0.45, 0.45, 0.45),
+    );
+  } else if (designs.every((d) => !d.frontImage && !d.backImage)) {
     y -= 30;
     drawText(
       cover,
@@ -459,7 +473,15 @@ export async function generatePrintPdf(
     const designMethod = getPrintMethodSpec(printJobEntryMethod(entry));
 
     for (const { side, image, placement } of sides) {
-      if (!image) continue;
+      // Nach der Löschfrist fehlt das Bild; die Seite gab es aber (Snapshot/Transform) →
+      // Platzierung weiter ausgeben und statt des Motivs den Hinweis zeigen.
+      const geloescht =
+        !image &&
+        !!d.bilderGeloeschtAm &&
+        (side === "front"
+          ? !!entry?.hasFront || !!d.frontTransform
+          : !!entry?.hasBack || !!d.backTransform);
+      if (!image && !geloescht) continue;
       const sideLabel = side === "front" ? "VORNE" : "HINTEN";
       const preview = side === "front" ? d.frontPreview : d.backPreview;
 
@@ -517,7 +539,18 @@ export async function generatePrintPdf(
         noteY -= 11;
       }
 
-      const img = await embedImage(doc, image);
+      if (geloescht) {
+        drawText(
+          sheetPage,
+          bold,
+          MOTIV_GELOESCHT_HINWEIS,
+          MARGIN,
+          ph / 2,
+          14,
+          rgb(0.45, 0.45, 0.45),
+        );
+      }
+      const img = image ? await embedImage(doc, image) : null;
       if (img) {
         const maxW = pw - MARGIN * 2;
         const maxH =
@@ -640,6 +673,16 @@ export async function generatePrintPdf(
             height: h,
           });
         }
+      } else if (d.bilderGeloeschtAm) {
+        drawText(
+          viewPage,
+          font,
+          MOTIV_GELOESCHT_HINWEIS,
+          MARGIN,
+          ph - MARGIN - 60,
+          9,
+          rgb(0.45, 0.45, 0.45),
+        );
       } else {
         drawText(
           viewPage,
