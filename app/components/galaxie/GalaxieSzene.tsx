@@ -1183,20 +1183,25 @@ export default function GalaxieSzene(props: SzeneProps) {
             decay={2}
           />
         )}
-        <Stars
-          radius={70}
-          depth={40}
-          count={schwach || spar ? 900 : 2200}
-          factor={3}
-          saturation={0}
-          fade
-          speed={0}
-        />
-        <Staub
-          rMax={rMax}
-          schwach={schwach || spar}
-          bewegt={bewegt && !zahlung}
-        />
+        {/* Jonny 16.12.2026: kein Weltall mehr (Sterne, Staub) – nur das Produkt-Prinzip */}
+        {!cryptex && (
+          <>
+            <Stars
+              radius={70}
+              depth={40}
+              count={schwach || spar ? 900 : 2200}
+              factor={3}
+              saturation={0}
+              fade
+              speed={0}
+            />
+            <Staub
+              rMax={rMax}
+              schwach={schwach || spar}
+              bewegt={bewegt && !zahlung}
+            />
+          </>
+        )}
         {cryptex ? (
           <>
             <CryptexUhr
