@@ -1025,6 +1025,9 @@ textarea {
   min-height: calc(100svh - var(--kopfleiste));
   height: auto;
   overflow: hidden;
+  /* clip statt hidden: Fokus/scrollIntoView darf die Bühne nicht seitlich verschieben
+     (Handy-App 16.12.: Inhalt 400 px in 339 px Bühne, Klick verschob um 61 px) */
+  overflow: clip;
   color: var(--creme);
   isolation: isolate;
   background: radial-gradient(
