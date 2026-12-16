@@ -45,9 +45,11 @@ test("Vorschau-Artikel und private Seiten sind noindex, ohne ungültiges Product
   }
   const preview = await (await request.get("/product/100")).text();
   expect(preview).not.toContain('"@type":"Product"');
+  // Teilen-Bild = Waben-Vitrine je Produkt (app/product/[id]/opengraph-image.tsx, 16.12.2026)
   expect(preview).toMatch(
-    /<meta property="og:image" content="[^"]*\/products\/100\/glb\.webp"/,
+    /<meta property="og:image" content="[^"]*\/product\/100\/opengraph-image[^"]*"/,
   );
+  expect(preview).toContain('<meta property="og:image:width" content="1200"/>');
 });
 
 test("Produktbeschreibung nennt den Preis im deutschen Format @smoke", async ({
@@ -75,4 +77,16 @@ test("Kategorieseiten haben eigenen Einleitungstext und eigene Beschreibung @smo
     seen.add(desc);
     expect(html).toContain("eigenes 3D-Modell");
   }
+});
+
+test("Teilen-Bild je Produkt ist ein PNG in 1200×630 @smoke", async ({
+  request,
+}) => {
+  const r = await request.get("/product/1/opengraph-image");
+  expect(r.status()).toBe(200);
+  expect(r.headers()["content-type"]).toContain("image/png");
+  const b = await r.body();
+  // PNG-Kopf: Breite und Höhe stehen ab Byte 16 als 32-Bit-Zahlen
+  expect(b.readUInt32BE(16)).toBe(1200);
+  expect(b.readUInt32BE(20)).toBe(630);
 });
