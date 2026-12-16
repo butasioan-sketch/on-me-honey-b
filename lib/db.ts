@@ -248,10 +248,23 @@ export async function updateOrderStatus(
   }
 
   try {
-    await sql.query(
-      `UPDATE orders SET status=$1, updated_at=NOW() WHERE id=$2`,
-      [status, id],
-    );
+    // Versandzeitpunkt für die Löschfristen (lib/loeschfristen.ts): einmalig beim ersten
+    // Setzen von shipped/delivered. Fehlt die Spalte noch (Migration 006 nicht ausgerollt),
+    // bleibt der Statuswechsel trotzdem möglich.
+    try {
+      await sql.query(
+        `UPDATE orders SET status=$1, updated_at=NOW(),
+           shipped_at = CASE WHEN $1 IN ('shipped','delivered') THEN COALESCE(shipped_at, NOW()) ELSE shipped_at END
+         WHERE id=$2`,
+        [status, id],
+      );
+    } catch (err) {
+      if ((err as { code?: unknown })?.code !== "42703") throw err;
+      await sql.query(
+        `UPDATE orders SET status=$1, updated_at=NOW() WHERE id=$2`,
+        [status, id],
+      );
+    }
     return true;
   } catch (err) {
     console.error("updateOrderStatus error:", err);
@@ -276,6 +289,8 @@ export interface DesignRecord {
   meta: Record<string, unknown> | null;
   frozenAt: string | null;
   zonesData: string | null;
+  /** Bilddaten nach Ablauf der Löschfrist entfernt (lib/loeschfristen.ts). */
+  bilderGeloeschtAm?: string | null;
 }
 
 function mapDesignRow(row: Record<string, unknown>): DesignRecord {
@@ -295,6 +310,9 @@ function mapDesignRow(row: Record<string, unknown>): DesignRecord {
       ? new Date(row.frozen_at as string).toISOString()
       : null,
     zonesData: (row.zones_data as string) || null,
+    bilderGeloeschtAm: row.bilder_geloescht_am
+      ? new Date(row.bilder_geloescht_am as string).toISOString()
+      : null,
   };
 }
 
