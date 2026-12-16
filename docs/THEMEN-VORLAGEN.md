@@ -57,3 +57,14 @@ Neue Ideen kommen erst hierher, wenn sie auf Handy und Desktop ohne Fehler laufe
 - **Regeln:** Vitrinenlicht per `multiply` – Mitte reinweiß, nur der Rand warm
   (zu starke Tönung machte die Rohlinge beige, verworfen). Keine Preise im Bild
   (Plattformen speichern Bilder lange). Schriften: `assets/fonts/` (OFL).
+
+## 6. Pollenstrom (Licht statt Linien)
+
+- **Wo:** `Pollenstrom` und `Kardanringe` in `app/components/galaxie/GalaxieSzene.tsx`.
+- **Idee:** Keine gezeichneten Kreise mehr. Bahnen und Kardanringe bestehen aus goldenen
+  Funken (`points`, additiv, weiche Lichttextur), die in Grüppchen mit Lücken kreisen –
+  vorne hell, hinten verglüht, gegenläufig, im Wechsel schneller. Der innerste Schwarm trägt
+  die Kategoriefarbe, die äußeren bleiben Honiggold.
+- **Regeln:** Gleiches Prinzip wie vorher: Deckkraft folgt der Aktivität (Wechsel/Wischen),
+  in Ruhe unsichtbar und ohne Rechenarbeit; Bewegung des Gyroskops bleibt, rastet bei
+  Fortschritt 1 exakt ein. Feste Zufallssaat je Ring (kein Flackern beim Neuaufbau).

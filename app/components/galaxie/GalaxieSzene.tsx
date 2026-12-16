@@ -16,17 +16,16 @@ import {
   type ReactNode,
 } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Billboard, Line, Stars, useTexture } from "@react-three/drei";
+import { Billboard, Stars, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import type { GalaxieRing } from "@/lib/catalog/galaxie";
 import {
+  ARM_BOGEN,
   ARM_E,
   armLage,
   armMaxRadius,
-  bahnPunkte,
   CRYPTEX_BAHN,
   kreisLage,
-  kreisPunkte,
   kameraReise,
   kameraTakt,
   staubPunkte,
@@ -46,8 +45,6 @@ import { rendererIstSchwach, rendererName, stufeHerab } from "@/lib/leistung";
 const CRYPTEX_Y = 3.05;
 
 /** Gold bleibt unter dem Himmel: hinten fast weg, vorn nur ein ruhiger Saum. */
-const GOLD = new THREE.Color("#c6a15a");
-const GOLD_LEISE = new THREE.Color("#6d5428");
 const PODEST_HINTEN = new THREE.Color("#3a2c14");
 const PODEST_VORN = new THREE.Color("#a6843c");
 /** Eigendrehung inaktiver Bahnen (rad/s), abwechselnde Richtung */
@@ -342,53 +339,120 @@ function v3(v: THREE.Vector3): V3 {
   return { x: v.x, y: v.y, z: v.z };
 }
 
-function Bahn({
+/** Pollenstrom (Jonny 16.12.2026: „andere Formen statt sichtbarer Kreise“): goldene Funken
+ *  fließen die Bahn entlang. Der Weg ist nur durch Bewegung zu ahnen, nie als Linie gezeichnet.
+ *  Gleiches Prinzip wie vorher: Deckkraft folgt der Aktivität, in Ruhe unsichtbar und ohne Rechnen.
+ *  Vorlage: docs/THEMEN-VORLAGEN.md („Pollenstrom“). */
+let pollenTextur: THREE.Texture | null = null;
+function pollenBild() {
+  return weicheTextur([
+    [0, "rgba(255,246,214,1)"],
+    [0.22, "rgba(255,210,110,0.75)"],
+    [0.55, "rgba(233,181,71,0.18)"],
+    [1, "rgba(233,181,71,0)"],
+  ]);
+}
+function Pollenstrom({
   ring,
   basis,
-  hell,
   kreis = false,
   akzent,
   deckRef,
 }: {
   ring: number;
   basis: number;
-  hell: boolean;
   kreis?: boolean;
-  /** Kategorie-Akzent statt Gold (Cryptex) */
+  /** Kategorie-Akzent mischt sich ins Gold */
   akzent?: string;
-  /** Licht-Geometrie (Jonny 16.12.2026): Deckkraft folgt der Aktivität, in Ruhe unsichtbar */
   deckRef?: MutableRefObject<number>;
 }) {
-  const linie = useRef<{ material: { opacity: number } } | null>(null);
-  useFrame(() => {
-    if (deckRef && linie.current) {
-      linie.current.material.opacity = deckRef.current;
+  const N = kreis ? 72 : 48;
+  const mat = useRef<THREE.PointsMaterial | null>(null);
+  const punkte = useRef<THREE.Object3D & { geometry?: THREE.BufferGeometry }>(
+    null,
+  );
+  const tex = (pollenTextur ??= pollenBild());
+  const daten = useMemo(() => {
+    // feste Zufallswerte je Funke (Startlage, Tempo, Abstand zur Bahn, Größe des Schwebens)
+    let saat = 7 + ring * 13;
+    const zufall = () => {
+      saat = (saat * 16807) % 2147483647;
+      return saat / 2147483647;
+    };
+    const phase = new Float32Array(N);
+    const tempo = new Float32Array(N);
+    const versatz = new Float32Array(N);
+    const schweben = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      phase[i] = zufall();
+      tempo[i] = 0.025 + zufall() * 0.035;
+      versatz[i] = (zufall() - 0.5) * 0.09;
+      schweben[i] = 0.02 + zufall() * 0.07;
     }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute(
+      "position",
+      new THREE.BufferAttribute(new Float32Array(N * 3), 3),
+    );
+    geo.setAttribute(
+      "color",
+      new THREE.BufferAttribute(new Float32Array(N * 3), 3),
+    );
+    return { phase, tempo, versatz, schweben, geo };
+  }, [N, ring]);
+  useEffect(() => () => daten.geo.dispose(), [daten]);
+  const farbe = useMemo(() => {
+    const g = new THREE.Color("#ffc847");
+    return akzent ? g.lerp(new THREE.Color(akzent), 0.35) : g;
+  }, [akzent]);
+  const weg = useRef(0);
+  useFrame((state, dt) => {
+    const deck = deckRef ? deckRef.current : 1;
+    if (mat.current) mat.current.opacity = deck;
+    const geo = punkte.current?.geometry;
+    if (deck < 0.01 || !geo) return;
+    // in Bewegung strömen die Funken schneller
+    weg.current += Math.min(dt, 0.1) * (1 + deck * 3);
+    const t = state.clock.elapsedTime;
+    const pos = geo.attributes.position.array as Float32Array;
+    const col = geo.attributes.color.array as Float32Array;
+    for (let i = 0; i < N; i++) {
+      const u = (daten.phase[i] + weg.current * daten.tempo[i]) % 1;
+      const b = basis * (1 + daten.versatz[i]);
+      const lage = kreis
+        ? kreisLage(u * Math.PI * 2, b)
+        : armLage(ring, Math.PI / 2 + ARM_BOGEN * (2 * u - 1), b);
+      pos[i * 3] = lage.x;
+      pos[i * 3 + 1] =
+        lage.y + Math.sin(t * 1.7 + daten.phase[i] * 40) * daten.schweben[i];
+      pos[i * 3 + 2] = lage.z;
+      // vorne heller, hinten fast verglüht; an den Enden offener Arme ausblenden
+      const ende = kreis ? 1 : Math.sin(Math.PI * u);
+      const licht = (0.18 + 0.82 * lage.vorne * lage.vorne) * ende;
+      col[i * 3] = farbe.r * licht;
+      col[i * 3 + 1] = farbe.g * licht;
+      col[i * 3 + 2] = farbe.b * licht;
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.attributes.color.needsUpdate = true;
   });
-  const { punkte, farben } = useMemo(() => {
-    const p = kreis ? kreisPunkte(basis) : bahnPunkte(ring, basis);
-    const gold = akzent ? new THREE.Color(akzent) : hell ? GOLD : GOLD_LEISE;
-    const zMax = basis * ARM_E;
-    const c = p.map((punkt) => {
-      const t = Math.max(0, Math.min(1, (punkt[2] / zMax + 1) / 2));
-      const licht = hell ? 0.42 + t * t * 0.58 : 0.05 + t * 0.06;
-      return [gold.r * licht, gold.g * licht, gold.b * licht] as [
-        number,
-        number,
-        number,
-      ];
-    });
-    return { punkte: p, farben: c };
-  }, [ring, basis, hell, kreis, akzent]);
   return (
-    <Line
-      ref={linie as never}
-      points={punkte}
-      vertexColors={farben}
-      color="#ffffff"
-      lineWidth={hell ? 1.25 : 1}
-      transparent
-    />
+    <points ref={punkte} geometry={daten.geo} raycast={() => null}>
+      <pointsMaterial
+        ref={(m) => {
+          mat.current = m;
+          // nur Licht addieren, Alpha der (durchsichtigen) Leinwand nicht anfassen
+          if (m) nurLicht(m);
+        }}
+        map={tex}
+        size={0.3}
+        sizeAttenuation
+        vertexColors
+        transparent
+        opacity={0}
+        depthWrite={false}
+      />
+    </points>
   );
 }
 
@@ -736,10 +800,9 @@ function Ring({
         <hemisphereLight args={["#ffffff", "#7a5a30", 1.6]} />
       )}
       {hell && (
-        <Bahn
+        <Pollenstrom
           ring={index}
           basis={r}
-          hell={hell}
           kreis={kreis}
           akzent={akzent}
           deckRef={aktivRef}
@@ -1103,9 +1166,11 @@ function ChampionSchwung({
   return <group ref={g}>{children}</group>;
 }
 
-/** Kardanringe um den Champion: drei feine Goldreifen, die beim Kategoriewechsel um
- *  verschiedene Achsen wirbeln und sich dann flach ums Podest legen. Im Ruhezustand
- *  driften sie kaum merklich (nur wenn die Szene ohnehin läuft). */
+/** Kardanringe um den Champion – als Pollenschwärme (Jonny 16.12.2026: „andere Formen statt
+ *  sichtbarer Kreise“). Drei Schwärme kreisen auf den alten Reifenbahnen, mit Lücken und
+ *  eigenem Tempo; beim Kategoriewechsel wirbeln sie um verschiedene Achsen und legen sich
+ *  dann flach ums Podest. Kein Strich mehr, nur Licht in Bewegung.
+ *  Vorlage: docs/THEMEN-VORLAGEN.md („Pollenstrom“). */
 function Kardanringe({
   fortschrittRef,
   richtungRef,
@@ -1121,12 +1186,39 @@ function Kardanringe({
   ruhig: boolean;
   aktivRef?: MutableRefObject<number>;
 }) {
-  const ringe = useRef<(THREE.Mesh | null)[]>([]);
-  const mat = useRef<THREE.MeshBasicMaterial>(null);
+  const ringe = useRef<(THREE.Group | null)[]>([]);
+  const kreisel = useRef<(THREE.Object3D | null)[]>([]);
+  const mats = useRef<(THREE.PointsMaterial | null)[]>([]);
   const zeit = useRef(0);
+  const tex = (pollenTextur ??= pollenBild());
   const geo = useMemo(
     () =>
-      [0.98, 1.1, 1.22].map((r) => new THREE.TorusGeometry(r, 0.012, 6, 96)),
+      [0.98, 1.1, 1.22].map((r, ring) => {
+        // Funken in Grüppchen: dichte Wolken mit Lücken dazwischen statt gleichmäßiger Linie
+        let saat = 11 + ring * 29;
+        const zufall = () => {
+          saat = (saat * 16807) % 2147483647;
+          return saat / 2147483647;
+        };
+        const n = 54 + ring * 12;
+        const pos = new Float32Array(n * 3);
+        const col = new Float32Array(n * 3);
+        const wolken = 5 + ring;
+        for (let i = 0; i < n; i++) {
+          const w = (i % wolken) / wolken;
+          const a = (w + (zufall() - 0.5) * 0.11) * Math.PI * 2;
+          const rr = r * (1 + (zufall() - 0.5) * 0.06);
+          pos[i * 3] = Math.cos(a) * rr;
+          pos[i * 3 + 1] = Math.sin(a) * rr;
+          pos[i * 3 + 2] = (zufall() - 0.5) * 0.05;
+          const hell = 0.45 + zufall() * 0.55;
+          col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = hell;
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+        return g;
+      }),
     [],
   );
   useEffect(() => () => geo.forEach((x) => x.dispose()), [geo]);
@@ -1141,6 +1233,11 @@ function Kardanringe({
     ringe.current.forEach((m, i) => {
       if (!m) return;
       const k = i + 1;
+      // die Schwärme kreisen auf ihrer Bahn, gegenläufig; im Wechsel schneller
+      const kr = kreisel.current[i];
+      if (kr)
+        kr.rotation.z +=
+          Math.min(dt, 0.1) * (0.12 + w * 1.6) * (i % 2 ? -1 : 1) * r;
       // flach liegend (−π/2 um X) ist die Ruhelage
       m.rotation.set(
         -Math.PI / 2 +
@@ -1157,44 +1254,44 @@ function Kardanringe({
     const a = aktivRef ? aktivRef.current : 0.45 + w * 0.5;
     ringe.current.forEach((m, i) => {
       if (!m) return;
-      (m.material as THREE.MeshBasicMaterial).opacity =
-        Math.max(a, w) * (i === 0 ? 0.95 : 0.75);
+      const mt = mats.current[i];
+      if (mt) mt.opacity = Math.max(a, w) * (i === 0 ? 1 : 0.85);
       m.visible = Math.max(a, w) > 0.005;
     });
-    if (mat.current && !aktivRef) mat.current.opacity = 0.45 + w * 0.5;
   });
   return (
     <group>
       {geo.map((x, i) => (
-        <mesh
+        <group
           key={i}
-          geometry={x}
           ref={(m) => {
             ringe.current[i] = m;
           }}
-          raycast={() => null}
         >
-          {i === 0 ? (
-            <meshBasicMaterial
-              ref={mat}
-              color={akzent}
+          <points
+            geometry={x}
+            ref={(p) => {
+              kreisel.current[i] = p;
+            }}
+            raycast={() => null}
+          >
+            <pointsMaterial
+              ref={(m) => {
+                mats.current[i] = m;
+                if (m) nurLicht(m);
+              }}
+              map={tex}
+              color={i === 0 ? akzent : "#f3d27a"}
+              size={i === 0 ? 0.2 : 0.16}
+              sizeAttenuation
+              vertexColors
               transparent
-              opacity={0.32}
-              blending={THREE.AdditiveBlending}
+              opacity={0}
               depthWrite={false}
               toneMapped={false}
             />
-          ) : (
-            <meshBasicMaterial
-              color="#f3d27a"
-              transparent
-              opacity={0.28}
-              blending={THREE.AdditiveBlending}
-              depthWrite={false}
-              toneMapped={false}
-            />
-          )}
-        </mesh>
+          </points>
+        </group>
       ))}
     </group>
   );
