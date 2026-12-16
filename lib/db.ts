@@ -190,6 +190,50 @@ export async function hasOrderForStripeSession(
   return rows.length > 0;
 }
 
+/** Bestellung zu genau einer Stripe-Session (für das Bestellbild nach der Zahlung). */
+export async function getOrderByStripeSession(
+  stripeSessionId: string,
+): Promise<Order | null> {
+  const sql = (await getPg()) as {
+    query: (q: string, p?: unknown[]) => Promise<Record<string, unknown>[]>;
+  } | null;
+  if (!sql) {
+    if (process.env.NODE_ENV === "production" || process.env.VERCEL) {
+      throw new Error("Database connection failed in production");
+    }
+    return (
+      memoryStore.find((o) => o.stripeSessionId === stripeSessionId) || null
+    );
+  }
+  const rows = await sql.query(
+    `SELECT * FROM orders WHERE stripe_session_id=$1 LIMIT 1`,
+    [stripeSessionId],
+  );
+  return rows.length ? mapRow(rows[0]) : null;
+}
+
+/** Nur die Kundenansichten (front_preview/back_preview) mehrerer Designs – keine Druckdaten.
+ *  Bilddaten können nach einer Löschfrist NULL sein. */
+export async function getDesignPreviews(
+  ids: string[],
+): Promise<
+  { id: string; frontPreview: string | null; backPreview: string | null }[]
+> {
+  const sql = (await getPg()) as {
+    query: (q: string, p?: unknown[]) => Promise<Record<string, unknown>[]>;
+  } | null;
+  if (!sql || ids.length === 0) return [];
+  const rows = await sql.query(
+    `SELECT id, front_preview, back_preview FROM designs WHERE id = ANY($1::text[])`,
+    [ids],
+  );
+  return rows.map((r) => ({
+    id: String(r.id),
+    frontPreview: (r.front_preview as string) || null,
+    backPreview: (r.back_preview as string) || null,
+  }));
+}
+
 /** Bestellung zu einer Stripe-Session, deren Bestätigungs-E-Mail noch nicht angenommen wurde.
  *  Reserviert sie atomar (confirmation_email_sent_at = NOW()), damit parallele Retries nicht doppelt senden.
  *  Gibt null zurück, wenn es keine solche Bestellung gibt. */
