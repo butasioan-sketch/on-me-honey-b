@@ -21,10 +21,13 @@ export function WabenCryptex({
   angehalten = false,
   beschriftung,
   label,
+  onVorlauf,
 }: {
   ringe: GalaxieRing[];
   aktiv: number;
   onWaehle: (ring: number) => void;
+  /** Finger/Maus/Fokus auf einer Wabe: Modell dieser Kategorie schon vorladen */
+  onVorlauf?: (ring: number) => void;
   /** „Bewegung anhalten“: Waben wechseln ohne Rollen */
   angehalten?: boolean;
   /** Vorlesetext je Wabe, z. B. „Tassen, 13 Produkte“ */
@@ -243,7 +246,10 @@ export function WabenCryptex({
           title={r.name}
           onPointerDown={(e) => {
             wisch.current = { i, y: e.clientY, gewischt: false };
+            onVorlauf?.(i);
           }}
+          onPointerEnter={() => onVorlauf?.(i)}
+          onFocus={() => onVorlauf?.(i)}
           onPointerMove={(e) => {
             const w = wisch.current;
             if (w && w.i === i && Math.abs(e.clientY - w.y) > 14)

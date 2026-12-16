@@ -12,7 +12,23 @@ import { formatEuro } from "@/lib/format-price";
 import { akzentFuer } from "@/lib/catalog/galaxie-farben";
 import { WALZE } from "@/lib/catalog/galaxie-texte";
 import { WabenCryptex } from "./WabenCryptex";
+import { modellPfad } from "@/lib/catalog/modell-pfad";
 import type { Locale } from "@/lib/i18n";
+
+// Vorladen (16.12.2026): Modelle, die gleich gebraucht werden, schon in den Browser-Cache holen,
+// damit das Produkt nach dem Tippen ohne Wartezeit aufsteigt. Nicht bei Datensparmodus (Sparbetrieb
+// darf vorladen: kostet Netz, nicht Rechenzeit – schwache Geräte gewinnen am meisten).
+const vorgeladen = new Set<string>();
+function vorladen(sku: string | undefined) {
+  if (!sku || vorgeladen.has(sku) || typeof window === "undefined") return;
+  const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
+  if (nav.connection?.saveData) return;
+  vorgeladen.add(sku);
+  fetch(modellPfad(sku), { priority: "low" } as RequestInit)
+    // Antwort ganz lesen, sonst landet sie nicht vollständig im Cache
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+    .catch(() => vorgeladen.delete(sku));
+}
 
 const GalaxieSzene = dynamic(() => import("./GalaxieSzene"), {
   ssr: false,
@@ -139,6 +155,18 @@ export default function ProduktGalaxie({
 
   const n = Math.min(ringe[aktiv].produkte.length, maxProRing);
   const produkt = ringe[aktiv].produkte[vorne[aktiv] ?? 0];
+  // Nachbarn vorladen, sobald das Produkt steht (nach 1,5 s, um den eigenen Ladevorgang nicht zu bremsen)
+  const vorneHier = vorne[aktiv] ?? 0;
+  useEffect(() => {
+    const liste = ringe[aktiv]?.produkte ?? [];
+    const m = Math.min(liste.length, maxProRing);
+    if (m < 2) return;
+    const zeit = window.setTimeout(() => {
+      vorladen(liste[(vorneHier + 1) % m]?.sku);
+      vorladen(liste[(vorneHier - 1 + m) % m]?.sku);
+    }, 1500);
+    return () => window.clearTimeout(zeit);
+  }, [ringe, aktiv, vorneHier, maxProRing]);
   // Einrasten spürbar machen (Jonny 16.12.2026): kurzer Tick, wenn ein neues Produkt vorn steht.
   // Nicht beim ersten Anzeigen; Browser ohne Geste/Vibration bleiben still.
   const ersteSku = useRef<string | undefined>(undefined);
@@ -375,6 +403,7 @@ export default function ProduktGalaxie({
             ringe={ringe}
             aktiv={aktiv}
             onWaehle={waehleScheibe}
+            onVorlauf={(i) => vorladen(ringe[i]?.produkte[vorne[i] ?? 0]?.sku)}
             angehalten={angehalten}
             label={T.kategorien}
             beschriftung={(r) => `${r.name}, ${produkteText(r.anzahl)}`}
