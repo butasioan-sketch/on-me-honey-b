@@ -706,7 +706,7 @@ function Ring({
     <group>
       {mitModellen && (
         // weiches Raumlicht für die Mini-Modelle (die Fotos brauchten keins)
-        <hemisphereLight args={["#fff3da", "#3a2a12", 0.9]} />
+        <hemisphereLight args={["#ffffff", "#4a3a22", 1.15]} />
       )}
       {hell && (
         <Bahn

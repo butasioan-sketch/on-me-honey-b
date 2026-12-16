@@ -287,7 +287,7 @@ export function Mittelbuehne({
         intensity={5.5}
         distance={7}
         decay={1.4}
-        color="#fff0d2"
+        color="#fff8ec"
       />
       {/* Konturlicht von hinten in Kategoriefarbe: goldener Rand um dunkle Stoffe */}
       <pointLight
