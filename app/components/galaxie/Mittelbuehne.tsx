@@ -20,6 +20,26 @@ const PODEST_H = 0.14;
 /** Größte Kante des Produkts auf der Bühne (Szeneneinheiten) */
 const PRODUKT_GROESSE = 1.35;
 const WARTE_MS = 280;
+/** Deckkraft des Bodenscheins in Ruhe */
+const RUHE_SCHEIN = 0.38;
+
+// Unsichtbare Bühne (Jonny 16.12.2026): radialer Verlauf, innen hell, außen null – kein Rand
+let schein: THREE.Texture | null = null;
+function bodenSchein(): THREE.Texture {
+  if (schein) return schein;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d")!;
+  const v = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  v.addColorStop(0, "rgba(255,255,255,0.9)");
+  v.addColorStop(0.35, "rgba(255,255,255,0.35)");
+  v.addColorStop(0.7, "rgba(255,255,255,0.08)");
+  v.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = v;
+  g.fillRect(0, 0, 128, 128);
+  schein = new THREE.CanvasTexture(c);
+  return schein;
+}
 
 let loader: GLTFLoader | null = null;
 export function gltfLoader(): GLTFLoader {
@@ -186,8 +206,8 @@ export function Mittelbuehne({
 
   const geo = useMemo(
     () => ({
-      // klein: ein Lichtschein unter dem Produkt (groß ragte er braun über den Bildrand)
-      lichtring: new THREE.RingGeometry(PODEST_R * 0.45, PODEST_R * 1.0, 96),
+      // unsichtbare Bühne: weicher Lichtschein ohne Rand (Scheibe + Verlaufstextur)
+      lichtring: new THREE.CircleGeometry(PODEST_R * 1.25, 64),
     }),
     [],
   );
@@ -222,16 +242,16 @@ export function Mittelbuehne({
       const ueber = Math.sin(Math.PI * Math.min(1, x * 1.15)) * 0.04;
       h.position.y = (e - 1) * PRODUKT_GROESSE * 1.1 + ueber;
       h.scale.setScalar(0.7 + e * 0.3);
-      if (licht.current) licht.current.opacity = (1 - e) * 0.7;
+      if (licht.current) licht.current.opacity = RUHE_SCHEIN + (1 - e) * 0.6;
       if (x >= 1) {
         phase.current = "steht";
         h.position.y = 0;
         h.scale.setScalar(1);
       }
       weiter = true;
-    } else if (licht.current && licht.current.opacity > 0) {
-      // Ruhe: kein Teller unter dem Produkt (Jonny 16.12.), nur Aufleuchten beim Wechsel
-      licht.current.opacity = Math.max(0, licht.current.opacity - d);
+    } else if (licht.current && licht.current.opacity > RUHE_SCHEIN) {
+      // Ruhe: nur ein leiser Schein, kein Teller (Jonny 16.12.); Aufleuchten beim Wechsel
+      licht.current.opacity = Math.max(RUHE_SCHEIN, licht.current.opacity - d);
       weiter = true;
     }
     // Schwung nach dem Loslassen klingt ab
@@ -257,13 +277,15 @@ export function Mittelbuehne({
       <mesh
         geometry={geo.lichtring}
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, 0.005, 0]}
+        position={[0, y0 - 0.015, 0]}
+        raycast={() => null}
       >
         <meshBasicMaterial
           ref={licht}
+          map={bodenSchein()}
           color={akzent}
           transparent
-          opacity={0}
+          opacity={RUHE_SCHEIN}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           toneMapped={false}
