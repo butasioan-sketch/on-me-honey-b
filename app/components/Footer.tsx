@@ -28,6 +28,7 @@ const SOCIAL_ICONS: Record<string, React.ReactNode> = {
 };
 
 const FOOTER_LINKS = [
+  { label: "Alle Produkte", href: "/categories" },
   { label: "Impressum", href: "/impressum" },
   { label: "AGB", href: "/agb" },
   { label: "Widerruf", href: "/widerruf" },

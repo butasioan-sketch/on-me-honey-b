@@ -127,26 +127,17 @@ test.describe("Smoke Tests", () => {
     expect(unknown.status()).toBe(404);
   });
 
-  test("header shows only the essentials @smoke", async ({ page }) => {
-    // Jonny 16.12.2026: oben nur Produkte, Sprache, Warenkorb (Rest steht im Footer)
+  test("header shows only language and cart @smoke", async ({ page }) => {
+    // Jonny 16.12.2026: oben nur Sprache + Warenkorb; kein Produkte-Knopf, kein Burger
     await page.goto("/");
-    const desktop = page.locator("header a.cx-knopf");
-    const burger = page.getByRole("button", { name: /menü|menu/i });
-    await expect(
-      desktop.first().or(burger).filter({ visible: true }).first(),
-    ).toBeVisible();
-    if (await desktop.first().isVisible()) {
-      await expect(desktop).toHaveCount(1);
-      await expect(
-        page.locator('header a.cx-knopf[href="/categories"]'),
-      ).toBeVisible();
-    } else {
-      await burger.click();
-      await expect(page.locator(".mobile-menu a")).toHaveCount(2);
-      await expect(
-        page.locator('.mobile-menu a[href="/categories"]'),
-      ).toBeVisible();
-    }
+    const nav = page.locator("header .site-header-nav");
+    await expect(nav).toBeVisible();
+    await expect(page.locator("header a.cx-knopf")).toHaveCount(0);
+    await expect(page.locator(".mobile-menu-button")).toHaveCount(0);
+    await expect(nav.locator('a[href="/cart"]')).toBeVisible();
+    await expect(nav.locator("a")).toHaveCount(1);
+    await expect(nav.getByRole("button")).toHaveCount(1);
+    await expect(page.locator('footer a[href="/categories"]')).toHaveCount(1);
   });
 
   test("/geschenke lists only buyable products @smoke", async ({ page }) => {

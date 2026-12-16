@@ -253,25 +253,7 @@ textarea {
   }
 }
 
-/* Die volle Navigation braucht ca. 920px. Darunter (Tablets, kleine Laptops) lief sie
-   über den Rand und erzeugte seitliches Scrollen auf jeder Seite (gemessen 700–900px).
-   Bis 1000px daher das Menü-Symbol statt der ausgeschriebenen Navigation. */
-@media (max-width: 1000px) {
-  .site-header-nav {
-    display: none !important;
-  }
-  .mobile-menu-button {
-    display: flex !important;
-    align-items: center;
-    justify-content: center;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 8px;
-    padding: 0.5rem;
-    color: #fff;
-    cursor: pointer;
-  }
-}
+/* Kopf hat nur Sprache + Warenkorb (Jonny 16.12.2026): passt auf jede Breite, kein Burger-Menü mehr. */
 
 .mobile-menu-overlay {
   position: fixed;
