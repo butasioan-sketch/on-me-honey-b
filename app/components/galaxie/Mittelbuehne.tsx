@@ -86,6 +86,14 @@ export function Mittelbuehne({
   const naechstes = useRef<THREE.Group | null>(null);
   const halter = useRef<THREE.Group>(null);
   const licht = useRef<THREE.MeshBasicMaterial>(null);
+  // Studiolicht (Jonny 16.12.2026): schwarze Rohlinge waren nur Schattenrisse
+  const spot = useRef<THREE.SpotLight>(null);
+  const spotZiel = useRef<THREE.Object3D>(null);
+  const konturFarbe = useMemo(() => new THREE.Color(akzent), [akzent]);
+  useEffect(() => {
+    if (spot.current && spotZiel.current)
+      spot.current.target = spotZiel.current;
+  }, []);
   // Phase: 0 = steht, "ab" = versinkt, "auf" = fährt hoch
   const phase = useRef<"steht" | "ab" | "auf">("steht");
   const t = useRef(1);
@@ -288,14 +296,33 @@ export function Mittelbuehne({
           toneMapped={false}
         />
       </mesh>
+      {/* Spot zielt aufs Produkt (vorher auf den Weltursprung, also dahinter) */}
       <spotLight
-        position={[0, 4.2, 1.2]}
-        angle={0.38}
+        ref={spot}
+        position={[0, 4.2, 1.6]}
+        angle={0.42}
         penumbra={0.8}
-        intensity={2.2}
+        intensity={3.2}
         color="#ffe2a8"
         distance={9}
         decay={1.2}
+      />
+      <object3D ref={spotZiel} position={[0, y0 + PRODUKT_GROESSE * 0.45, 0]} />
+      {/* Hauptlicht schräg von vorn, warm */}
+      <pointLight
+        position={[0.9, y0 + PRODUKT_GROESSE * 0.9, 2.2]}
+        intensity={5.5}
+        distance={7}
+        decay={1.4}
+        color="#fff0d2"
+      />
+      {/* Konturlicht von hinten in Kategoriefarbe: goldener Rand um dunkle Stoffe */}
+      <pointLight
+        position={[-0.4, y0 + PRODUKT_GROESSE * 1.05, -1.3]}
+        intensity={9}
+        distance={5}
+        decay={1.3}
+        color={konturFarbe}
       />
       {onGreifen && (
         // unsichtbare Griff-Fläche um das Produkt
