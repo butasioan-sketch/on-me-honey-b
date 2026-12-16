@@ -497,7 +497,8 @@ export function Cryptex({
       const vor = i === aktiv ? 1.05 : hover === i ? 1.03 : 1;
       m.scale.set(vor, 1, vor);
       const mats = m.material as THREE.MeshBasicMaterial[];
-      mats[0].color.setScalar(i === aktiv ? 1 : hover === i ? 0.95 : 0.72);
+      // gewählte Scheibe hell, die übrigen treten deutlich zurück (Handy: vorher kaum Unterschied)
+      mats[0].color.setScalar(i === aktiv ? 1 : hover === i ? 0.86 : 0.56);
     }
     const gl = glanz.current;
     if (gl) {
@@ -507,7 +508,7 @@ export function Cryptex({
       );
       gl.position.x = scheibenX(aktiv, n);
       (gl.material as THREE.MeshBasicMaterial).opacity =
-        0.5 + 0.15 * Math.sin(zeit.current * 2.2);
+        0.72 + 0.2 * Math.sin(zeit.current * 2.2);
     }
     // gelöste Scheibe: gleitet nach unten, kippt um 90°, weitet sich zur Bahn
     const f = flieger.current;

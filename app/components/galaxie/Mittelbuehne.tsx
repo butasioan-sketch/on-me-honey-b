@@ -222,15 +222,16 @@ export function Mittelbuehne({
       const ueber = Math.sin(Math.PI * Math.min(1, x * 1.15)) * 0.04;
       h.position.y = (e - 1) * PRODUKT_GROESSE * 1.1 + ueber;
       h.scale.setScalar(0.7 + e * 0.3);
-      if (licht.current) licht.current.opacity = 0.25 + (1 - e) * 0.75;
+      if (licht.current) licht.current.opacity = (1 - e) * 0.7;
       if (x >= 1) {
         phase.current = "steht";
         h.position.y = 0;
         h.scale.setScalar(1);
       }
       weiter = true;
-    } else if (licht.current && licht.current.opacity > 0.25) {
-      licht.current.opacity = Math.max(0.25, licht.current.opacity - d);
+    } else if (licht.current && licht.current.opacity > 0) {
+      // Ruhe: kein Teller unter dem Produkt (Jonny 16.12.), nur Aufleuchten beim Wechsel
+      licht.current.opacity = Math.max(0, licht.current.opacity - d);
       weiter = true;
     }
     // Schwung nach dem Loslassen klingt ab
@@ -262,7 +263,7 @@ export function Mittelbuehne({
           ref={licht}
           color={akzent}
           transparent
-          opacity={0.25}
+          opacity={0}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           toneMapped={false}
