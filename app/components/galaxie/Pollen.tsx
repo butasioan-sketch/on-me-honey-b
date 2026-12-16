@@ -30,6 +30,18 @@ function punktTextur(): THREE.CanvasTexture {
   return t;
 }
 
+/** Additiv nur in den Farbkanälen: die Leinwand ist durchsichtig über dem CSS-Hintergrund;
+ *  normales Additive addiert auch Deckkraft, dann verdunkelt ein schwarzer (verglühter)
+ *  Pollen den Hintergrund als dunkler Fleck. So bleibt Alpha unverändert, es kommt nur Licht dazu. */
+export function nurLicht(m: THREE.Material): void {
+  m.blending = THREE.CustomBlending;
+  m.blendEquation = THREE.AddEquation;
+  m.blendSrc = THREE.SrcAlphaFactor;
+  m.blendDst = THREE.OneFactor;
+  m.blendSrcAlpha = THREE.ZeroFactor;
+  m.blendDstAlpha = THREE.OneFactor;
+}
+
 function erzeugeDaten() {
   const pos = new Float32Array(N * 3);
   const farbe = new Float32Array(N * 3);
@@ -79,9 +91,9 @@ export function Pollen({
       vertexColors: true,
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
       toneMapped: false,
     });
+    nurLicht(mat);
     if (punkte.current) {
       punkte.current.geometry = d.geo;
       punkte.current.material = mat;

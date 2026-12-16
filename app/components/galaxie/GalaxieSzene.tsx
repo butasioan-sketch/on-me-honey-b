@@ -33,6 +33,7 @@ import {
   type V3,
 } from "@/lib/catalog/galaxie-arm";
 import { CRYPTEX, Cryptex, cryptexBreite } from "./Cryptex";
+import { nurLicht } from "./Pollen";
 import { MiniModell, miniVorladen } from "./MiniModell";
 import { Mittelbuehne } from "./Mittelbuehne";
 import { akzentFuer, HONIG } from "@/lib/catalog/galaxie-farben";
@@ -967,14 +968,16 @@ function Funken({
         <bufferAttribute attach="attributes-position" args={[start, 3]} />
       </bufferGeometry>
       <pointsMaterial
-        ref={mat}
+        ref={(m) => {
+          mat.current = m;
+          if (m) nurLicht(m);
+        }}
         map={tex}
         color={farbe}
         size={0.1}
         sizeAttenuation
         transparent
         depthWrite={false}
-        blending={THREE.AdditiveBlending}
       />
     </points>
   );
