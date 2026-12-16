@@ -44,6 +44,7 @@ export function WabenCryptex({
     angehaltenRef.current = angehalten;
   }, [angehalten]);
   const aktivStart = useRef(aktiv);
+  const aktivRef = useRef(aktiv);
   const [intro, setIntro] = useState(false);
   const [puls, setPuls] = useState<{ x: number; y: number; n: number } | null>(
     null,
@@ -77,7 +78,10 @@ export function WabenCryptex({
           g.clearRect(0, 0, px, px);
           const s = px / 108;
           g.setTransform(s, 0, 0, s, px / 2, px / 2);
-          zeichneSymbol(g, r.slug, akzentFuer(r.slug), 6 * dpr);
+          // Gold für alle, Blütenfarbe nur für die aktive Wabe (ruhiger Farbklang)
+          const farbe =
+            i === j && i === aktivRef.current ? akzentFuer(r.slug) : "#e9b547";
+          zeichneSymbol(g, r.slug, farbe, 6 * dpr);
         }
       }
       const z = zahlen.current[i];
@@ -180,7 +184,10 @@ export function WabenCryptex({
   useEffect(() => {
     if (vorher.current === aktiv) return;
     const runter = aktiv < vorher.current;
+    const alt = vorher.current;
     vorher.current = aktiv;
+    aktivRef.current = aktiv;
+    zeige(alt, alt); // vorige Wabe wieder in Gold
     if (still()) {
       zeige(aktiv, aktiv);
       return;

@@ -145,7 +145,10 @@ function KameraPassung({
     const sonne = einzeln ? SONNE.kategorie : SONNE.gesamt;
     const logoOben = sonne.y + sonne.scale * 1.35;
     const vorneMedaillon = einzeln ? 1.3 : 1.15;
-    const hochformat = size.width < size.height * 0.95;
+    // Waben-Cryptex: die Fläche unter den Waben ist auf dem Handy breiter als hoch,
+    // trotzdem Handy-Einpassung (sonst zoomt die Kamera auf die ganze Bahn, Produkt winzig)
+    const hochformat =
+      size.width < size.height * 0.95 || (!!cryptexB && size.width < 720);
     const bahnX = rMax * BUEHNE_S * (fokus && hochformat ? 0.55 : 1.18);
     // Waben-Cryptex liegt als HTML über der Bühne: die Walze wird nicht mehr eingepasst,
     // das Produkt bekommt die ganze Fläche.
