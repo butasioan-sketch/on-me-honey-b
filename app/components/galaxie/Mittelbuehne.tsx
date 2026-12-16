@@ -186,7 +186,8 @@ export function Mittelbuehne({
 
   const geo = useMemo(
     () => ({
-      lichtring: new THREE.RingGeometry(PODEST_R * 1.35, PODEST_R * 1.6, 96),
+      // klein: ein Lichtschein unter dem Produkt (groß ragte er braun über den Bildrand)
+      lichtring: new THREE.RingGeometry(PODEST_R * 0.45, PODEST_R * 1.0, 96),
     }),
     [],
   );
