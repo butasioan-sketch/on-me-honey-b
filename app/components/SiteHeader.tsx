@@ -2,51 +2,10 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useLocale } from "./LocaleProvider";
 import LocaleSwitcher from "./LocaleSwitcher";
 import CartCount from "@/app/components/CartCount";
-import { useState, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
-
-/** Cryptex-Knopf (Jonny 14.12.2026): jeder Menüpunkt ist eine Scheibe der Walze. Beim
- *  Darüberfahren rollt die Beschriftung eine Stelle weiter wie ein Zahlenschloss. */
-function CryptexKnopf({
-  href,
-  aktiv,
-  children,
-  ariaLabel,
-}: {
-  href: string;
-  aktiv: boolean;
-  children: ReactNode;
-  ariaLabel?: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="cx-knopf"
-      data-aktiv={aktiv ? "1" : undefined}
-      aria-current={aktiv ? "page" : undefined}
-      aria-label={ariaLabel}
-    >
-      <span className="cx-fenster">
-        <span className="cx-walze">
-          <span className="cx-zeichen">{children}</span>
-          <span className="cx-zeichen" aria-hidden="true">
-            {children}
-          </span>
-        </span>
-      </span>
-    </Link>
-  );
-}
 
 export default function SiteHeader() {
-  const { t, locale } = useLocale();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const pfad = usePathname() ?? "/";
-  const ist = (h: string) => (h === "/" ? pfad === "/" : pfad.startsWith(h));
-
   return (
     <header className="plt-header site-header">
       <Link
@@ -91,75 +50,16 @@ export default function SiteHeader() {
         </div>
       </Link>
 
-      {/* Mobile Menu Button */}
-      <button
-        className="mobile-menu-button"
-        onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-        aria-label="Menü"
-        style={{ display: "none" }}
-      >
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-        >
-          {mobileMenuOpen ? (
-            <path d="M18 6L6 18M6 6l12 12" />
-          ) : (
-            <>
-              <path d="M3 12h18M3 6h18M3 18h18" />
-            </>
-          )}
-        </svg>
-      </button>
-
       <nav
         className="site-header-nav"
-        style={{ display: "flex", gap: "1.5rem", alignItems: "center" }}
+        style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}
       >
-        {/* Cryptex-Walze: Kappen links/rechts, dazwischen die Scheiben */}
-        <div className="cx-leiste" role="list">
-          {/* Nur das Nötigste (Jonny 16.12.2026): Startseite = Logo; was im Footer steht (So geht's, Versand …), fehlt oben */}
-          <CryptexKnopf href="/categories" aktiv={ist("/categories")}>
-            {locale === "ro"
-              ? "Produse"
-              : locale === "en"
-                ? "Products"
-                : "Produkte"}
-          </CryptexKnopf>
-        </div>
+        {/* Nur Sprache und Warenkorb (Jonny 16.12.2026): Produkte erreicht man über die Startseite/Logo und den Footer */}
         <LocaleSwitcher />
 
         {/* Prominenter Warenkorb */}
         <CartCount />
       </nav>
-
-      {/* Mobile Menu Overlay */}
-      {mobileMenuOpen && (
-        <div
-          className="mobile-menu-overlay"
-          onClick={() => setMobileMenuOpen(false)}
-        >
-          <nav className="mobile-menu" onClick={(e) => e.stopPropagation()}>
-            <Link href="/categories" onClick={() => setMobileMenuOpen(false)}>
-              {locale === "ro"
-                ? "Produse"
-                : locale === "en"
-                  ? "Products"
-                  : "Produkte"}
-            </Link>
-            <Link href="/cart" onClick={() => setMobileMenuOpen(false)}>
-              {t.nav.cart}
-            </Link>
-            <div style={{ marginTop: "1rem" }}>
-              <LocaleSwitcher />
-            </div>
-          </nav>
-        </div>
-      )}
     </header>
   );
 }
