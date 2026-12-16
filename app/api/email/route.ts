@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { emailFrom } from "@/lib/email-from";
 import { hasValidInternalKey } from "@/lib/admin-auth";
+import { baueBestellbildMail, type MailAnhang } from "@/lib/bestellbild";
 
 const ABANDONED_TEXTS: Record<
   string,
@@ -132,7 +133,14 @@ function buildStatusHtml(
   </div>`;
 }
 
-function buildConfirmationEmail(d: OrderEmailData, designPreview: string) {
+function buildConfirmationEmail(
+  d: OrderEmailData,
+  designPreview: string,
+  bestellbild: { html: string; attachments: MailAnhang[] } = {
+    html: "",
+    attachments: [],
+  },
+) {
   const SITE =
     process.env.NEXT_PUBLIC_SITE_URL || "https://on-me-honey-b.vercel.app";
   const templates: Record<
@@ -159,9 +167,18 @@ function buildConfirmationEmail(d: OrderEmailData, designPreview: string) {
     },
   };
   const t = templates[d.locale] || templates.de;
+  // Bestellbild (Kundenblick vorne/hinten) als eingebettete Inline-Anhänge; ohne
+  // gespeicherte Ansichten (Legacy/Löschfrist) bleibt die bisherige Motiv-Vorschau.
   return {
     subject: t.subject,
-    html: buildHtml(t.title, t.intro, d, t.footer, designPreview),
+    html: buildHtml(
+      t.title,
+      t.intro,
+      d,
+      t.footer,
+      bestellbild.html || designPreview,
+    ),
+    attachments: bestellbild.attachments,
   };
 }
 
@@ -191,23 +208,27 @@ interface OrderEmailData {
   missingDesign?: boolean;
 }
 
+interface DesignRow {
+  id: string;
+  front_image?: string;
+  back_image?: string;
+  front_preview?: string | null;
+  back_preview?: string | null;
+}
+
 async function fetchDesignImages(ids: string[]) {
   const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!url || ids.length === 0) return [];
   try {
     const { neon } = await import("@neondatabase/serverless");
     const sql = neon(url);
-    const rows: { id: string; front_image?: string; back_image?: string }[] =
-      [];
+    const rows: DesignRow[] = [];
     for (const id of ids.slice(0, 3)) {
       const r = (await sql.query(
-        "SELECT id, front_image, back_image FROM designs WHERE id=$1",
+        "SELECT id, front_image, back_image, front_preview, back_preview FROM designs WHERE id=$1",
         [id],
       )) as Record<string, string>[];
-      if (r[0])
-        rows.push(
-          r[0] as { id: string; front_image?: string; back_image?: string },
-        );
+      if (r[0]) rows.push(r[0] as unknown as DesignRow);
     }
     return rows;
   } catch {
@@ -425,7 +446,24 @@ export async function POST(request: NextRequest) {
             ),
           };
         })()
-      : buildConfirmationEmail(data, designPreview);
+      : buildConfirmationEmail(
+          data,
+          designPreview,
+          baueBestellbildMail(
+            designs.map((d) => ({
+              id: d.id,
+              frontPreview: d.front_preview ?? null,
+              backPreview: d.back_preview ?? null,
+            })),
+            data.locale,
+          ),
+        );
+    const attachments: MailAnhang[] | undefined =
+      "attachments" in template &&
+      Array.isArray(template.attachments) &&
+      template.attachments.length
+        ? (template.attachments as MailAnhang[])
+        : undefined;
 
     if (!apiKey) {
       console.log("E-Mail (Demo):", template.subject, "→", data.email);
@@ -447,6 +485,7 @@ export async function POST(request: NextRequest) {
         to: data.email,
         subject: template.subject,
         html: template.html,
+        ...(attachments ? { attachments } : {}),
       }),
     });
 

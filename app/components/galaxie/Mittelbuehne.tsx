@@ -13,6 +13,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import * as THREE from "three";
+import { Pollen } from "./Pollen";
 import { modellPfad } from "@/lib/catalog/modell-pfad";
 
 const PODEST_R = 0.78;
@@ -291,14 +292,24 @@ export function Mittelbuehne({
           toneMapped={false}
         />
       </mesh>
+      {/* Pollenflug: leise in Ruhe, Schwarm in Blütenfarbe bei jedem Wechsel */}
+      {bewegt && !ruhig && (
+        <Pollen
+          ausloeser={sku}
+          akzent={akzent}
+          bewegt={bewegt && !ruhig}
+          boden={y0}
+          hoehe={PRODUKT_GROESSE * 1.1}
+        />
+      )}
       {/* Spot zielt aufs Produkt (vorher auf den Weltursprung, also dahinter) */}
       <spotLight
         ref={spot}
         position={[0, 4.2, 1.6]}
         angle={0.42}
         penumbra={0.8}
-        intensity={3.2}
-        color="#ffe2a8"
+        intensity={4.6}
+        color="#fff1d6"
         distance={9}
         decay={1.2}
       />
@@ -306,7 +317,7 @@ export function Mittelbuehne({
       {/* Hauptlicht schräg von vorn, warm */}
       <pointLight
         position={[0.9, y0 + PRODUKT_GROESSE * 0.9, 2.2]}
-        intensity={5.5}
+        intensity={8}
         distance={7}
         decay={1.4}
         color="#fff8ec"

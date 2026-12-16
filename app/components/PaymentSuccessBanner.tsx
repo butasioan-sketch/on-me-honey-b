@@ -1,9 +1,11 @@
 "use client";
+
+import Link from "next/link";
 /* eslint-disable */
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { trackPurchase } from "@/lib/analytics";
+import Bestellbild from "@/app/components/Bestellbild";
 
 const SHARE_TEXT: Record<
   string,
@@ -69,6 +71,10 @@ export default function PaymentSuccessBanner() {
   >(null);
   const [copied, setCopied] = useState(false);
   const [locale, setLocale] = useState("de");
+  // Bestellbild bleibt offen, auch wenn der Banner nach 15 s verschwindet
+  const [bestellbildSession, setBestellbildSession] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -105,6 +111,7 @@ export default function PaymentSuccessBanner() {
           return retryOrderCheck();
         }
         setStatus("paid");
+        setBestellbildSession(verifiedSessionId);
         window.history.replaceState({}, "", "/");
         const pendingPurchase = JSON.parse(
           sessionStorage.getItem("plt_pending_purchase") ?? "null",
@@ -143,7 +150,15 @@ export default function PaymentSuccessBanner() {
     };
   }, []);
 
-  if (!status) return null;
+  const bestellbild = bestellbildSession ? (
+    <Bestellbild
+      sessionId={bestellbildSession}
+      locale={locale}
+      onClose={() => setBestellbildSession(null)}
+    />
+  ) : null;
+
+  if (!status) return bestellbild;
 
   const t = SHARE_TEXT[locale] || SHARE_TEXT.de;
   const siteUrl =
@@ -166,84 +181,89 @@ export default function PaymentSuccessBanner() {
   };
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        top: "1.25rem",
-        left: "50%",
-        transform: "translateX(-50%)",
-        zIndex: 1000,
-        background:
-          status === "paid"
-            ? "#15803d"
-            : status === "processing" ||
-                status === "delayed" ||
-                status === "asyncPending"
-              ? "#1d4ed8"
-              : "#854d0e",
-        color: "#fff",
-        padding: "1rem 1.5rem",
-        borderRadius: "14px",
-        fontWeight: 700,
-        fontSize: "0.9rem",
-        boxShadow: "0 12px 36px rgba(22,163,74,0.4)",
-        maxWidth: "90vw",
-        textAlign: "center",
-        display: "flex",
-        flexDirection: "column",
-        gap: "0.75rem",
-        animation: "plt-fadeInUp 0.4s ease",
-      }}
-    >
-      <span
-        role={
-          status === "delayed" || status === "asyncPending" ? "alert" : "status"
-        }
+    <>
+      {bestellbild}
+      <div
+        style={{
+          position: "fixed",
+          top: "1.25rem",
+          left: "50%",
+          transform: "translateX(-50%)",
+          zIndex: 1000,
+          background:
+            status === "paid"
+              ? "#15803d"
+              : status === "processing" ||
+                  status === "delayed" ||
+                  status === "asyncPending"
+                ? "#1d4ed8"
+                : "#854d0e",
+          color: "#fff",
+          padding: "1rem 1.5rem",
+          borderRadius: "14px",
+          fontWeight: 700,
+          fontSize: "0.9rem",
+          boxShadow: "0 12px 36px rgba(22,163,74,0.4)",
+          maxWidth: "90vw",
+          textAlign: "center",
+          display: "flex",
+          flexDirection: "column",
+          gap: "0.75rem",
+          animation: "plt-fadeInUp 0.4s ease",
+        }}
       >
-        {status === "paid"
-          ? t.banner
-          : status === "processing"
-            ? t.processing
-            : status === "delayed"
-              ? t.delayed
-              : status === "asyncPending"
-                ? t.asyncPending
-                : t.pending}
-      </span>
-      {status === "paid" && (
-        <Link
-          href="/konto"
-          style={{
-            fontSize: "0.8rem",
-            fontWeight: 400,
-            textDecoration: "underline",
-          }}
+        <span
+          role={
+            status === "delayed" || status === "asyncPending"
+              ? "alert"
+              : "status"
+          }
         >
-          {locale === "en"
-            ? "View orders later in your account"
-            : locale === "ro"
-              ? "Vezi comenzile mai târziu în contul tău"
-              : "Bestellungen später im Konto ansehen"}
-        </Link>
-      )}
-      {status === "paid" && (
-        <button
-          onClick={handleShare}
-          style={{
-            background: "rgba(255,255,255,0.2)",
-            border: "1px solid rgba(255,255,255,0.3)",
-            borderRadius: "8px",
-            color: "#fff",
-            padding: "0.45rem 1rem",
-            fontSize: "0.8rem",
-            fontWeight: 700,
-            cursor: "pointer",
-            transition: "background 0.15s",
-          }}
-        >
-          {copied ? t.copied : `${t.share} ↗`}
-        </button>
-      )}
-    </div>
+          {status === "paid"
+            ? t.banner
+            : status === "processing"
+              ? t.processing
+              : status === "delayed"
+                ? t.delayed
+                : status === "asyncPending"
+                  ? t.asyncPending
+                  : t.pending}
+        </span>
+        {status === "paid" && (
+          <Link
+            href="/konto"
+            style={{
+              fontSize: "0.8rem",
+              fontWeight: 400,
+              textDecoration: "underline",
+            }}
+          >
+            {locale === "en"
+              ? "View orders later in your account"
+              : locale === "ro"
+                ? "Vezi comenzile mai târziu în contul tău"
+                : "Bestellungen später im Konto ansehen"}
+          </Link>
+        )}
+        {status === "paid" && (
+          <button
+            onClick={handleShare}
+            style={{
+              background: "rgba(255,255,255,0.2)",
+              border: "1px solid rgba(255,255,255,0.3)",
+              borderRadius: "8px",
+              color: "#fff",
+              padding: "0.45rem 1rem",
+              fontSize: "0.8rem",
+              fontWeight: 700,
+              cursor: "pointer",
+              transition: "background 0.15s",
+            }}
+          >
+            {copied ? t.copied : `${t.share} ↗`}
+          </button>
+        )}
+      </div>
+    </>
   );
 }
