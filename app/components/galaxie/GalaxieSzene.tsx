@@ -52,7 +52,7 @@ const AUTO = 0.06;
 /** Startseite: Produktbahn und Bühne 40 % größer (Jonny 14.12.2026) */
 const BUEHNE_S = 1.4;
 /** Fokus-Startseite: Champion zusätzlich größer, er steht vorn an der Ellipse */
-const FOKUS_S = 1.73; // +10 % (15.12. abends), +10 % (15.12. nachts), +10 % (16.12.)
+const FOKUS_S = 1.95; // +10 % (15.12. abends), +10 % (15.12. nachts), +10 % (16.12.), +13 % ohne Podest (16.12. früh)
 const SONNE = {
   gesamt: { y: 1.1, scale: 0.82 },
   kategorie: { y: 0.85, scale: 0.65 },
@@ -349,6 +349,7 @@ function Bahn({
   hell,
   kreis = false,
   akzent,
+  deckRef,
 }: {
   ring: number;
   basis: number;
@@ -356,7 +357,15 @@ function Bahn({
   kreis?: boolean;
   /** Kategorie-Akzent statt Gold (Cryptex) */
   akzent?: string;
+  /** Licht-Geometrie (Jonny 16.12.2026): Deckkraft folgt der Aktivität, in Ruhe unsichtbar */
+  deckRef?: MutableRefObject<number>;
 }) {
+  const linie = useRef<{ material: { opacity: number } } | null>(null);
+  useFrame(() => {
+    if (deckRef && linie.current) {
+      linie.current.material.opacity = deckRef.current;
+    }
+  });
   const { punkte, farben } = useMemo(() => {
     const p = kreis ? kreisPunkte(basis) : bahnPunkte(ring, basis);
     const gold = akzent ? new THREE.Color(akzent) : hell ? GOLD : GOLD_LEISE;
@@ -374,6 +383,7 @@ function Bahn({
   }, [ring, basis, hell, kreis, akzent]);
   return (
     <Line
+      ref={linie as never}
       points={punkte}
       vertexColors={farben}
       color="#ffffff"
@@ -491,11 +501,17 @@ function Kranz({
   r,
   einzeln,
   akzent,
+  deckRef,
 }: {
   r: number;
   einzeln: boolean;
   akzent?: string;
+  deckRef?: MutableRefObject<number>;
 }) {
+  const kranzMat = useRef<THREE.MeshBasicMaterial>(null);
+  useFrame(() => {
+    if (deckRef && kranzMat.current) kranzMat.current.opacity = deckRef.current;
+  });
   const tex = (kranzTextur ??= weicheTextur([
     [0, "rgba(212,175,55,0.22)"],
     [0.42, "rgba(180,140,50,0.06)"],
@@ -510,6 +526,7 @@ function Kranz({
     >
       <planeGeometry />
       <meshBasicMaterial
+        ref={kranzMat}
         map={tex}
         color={akzent ?? "#ffffff"}
         transparent
@@ -535,6 +552,7 @@ function Ring({
   fokus = false,
   fortschrittRef,
   richtungRef,
+  aktivRef,
 }: {
   ring: GalaxieRing;
   index: number;
@@ -553,6 +571,8 @@ function Ring({
   /** Cryptex-Wechsel (0 → 1): der Kreis wirbelt mit dem Gyroskop auf und rastet ein */
   fortschrittRef?: MutableRefObject<number>;
   richtungRef?: MutableRefObject<number>;
+  /** gemeinsamer Aktivitätswert 0…1: steigt bei Wischen/Wechsel, klingt langsam ab */
+  aktivRef?: MutableRefObject<number>;
 }) {
   const r = kreis ? CRYPTEX_BAHN : radius(einzeln ? 0 : index, einzeln);
   const liste = ring.produkte.slice(0, maxProRing);
@@ -588,6 +608,14 @@ function Ring({
     const p = lebt ? Math.max(0, Math.min(1, fortschrittRef.current)) : 1;
     const daempf = Math.pow(1 - p, 1.1);
     const rDir = richtungRef?.current || 1;
+    if (aktivRef) {
+      // schnell an, langsam aus: Licht-Geometrie entsteht durch Bewegung
+      const ziel = Math.min(1, Math.max(daempf * 1.3, schwung.current * 1.6));
+      const a = aktivRef.current;
+      const k = ziel > a ? 10 : 1.4;
+      aktivRef.current = a + (ziel - a) * (1 - Math.exp(-d * k));
+      if (aktivRef.current < 0.003) aktivRef.current = 0;
+    }
     // Atmen im Ruhezustand, Auffächern im Wechsel
     const rr = lebt ? r * (1 + 0.022 * Math.sin(t * 0.5) + 0.32 * daempf) : r;
     // Wirbel: der Kreis dreht im Wechsel nach und rastet bei p = 1 exakt ein
@@ -715,9 +743,12 @@ function Ring({
           hell={hell}
           kreis={kreis}
           akzent={akzent}
+          deckRef={aktivRef}
         />
       )}
-      {hell && <Kranz r={r} einzeln={einzeln} akzent={akzent} />}
+      {hell && (
+        <Kranz r={r} einzeln={einzeln} akzent={akzent} deckRef={aktivRef} />
+      )}
       {liste.map((p, k) => (
         <Suspense key={p.sku} fallback={null}>
           <Medaillon
@@ -1080,12 +1111,14 @@ function Kardanringe({
   akzent,
   bewegt,
   ruhig,
+  aktivRef,
 }: {
   fortschrittRef: MutableRefObject<number>;
   richtungRef: MutableRefObject<number>;
   akzent: string;
   bewegt: boolean;
   ruhig: boolean;
+  aktivRef?: MutableRefObject<number>;
 }) {
   const ringe = useRef<(THREE.Mesh | null)[]>([]);
   const mat = useRef<THREE.MeshBasicMaterial>(null);
@@ -1119,7 +1152,15 @@ function Kardanringe({
       // im Wechsel heben sie sich mit dem Produkt, danach liegen sie auf Podesthöhe
       m.position.y = 0.26 + w * (0.45 + 0.12 * k);
     });
-    if (mat.current) mat.current.opacity = 0.45 + w * 0.5;
+    // in Ruhe unsichtbar, beim Wechsel/Wischen zeichnen sie sich aus Licht
+    const a = aktivRef ? aktivRef.current : 0.45 + w * 0.5;
+    ringe.current.forEach((m, i) => {
+      if (!m) return;
+      (m.material as THREE.MeshBasicMaterial).opacity =
+        Math.max(a, w) * (i === 0 ? 0.95 : 0.75);
+      m.visible = Math.max(a, w) > 0.005;
+    });
+    if (mat.current && !aktivRef) mat.current.opacity = 0.45 + w * 0.5;
   });
   return (
     <group>
@@ -1215,6 +1256,8 @@ export default function GalaxieSzene(props: SzeneProps) {
     : armMaxRadius(radius(alsEinzeln ? 0 : anzahl - 1, alsEinzeln));
   const kameraZiel = useRef<KameraZiel | null>(null);
   const [walzeS, setWalzeS] = useState(1);
+  // Licht-Geometrie: Bahn, Kranz, Kardanringe nur bei Bewegung sichtbar
+  const aktivRef = useRef(0);
   const akzent = akzentFuer(ringe[aktiv]?.slug ?? "");
 
   return (
@@ -1333,6 +1376,7 @@ export default function GalaxieSzene(props: SzeneProps) {
                 </ChampionSchwung>
                 {props.fokus && (
                   <Kardanringe
+                    aktivRef={aktivRef}
                     fortschrittRef={fortschrittRef}
                     richtungRef={richtungRef}
                     akzent={akzent}
@@ -1379,6 +1423,7 @@ export default function GalaxieSzene(props: SzeneProps) {
                     fokus={props.fokus}
                     fortschrittRef={fortschrittRef}
                     richtungRef={richtungRef}
+                    aktivRef={aktivRef}
                   />
                 </Gyroskop>
               </Entfalten>
