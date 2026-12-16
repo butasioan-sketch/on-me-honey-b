@@ -11,6 +11,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useCallback,
   type MutableRefObject,
   type ReactNode,
 } from "react";
@@ -31,7 +32,8 @@ import {
   staubPunkte,
   type V3,
 } from "@/lib/catalog/galaxie-arm";
-import { CRYPTEX, Cryptex, cryptexBreite, scheibenX } from "./Cryptex";
+import { CRYPTEX, Cryptex, cryptexBreite } from "./Cryptex";
+import { MiniModell, miniVorladen } from "./MiniModell";
 import { Mittelbuehne } from "./Mittelbuehne";
 import { akzentFuer, HONIG } from "@/lib/catalog/galaxie-farben";
 import { useSparmodus } from "@/lib/use-leistung";
@@ -109,6 +111,11 @@ type KameraZiel = { pos: THREE.Vector3; look: THREE.Vector3 };
 
 /** Kamera-Abstand per Halbierung: kleinster Abstand, bei dem Armränder, Sonne und vorderstes
  *  Podest mit Rand ins Bild passen. Das Ziel liegt im Ref, die Reise setzt die Kamera. */
+/** Geschrumpfte Walze rückt etwas tiefer, näher ans Produkt (Lücke bleibt frei). */
+function walzeY(cryptexY: number, s: number) {
+  return cryptexY - (1 - s) * CRYPTEX.R * 0.8;
+}
+
 function KameraPassung({
   rMax,
   einzeln,
@@ -116,6 +123,7 @@ function KameraPassung({
   cryptexB,
   fokus = false,
   cryptexY = CRYPTEX_Y,
+  onMassstab,
 }: {
   rMax: number;
   einzeln: boolean;
@@ -125,6 +133,8 @@ function KameraPassung({
   /** Startseite: im Hochformat nur Champion + direkte Nachbarn einpassen (Rest darf raus) */
   fokus?: boolean;
   cryptexY?: number;
+  /** Hochformat: Maßstab der Walze, damit sie ganz und mittig ins Bild passt */
+  onMassstab?: (s: number) => void;
 }) {
   const { size, invalidate, get } = useThree();
   useEffect(() => {
@@ -132,41 +142,50 @@ function KameraPassung({
     const sonne = einzeln ? SONNE.kategorie : SONNE.gesamt;
     const logoOben = sonne.y + sonne.scale * 1.35;
     const vorneMedaillon = einzeln ? 1.3 : 1.15;
-    const R = CRYPTEX.R * 1.12;
+    const R0 = CRYPTEX.R * 1.12;
     const hochformat = size.width < size.height * 0.95;
     const bahnX = rMax * BUEHNE_S * (fokus && hochformat ? 0.55 : 1.18);
-    // Hochformat: der Cryptex wird zur Wählscheibe, nur die aktive Scheibe ±1 muss passen
-    const cryptexX =
-      cryptexB && fokus && hochformat
-        ? CRYPTEX.abstand * 1.6
-        : (cryptexB ?? 0) / 2;
-    // Cryptex oben und Bahn darunter passen gemeinsam ins Bild
-    const punkte = cryptexB
-      ? [
-          new THREE.Vector3(-cryptexX, cryptexY, 0),
-          new THREE.Vector3(cryptexX, cryptexY, 0),
-          new THREE.Vector3(0, cryptexY + R, 0),
-          new THREE.Vector3(-bahnX, 0.45 * BUEHNE_S, 0),
-          new THREE.Vector3(bahnX, 0.45 * BUEHNE_S, 0),
-          new THREE.Vector3(0, 1.25 * BUEHNE_S, rMax * ARM_E * BUEHNE_S),
-          new THREE.Vector3(0, -0.15 * BUEHNE_S, rMax * ARM_E * BUEHNE_S),
-          ...(fokus
-            ? [
-                new THREE.Vector3(
-                  0,
-                  1.6 * FOKUS_S * BUEHNE_S,
-                  rMax * ARM_E * 0.8 * BUEHNE_S,
-                ),
-              ]
-            : []),
-        ]
-      : [
-          new THREE.Vector3(-rMax * (einzeln ? 1.22 : 1.02), 0.45, 0),
-          new THREE.Vector3(rMax * (einzeln ? 1.22 : 1.02), 0.45, 0),
-          new THREE.Vector3(0, logoOben, 0),
-          new THREE.Vector3(0, vorneMedaillon, rMax * ARM_E),
-          new THREE.Vector3(0, 0.15, -rMax * ARM_E),
-        ];
+    // Hochformat (Jonny 16.12.2026): die ganze Walze bleibt sichtbar und mittig. Statt die
+    // Kamera zurückzuziehen (Produkt würde winzig), schrumpft nur die Walze (Maßstab s).
+    const walzeSchrumpft = !!cryptexB && hochformat;
+    const bauePunkte = (s: number) => {
+      const yC = walzeY(cryptexY, s);
+      const R = R0 * s;
+      const cryptexX = ((cryptexB ?? 0) / 2) * s;
+      return cryptexB
+        ? [
+            new THREE.Vector3(-cryptexX, yC, 0),
+            new THREE.Vector3(cryptexX, yC, 0),
+            new THREE.Vector3(0, yC + R, 0),
+            new THREE.Vector3(-bahnX, 0.45 * BUEHNE_S, 0),
+            new THREE.Vector3(bahnX, 0.45 * BUEHNE_S, 0),
+            new THREE.Vector3(0, 1.25 * BUEHNE_S, rMax * ARM_E * BUEHNE_S),
+            new THREE.Vector3(0, -0.15 * BUEHNE_S, rMax * ARM_E * BUEHNE_S),
+            ...(fokus
+              ? [
+                  new THREE.Vector3(
+                    0,
+                    1.6 * FOKUS_S * BUEHNE_S,
+                    rMax * ARM_E * 0.8 * BUEHNE_S,
+                  ),
+                ]
+              : []),
+          ]
+        : [
+            new THREE.Vector3(-rMax * (einzeln ? 1.22 : 1.02), 0.45, 0),
+            new THREE.Vector3(rMax * (einzeln ? 1.22 : 1.02), 0.45, 0),
+            new THREE.Vector3(0, logoOben, 0),
+            new THREE.Vector3(0, vorneMedaillon, rMax * ARM_E),
+            new THREE.Vector3(0, 0.15, -rMax * ARM_E),
+          ];
+    };
+    // Start klein (so breit wie früher die aktive Scheibe ±1,6), dann wachsen lassen, bis
+    // die Walze die Breite füllt, ohne dass die Kamera zurückweichen muss
+    let massstab =
+      walzeSchrumpft && cryptexB
+        ? Math.min(1, (CRYPTEX.abstand * 3.2) / cryptexB)
+        : 1;
+    let punkte = bauePunkte(massstab);
     const look = cryptexB
       ? new THREE.Vector3(0, cryptexY * 0.45, 0)
       : new THREE.Vector3(0, einzeln ? 0.5 : 0.65, 0);
@@ -204,16 +223,34 @@ function KameraPassung({
       passt(hi);
       return hi;
     };
-    // Handy 15.12.2026: oben blieb ein Viertel leer, weil nur die Unterkante begrenzte.
-    // Inhalt senkrecht mittig: Blickpunkt um die halbe Restlücke verschieben, neu einpassen.
-    for (let i = 0; i < 4; i++) {
-      const d = einpassen();
-      const ys = punkte.map((p) => p.clone().project(cam).y);
-      const mitte = (Math.max(...ys) + Math.min(...ys)) / 2;
-      if (Math.abs(mitte) < 0.01) break;
-      look.y += mitte * d * Math.tan((cam.fov * Math.PI) / 360);
+    const mittig = () => {
+      // Handy 15.12.2026: oben blieb ein Viertel leer, weil nur die Unterkante begrenzte.
+      // Inhalt senkrecht mittig: Blickpunkt um die halbe Restlücke verschieben, neu einpassen.
+      for (let i = 0; i < 4; i++) {
+        const d = einpassen();
+        const ys = punkte.map((p) => p.clone().project(cam).y);
+        const mitte = (Math.max(...ys) + Math.min(...ys)) / 2;
+        if (Math.abs(mitte) < 0.01) break;
+        look.y += mitte * d * Math.tan((cam.fov * Math.PI) / 360);
+      }
+      einpassen();
+    };
+    mittig();
+    if (walzeSchrumpft && cryptexB) {
+      // Maßstab und Kamera hängen voneinander ab: wenige Runden genügen
+      for (let i = 0; i < 4; i++) {
+        const mitte = new THREE.Vector3(0, walzeY(cryptexY, massstab), 0);
+        const a = mitte.clone().project(cam).x;
+        const b = mitte.clone().setX(1).project(cam).x;
+        const proEinheit = Math.abs(b - a);
+        const neu = Math.min(1, 0.9 / ((proEinheit * cryptexB) / 2));
+        if (Math.abs(neu - massstab) < 0.004) break;
+        massstab = neu;
+        punkte = bauePunkte(massstab);
+        mittig();
+      }
     }
-    einpassen();
+    onMassstab?.(massstab);
     zielRef.current = { pos: cam.position.clone(), look: look.clone() };
     invalidate();
   }, [
@@ -227,42 +264,11 @@ function KameraPassung({
     cryptexB,
     fokus,
     cryptexY,
+    onMassstab,
   ]);
   return null;
 }
 
-/** Hochformat-Startseite: der Cryptex gleitet wie eine Wählscheibe, sodass die aktive
- *  Kategorie mittig steht und die Enden über den Rand laufen. Quer bleibt er ganz sichtbar. */
-function CryptexVersatz({
-  x,
-  ruhig,
-  children,
-}: {
-  x: number;
-  ruhig: boolean;
-  children: React.ReactNode;
-}) {
-  const { size, invalidate } = useThree();
-  const g = useRef<THREE.Group>(null);
-  const ziel = size.width < size.height * 0.95 ? x : 0;
-  useFrame((_, dt) => {
-    const h = g.current;
-    if (!h) return;
-    const diff = ziel - h.position.x;
-    if (Math.abs(diff) < 0.002) {
-      h.position.x = ziel;
-      return;
-    }
-    h.position.x = ruhig
-      ? ziel
-      : h.position.x + diff * (1 - Math.exp(-Math.min(dt, 0.1) * 7));
-    invalidate();
-  });
-  useEffect(() => invalidate(), [ziel, invalidate]);
-  return <group ref={g}>{children}</group>;
-}
-
-/** Fliegt bei jedem neuen Produkt von der Seite auf die eingepasste Ansicht. */
 function KameraReise({
   zielRef,
   reise,
@@ -382,18 +388,59 @@ function Medaillon({
   hell,
   onClick,
   gruppe,
+  mini,
+  bewegt = false,
+  akzent,
+  phase = 0,
 }: {
   url: string;
   hell: boolean;
   onClick: () => void;
   gruppe: (g: THREE.Group | null) => void;
+  /** Nachbar des Champions: echtes 3D-Modell statt Foto (Jonny 16.12.2026) */
+  mini?: string;
+  bewegt?: boolean;
+  akzent?: string;
+  phase?: number;
 }) {
   const tex = useTexture(url, (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
   });
+  const [geladen, setGeladen] = useState(false);
+  const geladenMelden = useCallback((ok: boolean) => setGeladen(ok), []);
+  const modell = !!mini && geladen;
   return (
     <group ref={gruppe}>
+      {mini && (
+        <>
+          <MiniModell
+            sku={mini}
+            bewegt={bewegt}
+            phase={phase}
+            onGeladen={geladenMelden}
+            onClick={onClick}
+          />
+          {modell && (
+            // Lichtschein in Kategoriefarbe unter dem Mini-Modell
+            <mesh
+              rotation={[-Math.PI / 2, 0, 0]}
+              position={[0, 0.01, 0]}
+              raycast={() => null}
+            >
+              <circleGeometry args={[0.62, 40]} />
+              <meshBasicMaterial
+                map={schein()}
+                color={akzent ?? "#ffc847"}
+                transparent
+                depthWrite={false}
+                blending={THREE.AdditiveBlending}
+                toneMapped={false}
+              />
+            </mesh>
+          )}
+        </>
+      )}
       {/* goldenes Podest */}
       <mesh
         position={[0, -0.03, 0]}
@@ -403,7 +450,7 @@ function Medaillon({
         <cylinderGeometry args={[1, 1, 0.05, 48]} />
         <meshBasicMaterial color="#3a2c14" transparent opacity={0.2} />
       </mesh>
-      <Billboard position={[0, 0.56, 0]}>
+      <Billboard position={[0, 0.56, 0]} visible={!modell}>
         <mesh position={[0, 0, -0.02]} userData={{ rolle: "muenze" }}>
           <circleGeometry args={[0.58, 48]} />
           <meshBasicMaterial color="#120e0a" transparent opacity={0.82} />
@@ -426,6 +473,15 @@ function Medaillon({
       </Billboard>
     </group>
   );
+}
+
+let scheinTextur: THREE.Texture | null = null;
+function schein() {
+  return (scheinTextur ??= weicheTextur([
+    [0, "rgba(255,220,150,0.55)"],
+    [0.5, "rgba(255,200,120,0.16)"],
+    [1, "rgba(255,200,120,0)"],
+  ]));
 }
 
 /** Lichtkranz unter dem Produkt vorne auf der aktiven Bahn */
@@ -477,6 +533,8 @@ function Ring({
   kreis = false,
   akzent,
   fokus = false,
+  fortschrittRef,
+  richtungRef,
 }: {
   ring: GalaxieRing;
   index: number;
@@ -492,6 +550,9 @@ function Ring({
   kreis?: boolean;
   akzent?: string;
   fokus?: boolean;
+  /** Cryptex-Wechsel (0 → 1): der Kreis wirbelt mit dem Gyroskop auf und rastet ein */
+  fortschrittRef?: MutableRefObject<number>;
+  richtungRef?: MutableRefObject<number>;
 }) {
   const r = kreis ? CRYPTEX_BAHN : radius(einzeln ? 0 : index, einzeln);
   const liste = ring.produkte.slice(0, maxProRing);
@@ -499,18 +560,52 @@ function Ring({
   const gruppen = useRef<(THREE.Group | null)[]>([]);
   const auto = useRef(0);
   const richtung = index % 2 ? -1 : 1;
+  // Lebendiger Kreis (Jonny 16.12.2026): Zeit, letzte Drehung und Schwung beim Weiterschalten
+  const zeit = useRef(0);
+  const letzteDrehung = useRef<number | null>(null);
+  const schwung = useRef(0);
+  // Index des vordersten Produkts (Champion); seine Nachbarn ±2 werden 3D-Modelle
+  const [vorn, setVorn] = useState(-1);
+  const vornRef = useRef(-1);
 
   useFrame((_, dt) => {
-    if (bewegt && !hell) auto.current += Math.min(dt, 0.05) * AUTO * richtung;
+    const d = Math.min(dt, 0.05);
+    if (bewegt && !hell) auto.current += d * AUTO * richtung;
+    if (bewegt) zeit.current += d;
+    const t = zeit.current;
+    // Weiterschalten: Winkelgeschwindigkeit → Schwung, klingt weich ab
+    const dNow = drehung.current[dreh] ?? 0;
+    if (letzteDrehung.current !== null && d > 0) {
+      const v = Math.abs(dNow - letzteDrehung.current) / d;
+      schwung.current = Math.max(
+        schwung.current * Math.exp(-d * 3.2),
+        Math.min(1, v / 4),
+      );
+    }
+    letzteDrehung.current = dNow;
+    const lebt = kreis && !!fortschrittRef;
+    // Gyroskop-Wechsel: p 0 → 1; daempf 1 → 0 wie Gyroskop/ChampionSchwung
+    const p = lebt ? Math.max(0, Math.min(1, fortschrittRef.current)) : 1;
+    const daempf = Math.pow(1 - p, 1.1);
+    const rDir = richtungRef?.current || 1;
+    // Atmen im Ruhezustand, Auffächern im Wechsel
+    const rr = lebt ? r * (1 + 0.022 * Math.sin(t * 0.5) + 0.32 * daempf) : r;
+    // Wirbel: der Kreis dreht im Wechsel nach und rastet bei p = 1 exakt ein
+    const wirbel = lebt ? rDir * daempf * Math.PI * 0.9 : 0;
     const dichte = Math.min(1, 16 / n);
+    let besteK = -1;
+    let besteV = -1;
     for (let k = 0; k < n; k++) {
       const g = gruppen.current[k];
       if (!g) continue;
-      const a =
-        (k / n) * Math.PI * 2 + (drehung.current[dreh] ?? 0) + auto.current;
-      const lage = kreis ? kreisLage(a, r) : armLage(index, a, r);
+      const a = (k / n) * Math.PI * 2 + dNow + auto.current + wirbel;
+      const lage = kreis ? kreisLage(a, rr) : armLage(index, a, r);
       g.position.set(lage.x, lage.y, lage.z);
       const vorne = lage.vorne; // 0 hinten … 1 vorne
+      if (vorne > besteV) {
+        besteV = vorne;
+        besteK = k;
+      }
       const nah = vorne * vorne;
       // Fokus: der vordere Platz gehört dem Champion auf dem Podest, die Nachbarn
       // werden nach außen deutlich kleiner (Mockup v2: 190/140/100 px).
@@ -526,7 +621,20 @@ function Ring({
             : vorne > 0.84
               ? 0.2
               : 0.001;
-      g.scale.setScalar(s);
+      if (lebt) {
+        // Schweben je Produkt (eigene Phase), beim Weiterschalten federn alle kurz hoch
+        g.position.y +=
+          0.07 * Math.sin(t * 1.25 + k * 1.9) * (0.4 + 0.6 * (1 - vorne)) +
+          0.22 * schwung.current * (1 - vorne * 0.6) +
+          0.5 * daempf * Math.sin(k * 2.3 + p * Math.PI * 2);
+        // Einrasten der Reihe nach: vorne zuerst, hinten zuletzt
+        const spaet = (1 - vorne) * 0.28;
+        const ein = Math.max(0, Math.min(1, (p - 0.42 - spaet) / 0.3));
+        const glatt = ein * ein * (3 - 2 * ein);
+        g.scale.setScalar(
+          Math.max(0.001, s * glatt * (1 + 0.08 * schwung.current)),
+        );
+      } else g.scale.setScalar(s);
       // Nur das vorderste Stück liegt vor dem Logo. Der Rest bleibt in der Bahn.
       const ordnung = vorne > 0.82 ? 3 : 0;
       // Teile einmal je Medaillon suchen und merken (nicht 40× traverse pro Bild)
@@ -555,7 +663,9 @@ function Ring({
       if (podest) podest.renderOrder = ordnung;
       if (muenze) muenze.renderOrder = ordnung;
       if (bild) bild.renderOrder = ordnung;
-      if (podMat) {
+      // Cryptex-Kreis (Jonny 16.12.2026): keine braunen Sockel, die Produkte schweben frei
+      if (podest) podest.visible = !kreis;
+      if (podMat && !kreis) {
         podMat.color
           .copy(PODEST_HINTEN)
           .lerp(PODEST_VORN, hell ? nah : vorne * 0.25);
@@ -575,10 +685,29 @@ function Ring({
         bildMat.color.setScalar(hell ? 0.78 + nah * 0.22 : 0.62);
       }
     }
+    // vorderstes Produkt gewechselt → Nachbarn neu bestimmen (selten, kein Re-Render je Bild)
+    if (besteK !== vornRef.current) {
+      vornRef.current = besteK;
+      setVorn(besteK);
+    }
   });
+  const mitModellen = kreis && fokus && !!fortschrittRef;
+  const abstand = (k: number) => {
+    const d = Math.abs(k - vorn);
+    return Math.min(d, n - d);
+  };
+  useEffect(() => {
+    if (!mitModellen || vorn < 0) return;
+    // übernächste Nachbarn schon laden, damit Weiterschalten flüssig bleibt
+    for (const d of [3, -3]) miniVorladen(liste[(vorn + d + n) % n].sku);
+  }, [mitModellen, vorn, liste, n]);
 
   return (
     <group>
+      {mitModellen && (
+        // weiches Raumlicht für die Mini-Modelle (die Fotos brauchten keins)
+        <hemisphereLight args={["#ffffff", "#4a3a22", 1.15]} />
+      )}
       {hell && (
         <Bahn
           ring={index}
@@ -598,6 +727,14 @@ function Ring({
               gruppen.current[k] = g;
             }}
             onClick={() => onWaehle(index, k)}
+            mini={
+              mitModellen && vorn >= 0 && abstand(k) >= 1 && abstand(k) <= 2
+                ? p.sku
+                : undefined
+            }
+            bewegt={bewegt}
+            akzent={akzent}
+            phase={k * 1.3}
           />
         </Suspense>
       ))}
@@ -1077,6 +1214,7 @@ export default function GalaxieSzene(props: SzeneProps) {
     ? CRYPTEX_BAHN
     : armMaxRadius(radius(alsEinzeln ? 0 : anzahl - 1, alsEinzeln));
   const kameraZiel = useRef<KameraZiel | null>(null);
+  const [walzeS, setWalzeS] = useState(1);
   const akzent = akzentFuer(ringe[aktiv]?.slug ?? "");
 
   return (
@@ -1105,6 +1243,7 @@ export default function GalaxieSzene(props: SzeneProps) {
           cryptexB={cryptex ? cryptexBreite(ringe.length) : undefined}
           fokus={props.fokus}
           cryptexY={cryptexY}
+          onMassstab={setWalzeS}
         />
         <KameraReise
           zielRef={kameraZiel}
@@ -1132,20 +1271,25 @@ export default function GalaxieSzene(props: SzeneProps) {
             decay={2}
           />
         )}
-        <Stars
-          radius={70}
-          depth={40}
-          count={schwach || spar ? 900 : 2200}
-          factor={3}
-          saturation={0}
-          fade
-          speed={0}
-        />
-        <Staub
-          rMax={rMax}
-          schwach={schwach || spar}
-          bewegt={bewegt && !zahlung}
-        />
+        {/* Jonny 16.12.2026: kein Weltall mehr (Sterne, Staub) – nur das Produkt-Prinzip */}
+        {!cryptex && (
+          <>
+            <Stars
+              radius={70}
+              depth={40}
+              count={schwach || spar ? 900 : 2200}
+              factor={3}
+              saturation={0}
+              fade
+              speed={0}
+            />
+            <Staub
+              rMax={rMax}
+              schwach={schwach || spar}
+              bewegt={bewegt && !zahlung}
+            />
+          </>
+        )}
         {cryptex ? (
           <>
             <CryptexUhr
@@ -1198,24 +1342,20 @@ export default function GalaxieSzene(props: SzeneProps) {
                 )}
               </group>
             </group>
-            <CryptexVersatz
-              x={props.fokus ? -scheibenX(aktiv, ringe.length) : 0}
+            <Cryptex
+              ringe={ringe}
+              aktiv={aktiv}
+              y={walzeY(cryptexY, walzeS)}
+              massstab={walzeS}
+              fortschrittRef={fortschrittRef}
+              bewegt={bewegt && !zahlung}
+              zielRadius={CRYPTEX_BAHN * BUEHNE_S}
+              onWaehle={cryptex.onScheibe}
+              istGezogen={cryptex.istGezogen}
+              onRunter={cryptex.onScheibeRunter}
+              akzent={akzent}
               ruhig={ruhig}
-            >
-              <Cryptex
-                ringe={ringe}
-                aktiv={aktiv}
-                y={cryptexY}
-                fortschrittRef={fortschrittRef}
-                bewegt={bewegt && !zahlung}
-                zielRadius={CRYPTEX_BAHN * BUEHNE_S}
-                onWaehle={cryptex.onScheibe}
-                istGezogen={cryptex.istGezogen}
-                onRunter={cryptex.onScheibeRunter}
-                akzent={akzent}
-                ruhig={ruhig}
-              />
-            </CryptexVersatz>
+            />
             <group scale={BUEHNE_S}>
               <Entfalten fortschrittRef={fortschrittRef}>
                 <Gyroskop
@@ -1237,6 +1377,8 @@ export default function GalaxieSzene(props: SzeneProps) {
                     kreis
                     akzent={akzent}
                     fokus={props.fokus}
+                    fortschrittRef={fortschrittRef}
+                    richtungRef={richtungRef}
                   />
                 </Gyroskop>
               </Entfalten>

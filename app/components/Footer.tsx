@@ -3,6 +3,7 @@ import Link from "next/link";
 import { socialChannels } from "@/data/social";
 import { useLocale } from "@/app/components/LocaleProvider";
 import NewsletterForm from "@/app/components/NewsletterForm";
+import AppHinweis from "@/app/components/AppHinweis";
 
 const SOCIAL_ICONS: Record<string, React.ReactNode> = {
   instagram: (
@@ -88,6 +89,7 @@ export default function Footer() {
               {label}
             </Link>
           ))}
+          <AppHinweis locale={locale} />
         </div>
 
         <p

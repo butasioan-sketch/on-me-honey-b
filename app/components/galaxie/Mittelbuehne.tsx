@@ -20,9 +20,29 @@ const PODEST_H = 0.14;
 /** Größte Kante des Produkts auf der Bühne (Szeneneinheiten) */
 const PRODUKT_GROESSE = 1.35;
 const WARTE_MS = 280;
+/** Deckkraft des Bodenscheins in Ruhe */
+const RUHE_SCHEIN = 0.38;
+
+// Unsichtbare Bühne (Jonny 16.12.2026): radialer Verlauf, innen hell, außen null – kein Rand
+let schein: THREE.Texture | null = null;
+function bodenSchein(): THREE.Texture {
+  if (schein) return schein;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d")!;
+  const v = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  v.addColorStop(0, "rgba(255,255,255,0.9)");
+  v.addColorStop(0.35, "rgba(255,255,255,0.35)");
+  v.addColorStop(0.7, "rgba(255,255,255,0.08)");
+  v.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = v;
+  g.fillRect(0, 0, 128, 128);
+  schein = new THREE.CanvasTexture(c);
+  return schein;
+}
 
 let loader: GLTFLoader | null = null;
-function gltfLoader(): GLTFLoader {
+export function gltfLoader(): GLTFLoader {
   if (loader) return loader;
   const draco = new DRACOLoader();
   draco.setDecoderPath("/draco/gltf/");
@@ -31,7 +51,7 @@ function gltfLoader(): GLTFLoader {
   return loader;
 }
 
-function freigeben(o: THREE.Object3D) {
+export function freigeben(o: THREE.Object3D) {
   o.traverse((x) => {
     const m = x as THREE.Mesh;
     if (!m.isMesh) return;
@@ -86,6 +106,14 @@ export function Mittelbuehne({
   const naechstes = useRef<THREE.Group | null>(null);
   const halter = useRef<THREE.Group>(null);
   const licht = useRef<THREE.MeshBasicMaterial>(null);
+  // Studiolicht (Jonny 16.12.2026): schwarze Rohlinge waren nur Schattenrisse
+  const spot = useRef<THREE.SpotLight>(null);
+  const spotZiel = useRef<THREE.Object3D>(null);
+  const konturFarbe = useMemo(() => new THREE.Color(akzent), [akzent]);
+  useEffect(() => {
+    if (spot.current && spotZiel.current)
+      spot.current.target = spotZiel.current;
+  }, []);
   // Phase: 0 = steht, "ab" = versinkt, "auf" = fährt hoch
   const phase = useRef<"steht" | "ab" | "auf">("steht");
   const t = useRef(1);
@@ -178,20 +206,8 @@ export function Mittelbuehne({
 
   const geo = useMemo(
     () => ({
-      podest: new THREE.CylinderGeometry(
-        PODEST_R,
-        PODEST_R * 1.08,
-        PODEST_H,
-        64,
-      ),
-      stufe: new THREE.CylinderGeometry(
-        PODEST_R * 1.22,
-        PODEST_R * 1.3,
-        PODEST_H * 0.55,
-        64,
-      ),
-      rand: new THREE.TorusGeometry(PODEST_R * 1.01, 0.018, 8, 96),
-      lichtring: new THREE.RingGeometry(PODEST_R * 1.35, PODEST_R * 1.6, 96),
+      // unsichtbare Bühne: weicher Lichtschein ohne Rand (Scheibe + Verlaufstextur)
+      lichtring: new THREE.CircleGeometry(PODEST_R * 1.25, 64),
     }),
     [],
   );
@@ -226,15 +242,16 @@ export function Mittelbuehne({
       const ueber = Math.sin(Math.PI * Math.min(1, x * 1.15)) * 0.04;
       h.position.y = (e - 1) * PRODUKT_GROESSE * 1.1 + ueber;
       h.scale.setScalar(0.7 + e * 0.3);
-      if (licht.current) licht.current.opacity = 0.25 + (1 - e) * 0.75;
+      if (licht.current) licht.current.opacity = RUHE_SCHEIN + (1 - e) * 0.6;
       if (x >= 1) {
         phase.current = "steht";
         h.position.y = 0;
         h.scale.setScalar(1);
       }
       weiter = true;
-    } else if (licht.current && licht.current.opacity > 0.25) {
-      licht.current.opacity = Math.max(0.25, licht.current.opacity - d);
+    } else if (licht.current && licht.current.opacity > RUHE_SCHEIN) {
+      // Ruhe: nur ein leiser Schein, kein Teller (Jonny 16.12.); Aufleuchten beim Wechsel
+      licht.current.opacity = Math.max(RUHE_SCHEIN, licht.current.opacity - d);
       weiter = true;
     }
     // Schwung nach dem Loslassen klingt ab
@@ -255,47 +272,52 @@ export function Mittelbuehne({
   const y0 = PODEST_H * 0.55 + PODEST_H; // Oberkante Podest
   return (
     <group>
-      {/* Stufe + Podest aus Marmor, Goldrand, Lichtring in Kategoriefarbe */}
-      <mesh geometry={geo.stufe} position={[0, (PODEST_H * 0.55) / 2, 0]}>
-        <meshStandardMaterial color="#d9cdb6" roughness={0.4} />
-      </mesh>
-      <mesh
-        geometry={geo.podest}
-        position={[0, PODEST_H * 0.55 + PODEST_H / 2, 0]}
-        receiveShadow
-      >
-        <meshStandardMaterial color="#efe8da" roughness={0.25} />
-      </mesh>
-      <mesh
-        geometry={geo.rand}
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, y0, 0]}
-      >
-        <meshStandardMaterial color="#d4af37" metalness={1} roughness={0.3} />
-      </mesh>
+      {/* Jonny 16.12.2026: kein Podest mehr (Stufe, Platte, Goldrand) – das Produkt schwebt
+          frei über dem Lichtring in Kategoriefarbe */}
       <mesh
         geometry={geo.lichtring}
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, 0.005, 0]}
+        position={[0, y0 - 0.015, 0]}
+        raycast={() => null}
       >
         <meshBasicMaterial
           ref={licht}
+          map={bodenSchein()}
           color={akzent}
           transparent
-          opacity={0.25}
+          opacity={RUHE_SCHEIN}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           toneMapped={false}
         />
       </mesh>
+      {/* Spot zielt aufs Produkt (vorher auf den Weltursprung, also dahinter) */}
       <spotLight
-        position={[0, 4.2, 1.2]}
-        angle={0.38}
+        ref={spot}
+        position={[0, 4.2, 1.6]}
+        angle={0.42}
         penumbra={0.8}
-        intensity={2.2}
+        intensity={3.2}
         color="#ffe2a8"
         distance={9}
         decay={1.2}
+      />
+      <object3D ref={spotZiel} position={[0, y0 + PRODUKT_GROESSE * 0.45, 0]} />
+      {/* Hauptlicht schräg von vorn, warm */}
+      <pointLight
+        position={[0.9, y0 + PRODUKT_GROESSE * 0.9, 2.2]}
+        intensity={5.5}
+        distance={7}
+        decay={1.4}
+        color="#fff8ec"
+      />
+      {/* Konturlicht von hinten in Kategoriefarbe: goldener Rand um dunkle Stoffe */}
+      <pointLight
+        position={[-0.4, y0 + PRODUKT_GROESSE * 1.05, -1.3]}
+        intensity={9}
+        distance={5}
+        decay={1.3}
+        color={konturFarbe}
       />
       {onGreifen && (
         // unsichtbare Griff-Fläche um das Produkt

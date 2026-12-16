@@ -334,6 +334,7 @@ export function Cryptex({
   onRunter,
   akzent = "#ffc847",
   ruhig = false,
+  massstab = 1,
 }: {
   ringe: GalaxieRing[];
   aktiv: number;
@@ -353,6 +354,8 @@ export function Cryptex({
   akzent?: string;
   /** Bewegung reduzieren: keine Lichtfahrt */
   ruhig?: boolean;
+  /** Hochformat (Jonny 16.12.2026): Walze schrumpft, bis sie ganz und mittig ins Bild passt */
+  massstab?: number;
 }) {
   const n = ringe.length;
   const breite = cryptexBreite(n);
@@ -494,7 +497,8 @@ export function Cryptex({
       const vor = i === aktiv ? 1.05 : hover === i ? 1.03 : 1;
       m.scale.set(vor, 1, vor);
       const mats = m.material as THREE.MeshBasicMaterial[];
-      mats[0].color.setScalar(i === aktiv ? 1 : hover === i ? 0.95 : 0.72);
+      // gewählte Scheibe hell, die übrigen treten deutlich zurück (Handy: vorher kaum Unterschied)
+      mats[0].color.setScalar(i === aktiv ? 1 : hover === i ? 0.86 : 0.56);
     }
     const gl = glanz.current;
     if (gl) {
@@ -504,14 +508,14 @@ export function Cryptex({
       );
       gl.position.x = scheibenX(aktiv, n);
       (gl.material as THREE.MeshBasicMaterial).opacity =
-        0.5 + 0.15 * Math.sin(zeit.current * 2.2);
+        0.72 + 0.2 * Math.sin(zeit.current * 2.2);
     }
     // gelöste Scheibe: gleitet nach unten, kippt um 90°, weitet sich zur Bahn
     const f = flieger.current;
     if (f) {
       f.visible = e > 0.001 && e < 0.999;
       if (f.visible) {
-        tmp.a.set(scheibenX(aktiv, n), y, 0);
+        tmp.a.set(scheibenX(aktiv, n) * massstab, y, 0);
         tmp.b.set(0, -0.06, 0);
         f.position.lerpVectors(tmp.a, tmp.b, glatt(e / 0.55));
         f.rotation.set(
@@ -522,10 +526,11 @@ export function Cryptex({
         );
         const k = glatt((e - 0.35) / 0.55);
         const weit = zielRadius / CRYPTEX.R;
+        const m0 = massstab;
         f.scale.set(
-          1 + (weit - 1) * k,
-          1 + (0.05 - 1) * k,
-          1 + (weit * ARM_E - 1) * k,
+          m0 + (weit - m0) * k,
+          m0 + (0.05 - m0) * k,
+          m0 + (weit * ARM_E - m0) * k,
         );
         const mats = f.material as THREE.MeshBasicMaterial[];
         mats[0].opacity = 1 - glatt((e - 0.62) / 0.36);
@@ -537,7 +542,7 @@ export function Cryptex({
   const kappenX = breite / 2 - CRYPTEX.spitze - CRYPTEX.kappe / 2;
   return (
     <group>
-      <group position={[0, y, 0]}>
+      <group position={[0, y, 0]} scale={massstab}>
         {/* Endkappen mit Gravur und Spitze */}
         {[-1, 1].map((s) => (
           <group key={s} position={[s * kappenX, 0, 0]}>
