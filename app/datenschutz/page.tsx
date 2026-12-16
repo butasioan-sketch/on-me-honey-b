@@ -64,7 +64,7 @@ export default function DatenschutzPage() {
         <p
           style={{ color: "#888", fontSize: "0.85rem", marginBottom: "2.5rem" }}
         >
-          Stand: 21. November 2026 · gemäß DSGVO und TDDDG
+          Stand: 16. Dezember 2026 · gemäß DSGVO und TDDDG
         </p>
 
         <h2 style={S.h2}>Verantwortlicher</h2>
@@ -87,8 +87,18 @@ export default function DatenschutzPage() {
         <p style={S.p}>
           Dein hochgeladenes Motiv wird verschlüsselt in unserer Datenbank (Neon
           Serverless Postgres) gespeichert, ausschließlich zur Produktion deines
-          Shirts. Nach Abwicklung der Bestellung werden Designdaten nicht aktiv
-          gelöscht, können aber auf Anfrage entfernt werden.
+          Shirts.
+        </p>
+        <p style={S.p}>
+          Löschfristen: Entwürfe, die nicht bestellt werden, löschen wir 7 Tage
+          nach dem Hochladen vollständig. Bei bezahlten Bestellungen entfernen
+          wir die Bilddaten (Motiv und Vorschau) 30 Tage nach dem Versand; bei
+          älteren Bestellungen ohne gespeichertes Versanddatum 60 Tage nach der
+          Zahlung. Solange eine Bestellung geklärt wird (z. B. bei einer
+          Reklamation), bleiben die Bilddaten bis zum Abschluss erhalten. Die
+          Bestelldaten selbst (Beträge, Anschrift, Positionen) bewahren wir
+          wegen der gesetzlichen Aufbewahrungspflichten auf. Auf Anfrage löschen
+          wir Motive auch früher.
         </p>
 
         <h2 style={S.h2}>Stripe (Zahlungsdienstleister)</h2>
