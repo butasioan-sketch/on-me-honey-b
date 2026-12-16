@@ -13,22 +13,22 @@ import { akzentFuer } from "@/lib/catalog/galaxie-farben";
 import { WALZE } from "@/lib/catalog/galaxie-texte";
 import { WabenCryptex } from "./WabenCryptex";
 import { modellPfad } from "@/lib/catalog/modell-pfad";
+import type { Locale } from "@/lib/i18n";
 
 // Vorladen (16.12.2026): Modelle, die gleich gebraucht werden, schon in den Browser-Cache holen,
-// damit das Produkt nach dem Tippen ohne Wartezeit aufsteigt. Nicht bei Datensparmodus/Sparbetrieb.
+// damit das Produkt nach dem Tippen ohne Wartezeit aufsteigt. Nicht bei Datensparmodus (Sparbetrieb
+// darf vorladen: kostet Netz, nicht Rechenzeit – schwache Geräte gewinnen am meisten).
 const vorgeladen = new Set<string>();
 function vorladen(sku: string | undefined) {
   if (!sku || vorgeladen.has(sku) || typeof window === "undefined") return;
   const nav = navigator as Navigator & { connection?: { saveData?: boolean } };
   if (nav.connection?.saveData) return;
-  if (document.documentElement.dataset.leistung === "spar") return;
   vorgeladen.add(sku);
   fetch(modellPfad(sku), { priority: "low" } as RequestInit)
     // Antwort ganz lesen, sonst landet sie nicht vollständig im Cache
     .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
     .catch(() => vorgeladen.delete(sku));
 }
-import type { Locale } from "@/lib/i18n";
 
 const GalaxieSzene = dynamic(() => import("./GalaxieSzene"), {
   ssr: false,
