@@ -2129,3 +2129,123 @@ html[data-leistung="spar"] .galaxie.galaxie-cryptex::before {
   font: inherit;
   cursor: pointer;
 }
+
+/* ── Atelier-Spielplatz (Jonny 16.12.2026): Gestalten macht Spaß ─────────────────────────
+   Honig-Bühne wie auf der Startseite, Waben-Knopf direkt am Produkt, Würfel + Mitte als
+   schwebende Werkzeuge. Der Knopf atmet leise, solange noch kein Bild drauf ist. */
+.glb-studio-viewer {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66zm0 0v34' fill='none' stroke='%23f3d27a' stroke-opacity='.09' stroke-width='1'/%3E%3C/svg%3E")
+      center / 56px 100px,
+    radial-gradient(
+      circle at 50% 42%,
+      rgba(255, 190, 59, 0.22),
+      transparent 55%
+    ),
+    linear-gradient(180deg, #1c130b 0%, #2a1a0d 55%, #35210f 100%);
+  border-color: rgba(243, 210, 122, 0.22);
+}
+.glb-studio-drop.glb-wabe {
+  position: absolute;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  width: auto;
+  min-width: 13rem;
+  margin: 0;
+  padding: 0.7rem 1.4rem 0.75rem;
+  border: 1.5px solid #f3d27a;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(42, 28, 12, 0.92),
+    rgba(24, 16, 8, 0.92)
+  );
+  color: #fff4dc;
+  box-shadow:
+    0 0 0 6px rgba(255, 190, 59, 0.08),
+    0 10px 28px rgba(0, 0, 0, 0.45),
+    0 0 26px rgba(255, 190, 59, 0.28);
+  animation: wabe-atmen 2.6s ease-in-out infinite;
+  cursor: pointer;
+}
+.glb-studio-drop.glb-wabe.is-klein {
+  min-width: 0;
+  flex-direction: row;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  animation: none;
+  font-size: 0.92rem;
+}
+.glb-wabe-plus {
+  display: grid;
+  place-items: center;
+  width: 2.3rem;
+  height: 2.6rem;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: linear-gradient(180deg, #fff1c4, #e0a73a);
+  color: #1a1206;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.glb-wabe.is-klein .glb-wabe-plus {
+  width: 1.5rem;
+  height: 1.7rem;
+  font-size: 1.1rem;
+}
+.glb-wabe-text {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.glb-wabe .glb-studio-drop-sub {
+  font-size: 0.72rem;
+  opacity: 0.7;
+}
+@keyframes wabe-atmen {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 6px rgba(255, 190, 59, 0.08),
+      0 10px 28px rgba(0, 0, 0, 0.45),
+      0 0 22px rgba(255, 190, 59, 0.22);
+  }
+  50% {
+    box-shadow:
+      0 0 0 12px rgba(255, 190, 59, 0.04),
+      0 10px 28px rgba(0, 0, 0, 0.45),
+      0 0 38px rgba(255, 190, 59, 0.45);
+  }
+}
+.glb-spiel {
+  position: absolute;
+  top: 7.4rem;
+  right: 0.75rem;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.glb-spiel button {
+  padding: 0.45rem 0.75rem;
+  border: 1px solid rgba(243, 210, 122, 0.55);
+  border-radius: 999px;
+  background: rgba(24, 16, 8, 0.82);
+  color: #f6d98a;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.glb-spiel button:active {
+  transform: scale(0.94);
+}
+@media (prefers-reduced-motion: reduce) {
+  .glb-studio-drop.glb-wabe {
+    animation: none;
+  }
+}
