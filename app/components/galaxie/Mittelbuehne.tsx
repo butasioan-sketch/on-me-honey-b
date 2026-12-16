@@ -25,6 +25,58 @@ const RUHE_SCHEIN = 0.38;
 
 // Unsichtbare Bühne (Jonny 16.12.2026): radialer Verlauf, innen hell, außen null – kein Rand
 let schein: THREE.Texture | null = null;
+/** Schnittebene für das Materialisieren: sichtbar bleibt alles unterhalb von `constant`. */
+function setzeSchnitt(o: THREE.Object3D, ebenen: THREE.Plane[] | null): void {
+  o.traverse((k) => {
+    const m = (k as THREE.Mesh).material as
+      | THREE.Material
+      | THREE.Material[]
+      | undefined;
+    if (!m) return;
+    for (const x of Array.isArray(m) ? m : [m]) {
+      x.clippingPlanes = ebenen;
+      x.needsUpdate = true;
+    }
+  });
+}
+
+/** Sechseckiger Scan-Rahmen (Waben-Linie), der das Produkt aufbaut */
+function scanTextur(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d")!;
+  g.translate(128, 128);
+  g.strokeStyle = "#ffffff";
+  g.shadowColor = "#ffffff";
+  for (const [r, w, a] of [
+    [118, 3, 1],
+    [104, 1.5, 0.5],
+  ] as const) {
+    g.globalAlpha = a;
+    g.lineWidth = w;
+    g.shadowBlur = 10;
+    g.beginPath();
+    for (let i = 0; i <= 6; i++) {
+      const wkl = (Math.PI / 3) * i + Math.PI / 6;
+      const x = Math.cos(wkl) * r;
+      const y = Math.sin(wkl) * r;
+      if (i) g.lineTo(x, y);
+      else g.moveTo(x, y);
+    }
+    g.stroke();
+  }
+  // leiser Schleier innen
+  const v = g.createRadialGradient(0, 0, 0, 0, 0, 110);
+  v.addColorStop(0, "rgba(255,255,255,0.18)");
+  v.addColorStop(1, "rgba(255,255,255,0)");
+  g.globalAlpha = 1;
+  g.fillStyle = v;
+  g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 function bodenSchein(): THREE.Texture {
   if (schein) return schein;
   const c = document.createElement("canvas");
@@ -110,6 +162,20 @@ export function Mittelbuehne({
   const spot = useRef<THREE.SpotLight>(null);
   const spotZiel = useRef<THREE.Object3D>(null);
   const konturFarbe = useMemo(() => new THREE.Color(akzent), [akzent]);
+  // Materialisieren (Jonny 16.12.2026): Produkt baut sich hinter einer Waben-Scanlinie auf
+  const schnittRef = useRef(new THREE.Plane(new THREE.Vector3(0, -1, 0), 0));
+  const scan = useRef<THREE.Mesh>(null);
+  const scanTex = useMemo(() => scanTextur(), []);
+  useEffect(() => () => scanTex.dispose(), [scanTex]);
+  const huelle = useRef({ unten: 0, oben: 1, breit: 1, aktiv: false });
+  const boxRef = useRef(new THREE.Box3());
+  const vermessen = (o: THREE.Object3D) => {
+    const box = boxRef.current.setFromObject(o);
+    const h = huelle.current;
+    h.unten = box.min.y;
+    h.oben = box.max.y;
+    h.breit = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
+  };
   useEffect(() => {
     if (spot.current && spotZiel.current)
       spot.current.target = spotZiel.current;
@@ -213,7 +279,20 @@ export function Mittelbuehne({
   );
   useEffect(() => () => Object.values(geo).forEach((g) => g.dispose()), [geo]);
 
-  useFrame((_, dt) => {
+  const scanFolgen = (y: number, staerke: number) => {
+    const m = scan.current;
+    if (!m) return;
+    m.visible = staerke > 0.01;
+    m.position.y = y;
+    const b = huelle.current.breit * 0.75;
+    m.scale.set(b, b, 1);
+    (m.material as THREE.MeshBasicMaterial).opacity = staerke;
+  };
+
+  useFrame((state, dt) => {
+    // Schnittebenen brauchen lokales Clipping (einmalig)
+    if (!state.gl.localClippingEnabled) state.gl.localClippingEnabled = true;
+    const schnitt = schnittRef.current;
     const h = halter.current;
     if (!h) return;
     const d = Math.min(dt, 0.25);
@@ -221,8 +300,16 @@ export function Mittelbuehne({
     if (phase.current === "ab") {
       t.current = Math.min(1, t.current + d / 0.35);
       const x = t.current;
-      h.position.y = -x * x * PRODUKT_GROESSE * 1.1;
-      h.scale.setScalar(1 - x * 0.3);
+      const hu = huelle.current;
+      if (!hu.aktiv && gezeigt) {
+        vermessen(gezeigt);
+        setzeSchnitt(gezeigt, [schnitt]);
+        hu.aktiv = true;
+      }
+      // von oben nach unten auflösen, leicht zusammensinken
+      schnitt.constant = hu.oben - (hu.oben - hu.unten) * x * x;
+      h.scale.setScalar(1 - x * 0.08);
+      scanFolgen(schnitt.constant, 1 - x * 0.3);
       if (x >= 1 && naechstes.current) {
         const neu = naechstes.current;
         naechstes.current = null;
@@ -232,6 +319,7 @@ export function Mittelbuehne({
         });
         phase.current = "auf";
         t.current = 0;
+        huelle.current.aktiv = false;
       }
       weiter = true;
     } else if (phase.current === "auf") {
@@ -240,13 +328,28 @@ export function Mittelbuehne({
       // ease-out mit leichtem Überschwingen: der Champion setzt auf
       const e = 1 - Math.pow(1 - x, 3);
       const ueber = Math.sin(Math.PI * Math.min(1, x * 1.15)) * 0.04;
-      h.position.y = (e - 1) * PRODUKT_GROESSE * 1.1 + ueber;
-      h.scale.setScalar(0.7 + e * 0.3);
+      const hu = huelle.current;
+      if (!hu.aktiv && gezeigt) {
+        h.position.y = 0;
+        h.scale.setScalar(1);
+        h.updateMatrixWorld(true);
+        vermessen(gezeigt);
+        setzeSchnitt(gezeigt, [schnitt]);
+        hu.aktiv = true;
+      }
+      // Waben-Scan fährt von unten nach oben, darunter steht das Produkt schon fertig
+      schnitt.constant = hu.unten + (hu.oben - hu.unten) * e * 1.02;
+      h.position.y = ueber * 0.5;
+      h.scale.setScalar(1);
+      scanFolgen(schnitt.constant, Math.sin(Math.PI * Math.min(1, x * 1.05)));
       if (licht.current) licht.current.opacity = RUHE_SCHEIN + (1 - e) * 0.6;
       if (x >= 1) {
         phase.current = "steht";
         h.position.y = 0;
         h.scale.setScalar(1);
+        if (gezeigt) setzeSchnitt(gezeigt, null);
+        huelle.current.aktiv = false;
+        scanFolgen(0, 0);
       }
       weiter = true;
     } else if (licht.current && licht.current.opacity > RUHE_SCHEIN) {
@@ -340,6 +443,24 @@ export function Mittelbuehne({
       )}
       <group position={[0, y0, 0]}>
         <group ref={halter}>{gezeigt && <primitive object={gezeigt} />}</group>
+        {/* Scan-Rahmen in Welt-Höhe der Schnittebene (liegt flach, Waben-Sechseck) */}
+        <mesh
+          ref={scan}
+          rotation={[-Math.PI / 2, 0, 0]}
+          visible={false}
+          renderOrder={6}
+          raycast={() => null}
+        >
+          <planeGeometry args={[1, 1]} />
+          <meshBasicMaterial
+            map={scanTex}
+            color={akzent}
+            transparent
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+            toneMapped={false}
+          />
+        </mesh>
       </group>
     </group>
   );

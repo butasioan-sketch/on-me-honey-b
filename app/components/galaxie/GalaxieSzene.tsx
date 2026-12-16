@@ -1341,7 +1341,9 @@ export default function GalaxieSzene(props: SzeneProps) {
               fortschrittRef={fortschrittRef}
               richtungRef={richtungRef}
             />
-            {!ruhig && (
+            {/* Eine Teilchensprache: auf der Fokus-Startseite übernimmt der Pollenflug der
+                Bühne, die Funken bleiben für die übrigen Ansichten */}
+            {!ruhig && !props.fokus && (
               <Funken
                 farbe={akzent}
                 fortschrittRef={fortschrittRef}
