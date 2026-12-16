@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
@@ -16,7 +17,11 @@ export default defineConfig({
     locale: "de-DE",
     // Geschützte Vercel-Preview: kurzlebiges OIDC-Token als Trusted-Source-Header (nie loggen).
     ...(process.env.E2E_VERCEL_OIDC && process.env.VERCEL_OIDC_TOKEN
-      ? { extraHTTPHeaders: { "x-vercel-trusted-oidc-idp-token": process.env.VERCEL_OIDC_TOKEN } }
+      ? {
+          extraHTTPHeaders: {
+            "x-vercel-trusted-oidc-idp-token": process.env.VERCEL_OIDC_TOKEN,
+          },
+        }
       : {}),
   },
   projects: [
@@ -37,6 +42,7 @@ export default defineConfig({
     : {
         webServer: {
           command: "npm run dev",
+          env: { KONTO_SECRET: randomUUID(), KONTO_TEST: "1" },
           url: "http://localhost:3000",
           reuseExistingServer: !process.env.CI,
           timeout: 120_000,
