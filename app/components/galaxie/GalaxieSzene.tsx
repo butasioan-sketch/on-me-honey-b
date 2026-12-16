@@ -367,8 +367,10 @@ function Pollenstrom({
   deckRef?: MutableRefObject<number>;
 }) {
   const N = kreis ? 72 : 48;
-  const mat = useRef<THREE.PointsMaterial>(null);
-  const punkte = useRef<THREE.Points>(null);
+  const mat = useRef<THREE.PointsMaterial | null>(null);
+  const punkte = useRef<THREE.Object3D & { geometry?: THREE.BufferGeometry }>(
+    null,
+  );
   const tex = (pollenTextur ??= pollenBild());
   const daten = useMemo(() => {
     // feste Zufallswerte je Funke (Startlage, Tempo, Abstand zur Bahn, Größe des Schwebens)
@@ -437,15 +439,18 @@ function Pollenstrom({
   return (
     <points ref={punkte} geometry={daten.geo} raycast={() => null}>
       <pointsMaterial
-        ref={mat}
+        ref={(m) => {
+          mat.current = m;
+          // nur Licht addieren, Alpha der (durchsichtigen) Leinwand nicht anfassen
+          if (m) nurLicht(m);
+        }}
         map={tex}
-        size={0.16}
+        size={0.3}
         sizeAttenuation
         vertexColors
         transparent
         opacity={0}
         depthWrite={false}
-        blending={THREE.AdditiveBlending}
       />
     </points>
   );
@@ -1273,15 +1278,15 @@ function Kardanringe({
             <pointsMaterial
               ref={(m) => {
                 mats.current[i] = m;
+                if (m) nurLicht(m);
               }}
               map={tex}
               color={i === 0 ? akzent : "#f3d27a"}
-              size={i === 0 ? 0.075 : 0.06}
+              size={i === 0 ? 0.2 : 0.16}
               sizeAttenuation
               vertexColors
               transparent
               opacity={0}
-              blending={THREE.AdditiveBlending}
               depthWrite={false}
               toneMapped={false}
             />
