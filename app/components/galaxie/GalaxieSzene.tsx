@@ -602,7 +602,9 @@ function Ring({
       if (podest) podest.renderOrder = ordnung;
       if (muenze) muenze.renderOrder = ordnung;
       if (bild) bild.renderOrder = ordnung;
-      if (podMat) {
+      // Cryptex-Kreis (Jonny 16.12.2026): keine braunen Sockel, die Produkte schweben frei
+      if (podest) podest.visible = !kreis;
+      if (podMat && !kreis) {
         podMat.color
           .copy(PODEST_HINTEN)
           .lerp(PODEST_VORN, hell ? nah : vorne * 0.25);
