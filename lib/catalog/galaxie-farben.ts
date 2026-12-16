@@ -12,15 +12,17 @@ export const HONIG = {
   glut: "#ffc98a",
 } as const;
 
+// „Honig braucht Blüten“ (Jonny 16.12.2026: zu dunkel, mehr Leben): jede Kategorie trägt
+// eine eigene, lebendige Blütenfarbe; Gold bleibt die Klammer (Kanten, Zahlen, Schrift).
 const AKZENT: Record<string, string> = {
-  bekleidung: "#e8b04a", // Honig
-  taschen: "#d69a5c", // Cognac
-  wohnen: "#e0a990", // Roségold
-  geschenke: "#e6c870", // Champagner
-  tassen: "#d98a58", // Kupfer
-  caps: "#eda042", // Bernstein
-  teller: "#d4bf92", // Porzellangold
-  stifte: "#c9c46a", // Lindengold
+  bekleidung: "#ffbe3b", // Honig
+  taschen: "#ff8466", // Mohn
+  wohnen: "#ff92b5", // Rose
+  geschenke: "#e392ff", // Orchidee
+  tassen: "#7cb8ff", // Kornblume
+  caps: "#ffa438", // Sonnenblume
+  teller: "#6fe0bf", // Minze
+  stifte: "#c3e467", // Linde
 };
 
 export function akzentFuer(slug: string): string {
