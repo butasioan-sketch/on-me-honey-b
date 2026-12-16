@@ -12,6 +12,9 @@
 //    (seit Migration 006). Ältere Bestellungen ohne shipped_at: Rückfall „bezahlt vor mehr als
 //    60 Tagen“ (orders.created_at = Zahlungszeitpunkt, die Bestellung entsteht im Stripe-Webhook).
 //    Der Bestelldatensatz (Beträge, Adresse, Positionen, Platzierungswerte) bleibt – Rechnungspflicht.
+//    Stornierte Bestellungen (Status "cancelled"): Bilddaten 30 Tage nach der Stornierung
+//    (orders.cancelled_at, Migration 006; ohne Zeitpunkt Rückfall 60 Tage nach Anlage).
+//    Mit den Bildern werden auch die Kundentexte im Design (designs.meta) entfernt.
 // 3. Nie angefasst: Bestellungen mit Status on_hold (auch für Reklamationen zu setzen) sowie
 //    alle Motive, die an einer noch nicht fälligen Bestellung hängen.
 
@@ -24,6 +27,13 @@ export const MOTIV_GELOESCHT_HINWEIS = "Motiv gelöscht (Löschfrist)";
 
 /** Status, die als „versendet“ gelten. */
 export const VERSENDET_STATUS = ["shipped", "delivered"] as const;
+/** Stornierte Bestellungen – Frist läuft ab orders.cancelled_at. */
+export const STORNIERT_STATUS = ["cancelled"] as const;
+/** Abgeschlossene Bestellungen, deren Motive nach Frist entfernt werden. */
+export const ABGESCHLOSSEN_STATUS = [
+  ...VERSENDET_STATUS,
+  ...STORNIERT_STATUS,
+] as const;
 /** Status, deren Bestellungen nie angefasst werden. */
 export const GESCHUETZTE_STATUS = ["on_hold"] as const;
 
@@ -45,6 +55,8 @@ export interface BestellZeile {
   /** Zahlungszeitpunkt (orders.created_at). */
   createdAt: Zeitpunkt;
   shippedAt: Zeitpunkt;
+  /** Zeitpunkt der Stornierung (orders.cancelled_at, Migration 006). */
+  cancelledAt?: Zeitpunkt;
   designIds: string[];
   /** orders.print_job enthält eingebettete Bilddaten (data:image…). */
   printJobHatBilder: boolean;
@@ -78,8 +90,13 @@ export function bestellungFaellig(
 ): boolean {
   if ((GESCHUETZTE_STATUS as readonly string[]).includes(b.status))
     return false;
-  if (!(VERSENDET_STATUS as readonly string[]).includes(b.status)) return false;
   const n = jetzt.getTime();
+  if ((STORNIERT_STATUS as readonly string[]).includes(b.status)) {
+    if (ms(b.cancelledAt) !== null)
+      return aelterAls(b.cancelledAt, NACH_VERSAND_FRIST_TAGE, n);
+    return aelterAls(b.createdAt, RUECKFALL_BEZAHLT_TAGE, n);
+  }
+  if (!(VERSENDET_STATUS as readonly string[]).includes(b.status)) return false;
   if (ms(b.shippedAt) !== null)
     return aelterAls(b.shippedAt, NACH_VERSAND_FRIST_TAGE, n);
   return aelterAls(b.createdAt, RUECKFALL_BEZAHLT_TAGE, n);
