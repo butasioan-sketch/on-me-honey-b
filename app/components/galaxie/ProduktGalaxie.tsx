@@ -313,23 +313,35 @@ export default function ProduktGalaxie({
     };
     let raf = 0;
     let aus: ReturnType<typeof setTimeout> | undefined;
-    const selbst = () => {
+    // nur eigene Bewegung der Bahn zählt – nicht etwa der Klick auf den Cookie-Hinweis
+    const selbst = (e: Event) => {
+      if (e instanceof KeyboardEvent) {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      } else if (
+        !(e.target instanceof Element) ||
+        !e.target.closest(
+          ".galaxie-buehne, .galaxie-pfeil, .wabe, .galaxie-pille, .galaxie-knopf",
+        )
+      )
+        return;
       merken();
       stop();
     };
     const stop = () => {
       clearTimeout(start);
+      clearTimeout(warten);
       clearTimeout(aus);
       cancelAnimationFrame(raf);
       setStupst(false);
-      ["pointerdown", "keydown", "wheel"].forEach((t) =>
+      ["pointerdown", "keydown"].forEach((t) =>
         window.removeEventListener(t, selbst),
       );
     };
-    ["pointerdown", "keydown", "wheel"].forEach((t) =>
+    ["pointerdown", "keydown"].forEach((t) =>
       window.addEventListener(t, selbst, { passive: true }),
     );
-    const start = setTimeout(() => {
+    let warten: ReturnType<typeof setTimeout> | undefined;
+    const anstossen = () => {
       const ring = aktivRef.current;
       const w0 = drehung.current[ring];
       const m = Math.min(ringe[ring]?.produkte.length ?? 1, maxProRing);
@@ -348,7 +360,17 @@ export default function ProduktGalaxie({
       };
       raf = requestAnimationFrame(schritt);
       aus = setTimeout(() => setStupst(false), 2600);
-    }, 4200);
+    };
+    // erst wenn der Cookie-Hinweis beantwortet ist – sonst liegt er über der Geste
+    const bereit = () => {
+      let offen = true;
+      try {
+        offen = !localStorage.getItem("on_me_honey_b_cookie_consent");
+      } catch {}
+      if (offen) warten = setTimeout(bereit, 1000);
+      else warten = setTimeout(anstossen, 1800);
+    };
+    const start = setTimeout(bereit, 2400);
     return stop;
     // nur beim ersten Aufbau der Bühne
     // eslint-disable-next-line react-hooks/exhaustive-deps
