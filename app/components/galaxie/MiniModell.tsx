@@ -16,6 +16,42 @@ const MINI = 1.15;
 const SPEICHER = 14;
 const speicher = new Map<string, Promise<THREE.Object3D | null>>();
 const fertig = new Map<string, THREE.Object3D>();
+// Handy-Messung 17.12.2026: beim Kategoriewechsel luden bis zu 8 Bahn-Modelle zugleich und
+// luden alle Texturen im selben Bild hoch → 20–48 Ruckler. Jetzt: eins nach dem anderen,
+// Texturen je ein Bild auseinander hochladen, Shader vorab übersetzen.
+let renderer: THREE.WebGLRenderer | null = null;
+let kamera: THREE.Camera | null = null;
+let kette: Promise<unknown> = Promise.resolve();
+function setzeRenderer(gl: THREE.WebGLRenderer, cam: THREE.Camera) {
+  renderer = gl;
+  kamera = cam;
+}
+const naechstesBild = () =>
+  new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+async function vorbereiten(o: THREE.Object3D) {
+  const gl = renderer;
+  if (!gl) return;
+  const texturen = new Set<THREE.Texture>();
+  o.traverse((x) => {
+    const m = x as THREE.Mesh;
+    if (!m.isMesh) return;
+    (Array.isArray(m.material) ? m.material : [m.material]).forEach((mat) =>
+      Object.values(mat ?? {}).forEach((v) => {
+        if (v instanceof THREE.Texture) texturen.add(v);
+      }),
+    );
+  });
+  for (const t of texturen) {
+    await naechstesBild();
+    gl.initTexture(t);
+  }
+  if (kamera) {
+    try {
+      await gl.compileAsync(o, kamera);
+    } catch {}
+  }
+}
 
 function lade(sku: string): Promise<THREE.Object3D | null> {
   const da = speicher.get(sku);
@@ -25,28 +61,34 @@ function lade(sku: string): Promise<THREE.Object3D | null> {
     speicher.set(sku, da);
     return da;
   }
-  const p = new Promise<THREE.Object3D | null>((ok) => {
-    gltfLoader().load(
-      modellPfad(sku),
-      (gltf) => {
-        const szene = gltf.scene;
-        const box = new THREE.Box3().setFromObject(szene);
-        const g = new THREE.Vector3();
-        const c = new THREE.Vector3();
-        box.getSize(g);
-        box.getCenter(c);
-        const k = MINI / Math.max(g.x, g.y, g.z, 1e-6);
-        szene.scale.multiplyScalar(k);
-        szene.position.set(-c.x * k, -box.min.y * k, -c.z * k);
-        const huelle = new THREE.Group();
-        huelle.add(szene);
-        fertig.set(sku, huelle);
-        ok(huelle);
-      },
-      undefined,
-      () => ok(null),
-    );
-  });
+  const p = (kette = kette.then(
+    () =>
+      new Promise<THREE.Object3D | null>((ok) => {
+        gltfLoader().load(
+          modellPfad(sku),
+          (gltf) => {
+            const szene = gltf.scene;
+            const box = new THREE.Box3().setFromObject(szene);
+            const g = new THREE.Vector3();
+            const c = new THREE.Vector3();
+            box.getSize(g);
+            box.getCenter(c);
+            const k = MINI / Math.max(g.x, g.y, g.z, 1e-6);
+            szene.scale.multiplyScalar(k);
+            szene.position.set(-c.x * k, -box.min.y * k, -c.z * k);
+            const huelle = new THREE.Group();
+            huelle.add(szene);
+            fertig.set(sku, huelle);
+            vorbereiten(huelle).then(
+              () => ok(huelle),
+              () => ok(huelle),
+            );
+          },
+          undefined,
+          () => ok(null),
+        );
+      }),
+  )) as Promise<THREE.Object3D | null>;
   speicher.set(sku, p);
   while (speicher.size > SPEICHER) {
     const alt = speicher.keys().next().value as string;
@@ -78,12 +120,15 @@ export function MiniModell({
   onClick: () => void;
 }) {
   const invalidate = useThree((s) => s.invalidate);
+  const gl = useThree((s) => s.gl);
+  const cam = useThree((s) => s.camera);
   const [vorlage, setVorlage] = useState<THREE.Object3D | null>(
     () => fertig.get(sku) ?? null,
   );
   const dreh = useRef<THREE.Group>(null);
   useEffect(() => {
     let live = true;
+    setzeRenderer(gl, cam);
     lade(sku).then((o) => {
       if (!live) return;
       setVorlage(o);
@@ -93,7 +138,7 @@ export function MiniModell({
     return () => {
       live = false;
     };
-  }, [sku, onGeladen, invalidate]);
+  }, [sku, onGeladen, invalidate, gl, cam]);
   // Klon teilt Geometrie/Material mit der Vorlage (nicht einzeln freigeben)
   const klon = useMemo(() => vorlage?.clone(true) ?? null, [vorlage]);
   useFrame((_, dt) => {
