@@ -1325,6 +1325,60 @@ body.cryptex-zeiger .galaxie-buehne {
   color: #16120a;
   font-weight: 700;
 }
+/* Anstupser beim ersten Besuch (Themen-Vorlage 8): goldene Geste über der Bühne */
+.galaxie-anstupser {
+  position: absolute;
+  left: 50%;
+  bottom: 18%;
+  z-index: 4;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(233, 181, 71, 0.55);
+  background: rgba(12, 10, 8, 0.62);
+  backdrop-filter: blur(4px);
+  color: #f6dc93;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  pointer-events: none;
+  animation: anstupser-ein 2.6s ease-in-out both;
+}
+.galaxie-anstupser-pfeil {
+  font-size: 1.15rem;
+  line-height: 1;
+  animation: anstupser-pfeil 0.8s ease-in-out 3 alternate;
+}
+.galaxie-anstupser-pfeil:first-child {
+  animation-direction: alternate-reverse;
+}
+@keyframes anstupser-ein {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  15%,
+  75% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -4px);
+  }
+}
+@keyframes anstupser-pfeil {
+  from {
+    transform: translateX(-3px);
+  }
+  to {
+    transform: translateX(3px);
+  }
+}
 .galaxie-hinweis {
   margin: 0;
   font-size: 0.78rem;

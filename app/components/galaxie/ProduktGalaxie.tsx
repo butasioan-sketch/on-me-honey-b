@@ -106,6 +106,10 @@ export default function ProduktGalaxie({
 }) {
   const maxProRing = einzeln || cryptex ? 40 : 8;
   const [aktiv, setAktiv] = useState(startRing);
+  const aktivRef = useRef(aktiv);
+  useEffect(() => {
+    aktivRef.current = aktiv;
+  }, [aktiv]);
   // vorne = Winkel π/2 (zur Kamera); Produkt k steht vorne bei Drehung π/2 − 2πk/n
   const vorneWinkel = useCallback(
     (ring: number, k: number) => {
@@ -129,6 +133,8 @@ export default function ProduktGalaxie({
   /** von der Szene gesetzt: ein neues Bild anfordern (frameloop "demand") */
   const zeichne = useRef<(() => void) | null>(null);
   const [angehalten, setAngehalten] = useState(false);
+  // Anstupser (Themen-Vorlage 8): Geste beim ersten Besuch sichtbar
+  const [stupst, setStupst] = useState(false);
   const [vorne, setVorne] = useState<number[]>(() => ringe.map(() => 0));
   // Eigendrehung nur, solange die Galaxie im Bild ist
   const sektion = useRef<HTMLElement>(null);
@@ -285,6 +291,69 @@ export default function ProduktGalaxie({
     [einrasten, vorneWinkel, drehung],
   );
 
+  // Anstupser beim ersten Besuch (Jonny 17.12.2026: Animation erklärt statt Text):
+  // bleibt die Bühne ein paar Sekunden unberührt, schnippt die Bahn ein Stück weiter und
+  // federt zurück – der Pollenstrom leuchtet dabei von selbst auf. Nur einmal je Gerät,
+  // nie bei „Bewegung reduzieren“, sofort vergessen bei der ersten eigenen Bewegung.
+  useEffect(() => {
+    if (einzeln || typeof window === "undefined") return;
+    let gesehen = false;
+    try {
+      gesehen = localStorage.getItem("onme-angestupst") === "1";
+    } catch {}
+    if (
+      gesehen ||
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const merken = () => {
+      try {
+        localStorage.setItem("onme-angestupst", "1");
+      } catch {}
+    };
+    let raf = 0;
+    let aus: ReturnType<typeof setTimeout> | undefined;
+    const selbst = () => {
+      merken();
+      stop();
+    };
+    const stop = () => {
+      clearTimeout(start);
+      clearTimeout(aus);
+      cancelAnimationFrame(raf);
+      setStupst(false);
+      ["pointerdown", "keydown", "wheel"].forEach((t) =>
+        window.removeEventListener(t, selbst),
+      );
+    };
+    ["pointerdown", "keydown", "wheel"].forEach((t) =>
+      window.addEventListener(t, selbst, { passive: true }),
+    );
+    const start = setTimeout(() => {
+      const ring = aktivRef.current;
+      const w0 = drehung.current[ring];
+      const m = Math.min(ringe[ring]?.produkte.length ?? 1, maxProRing);
+      const weit = -(ZWEI_PI / Math.max(m, 1)) * 0.42; // gut ein Drittel zum nächsten Produkt
+      const t0 = performance.now();
+      setStupst(true);
+      merken();
+      const schritt = (t: number) => {
+        const p = Math.min(1, (t - t0) / 1600);
+        // schnell hin, gedämpft zurückfedern (endet exakt auf dem Ausgangswinkel)
+        const f =
+          Math.sin(Math.PI * Math.min(1, p * 2.2)) * Math.pow(1 - p, 1.6);
+        drehung.current[ring] = w0 + weit * (p < 1 ? f : 0);
+        zeichne.current?.();
+        if (p < 1) raf = requestAnimationFrame(schritt);
+      };
+      raf = requestAnimationFrame(schritt);
+      aus = setTimeout(() => setStupst(false), 2600);
+    }, 4200);
+    return stop;
+    // nur beim ersten Aufbau der Bühne
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const waehle = useCallback(
     (ring: number, k: number) => {
       if (zieht.current?.bewegt) return; // Ziehen ist kein Klick
@@ -417,6 +486,13 @@ export default function ProduktGalaxie({
           onPointerCancel={hoch}
           onPointerLeave={() => zieht.current && hoch()}
         >
+          {stupst && (
+            <div className="galaxie-anstupser" aria-hidden="true">
+              <span className="galaxie-anstupser-pfeil">‹</span>
+              {T.anstupser}
+              <span className="galaxie-anstupser-pfeil">›</span>
+            </div>
+          )}
           <BuehnenSchutz
             ersatz={
               produkt ? (

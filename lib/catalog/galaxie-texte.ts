@@ -48,6 +48,8 @@ export interface WalzenTexte {
   hilfe: string;
   hinweisCryptex: string;
   hinweis: string;
+  /** Anstupser beim ersten Besuch: kurze Geste über der Bühne */
+  anstupser: string;
   baldVerfuegbar: string;
   endpreis: string;
   versandkosten: string;
@@ -76,6 +78,7 @@ export const WALZE: Record<Locale, WalzenTexte> = {
     hilfe:
       "Pfeiltasten links und rechts wechseln das Produkt, hoch und runter die Kategorie.",
     hinweisCryptex: "Scheibe wählen · Bahn ziehen oder Pfeile nutzen",
+    anstupser: "wischen",
     hinweis: "Zum Drehen ziehen oder wischen",
     baldVerfuegbar: "Bald verfügbar",
     endpreis: "Endpreis · § 19 UStG keine USt. · zzgl.",
@@ -103,6 +106,7 @@ export const WALZE: Record<Locale, WalzenTexte> = {
     hilfeEinzeln: "Săgețile stânga și dreapta schimbă produsul.",
     hilfe: "Săgețile stânga și dreapta schimbă produsul, sus și jos categoria.",
     hinweisCryptex: "Alege discul · trage sau folosește săgețile",
+    anstupser: "glisează",
     hinweis: "Trage sau glisează pentru a roti",
     baldVerfuegbar: "În curând",
     endpreis: "Preț final · fără TVA (§ 19 UStG) · plus",
@@ -130,6 +134,7 @@ export const WALZE: Record<Locale, WalzenTexte> = {
     hilfe:
       "Left and right arrow keys change the product, up and down the category.",
     hinweisCryptex: "Pick a disc · drag or use the arrows",
+    anstupser: "swipe",
     hinweis: "Drag or swipe to rotate",
     baldVerfuegbar: "Coming soon",
     endpreis: "Final price · no VAT (§ 19 UStG) · plus",
