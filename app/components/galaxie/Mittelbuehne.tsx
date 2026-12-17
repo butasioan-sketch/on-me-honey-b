@@ -289,8 +289,15 @@ export function Mittelbuehne({
                 }),
             );
           });
+          // synchron (nicht compileAsync): das Modell kann beim schnellen Blättern
+          // freigegeben werden, während compileAsync noch im Hintergrund prüft
+          await new Promise<void>((r) => requestAnimationFrame(() => r()));
+          if (!live) {
+            freigeben(neu);
+            return;
+          }
           try {
-            await gl.compileAsync(neu, kamera);
+            gl.compile(neu, kamera);
           } catch {}
           if (!live) {
             freigeben(neu);

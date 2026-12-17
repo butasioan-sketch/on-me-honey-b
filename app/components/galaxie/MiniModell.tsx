@@ -46,9 +46,12 @@ async function vorbereiten(o: THREE.Object3D) {
     await naechstesBild();
     gl.initTexture(t);
   }
+  // synchron übersetzen: compileAsync prüft später im Hintergrund und stürzt ab, wenn das
+  // Modell beim schnellen Blättern schon freigegeben ist (Handy 17.12.: „reading 'isReady'“)
   if (kamera) {
+    await naechstesBild();
     try {
-      await gl.compileAsync(o, kamera);
+      gl.compile(o, kamera);
     } catch {}
   }
 }
