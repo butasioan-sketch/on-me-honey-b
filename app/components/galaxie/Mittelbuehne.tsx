@@ -154,6 +154,11 @@ export function Mittelbuehne({
   onGreifen?: () => void;
 }) {
   const invalidate = useThree((s) => s.invalidate);
+  const gl = useThree((s) => s.gl);
+  const kamera = useThree((s) => s.camera);
+  // aktuelles Modell als Ref: useFrame darf nie ein schon freigegebenes Modell aus einer
+  // alten Render-Closure anfassen (Aufblitzen beim Tausch, Handy-Messung 17.12.2026)
+  const aktuell = useRef<THREE.Group | null>(null);
   // gezeigtes Modell und das, das gerade nachkommt
   const [gezeigt, setGezeigt] = useState<THREE.Group | null>(null);
   const naechstes = useRef<THREE.Group | null>(null);
@@ -184,8 +189,10 @@ export function Mittelbuehne({
     if (spot.current && spotZiel.current)
       spot.current.target = spotZiel.current;
   }, []);
-  // Phase: 0 = steht, "ab" = versinkt, "auf" = fährt hoch
-  const phase = useRef<"steht" | "ab" | "auf">("steht");
+  // Phase: steht · ab = altes löst sich auf · wartet = Scan pulsiert, bis das neue bereit ist
+  // · auf = neues baut sich auf (Übergang ohne tote Zeit, Jonny 17.12.2026)
+  const phase = useRef<"steht" | "ab" | "wartet" | "auf">("steht");
+  const abVon = useRef(0);
   const t = useRef(1);
   const dreh = useRef(0);
   // Anfassen: Ziehen dreht das Produkt, beim Loslassen läuft es mit Schwung aus
@@ -221,33 +228,86 @@ export function Mittelbuehne({
     window.addEventListener("pointercancel", los);
   };
 
+  /** Auflösen sofort beginnen – nicht erst, wenn das neue Modell geladen ist */
+  const abStarten = () => {
+    if (phase.current === "ab" || phase.current === "wartet") return;
+    if (!aktuell.current) {
+      phase.current = "wartet";
+      t.current = 0;
+      return;
+    }
+    const hu = huelle.current;
+    // läuft gerade ein Aufbau, löst es sich von dort aus auf – kein Sprung
+    if (!hu.aktiv) {
+      vermessen(aktuell.current);
+      setzeSchnitt(aktuell.current, [schnittRef.current]);
+      hu.aktiv = true;
+      schnittRef.current.constant = hu.oben;
+    }
+    abVon.current = Math.min(hu.oben, schnittRef.current.constant);
+    phase.current = "ab";
+    t.current = 0;
+  };
+
   useEffect(() => {
     if (!sku) return;
     let live = true;
     const zeit = window.setTimeout(() => {
+      if (!ruhig) {
+        abStarten();
+        invalidate();
+      }
       gltfLoader().load(
         modellPfad(sku),
-        (gltf) => {
+        async (gltf) => {
           if (!live) {
             freigeben(gltf.scene);
+            return;
+          }
+          const neu = einpassen(gltf.scene);
+          if (ruhig) {
+            leeren.current = false;
+            setGezeigt((alt) => {
+              if (alt) freigeben(alt);
+              return neu;
+            });
+            aktuell.current = neu;
+            phase.current = "steht";
+            invalidate();
+            return;
+          }
+          // verdeckt vorbereiten: Schnitt setzen, Shader übersetzen, Texturen hochladen –
+          // sonst ruckelt das erste Bild des Aufbaus
+          setzeSchnitt(neu, [schnittRef.current]);
+          neu.traverse((x) => {
+            const m = x as THREE.Mesh;
+            if (!m.isMesh) return;
+            (Array.isArray(m.material) ? m.material : [m.material]).forEach(
+              (mat) =>
+                Object.values(mat ?? {}).forEach((v) => {
+                  if (v instanceof THREE.Texture) gl.initTexture(v);
+                }),
+            );
+          });
+          // synchron (nicht compileAsync): das Modell kann beim schnellen Blättern
+          // freigegeben werden, während compileAsync noch im Hintergrund prüft
+          await new Promise<void>((r) => requestAnimationFrame(() => r()));
+          if (!live) {
+            freigeben(neu);
+            return;
+          }
+          try {
+            gl.compile(neu, kamera);
+          } catch {}
+          if (!live) {
+            freigeben(neu);
             return;
           }
           leeren.current = false;
           // schnelles Blättern: ein noch wartendes Modell wird ersetzt, also freigeben
           if (naechstes.current) freigeben(naechstes.current);
-          naechstes.current = einpassen(gltf.scene);
-          // altes Modell versinkt erst, dann kommt das neue
-          phase.current = ruhig ? "auf" : "ab";
-          t.current = ruhig ? 1 : 0;
-          if (ruhig || !halter.current?.children.length) {
-            phase.current = "auf";
-            t.current = ruhig ? 1 : 0;
-            setGezeigt((alt) => {
-              if (alt) freigeben(alt);
-              return naechstes.current;
-            });
-            naechstes.current = null;
-          }
+          naechstes.current = neu;
+          if (phase.current === "steht" || phase.current === "auf") abStarten();
           invalidate();
         },
         undefined,
@@ -257,8 +317,7 @@ export function Mittelbuehne({
           if (naechstes.current) freigeben(naechstes.current);
           naechstes.current = null;
           leeren.current = true;
-          phase.current = "ab";
-          t.current = 0;
+          abStarten();
           invalidate();
         },
       );
@@ -267,7 +326,9 @@ export function Mittelbuehne({
       live = false;
       window.clearTimeout(zeit);
     };
-  }, [sku, ruhig, invalidate]);
+    // abStarten liest nur Refs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sku, ruhig, invalidate, gl, kamera]);
 
   // beim Verlassen alles freigeben
   const zuletzt = useRef<THREE.Group | null>(null);
@@ -309,67 +370,88 @@ export function Mittelbuehne({
     if (!h) return;
     const d = Math.min(dt, 0.25);
     let weiter = false;
+    // neues Modell verdeckt einsetzen: vorher vermessen und ganz abgeschnitten
+    const tauschen = () => {
+      const neu = naechstes.current;
+      if (!neu) return;
+      naechstes.current = null;
+      h.scale.setScalar(1);
+      h.position.y = 0;
+      vermessen(neu);
+      schnitt.constant = huelle.current.unten;
+      setzeSchnitt(neu, [schnitt]);
+      huelle.current.aktiv = true;
+      aktuell.current = neu;
+      setGezeigt((alt) => {
+        if (alt) freigeben(alt);
+        return neu;
+      });
+      phase.current = "auf";
+      t.current = 0;
+    };
     if (phase.current === "ab") {
-      t.current = Math.min(1, t.current + d / 0.35);
+      t.current = Math.min(1, t.current + d / 0.42);
       const x = t.current;
+      const e = x * x * (3 - 2 * x); // weich an, weich aus
       const hu = huelle.current;
-      if (!hu.aktiv && gezeigt) {
-        vermessen(gezeigt);
-        setzeSchnitt(gezeigt, [schnitt]);
-        hu.aktiv = true;
-      }
       // von oben nach unten auflösen, leicht zusammensinken
-      schnitt.constant = hu.oben - (hu.oben - hu.unten) * x * x;
-      h.scale.setScalar(1 - x * 0.08);
-      scanFolgen(schnitt.constant, 1 - x * 0.3);
-      if (x >= 1 && !naechstes.current && leeren.current) {
+      schnitt.constant = abVon.current - (abVon.current - hu.unten) * e;
+      h.scale.setScalar(1 - e * 0.06);
+      scanFolgen(schnitt.constant, 0.55 + 0.45 * Math.sin(Math.PI * x));
+      if (licht.current)
+        licht.current.opacity = RUHE_SCHEIN + Math.sin(Math.PI * x) * 0.35;
+      if (x >= 1) {
+        if (naechstes.current) tauschen();
+        else if (leeren.current) {
+          leeren.current = false;
+          aktuell.current = null;
+          setGezeigt((alt) => {
+            if (alt) freigeben(alt);
+            return null;
+          });
+          phase.current = "steht";
+          h.scale.setScalar(1);
+          huelle.current.aktiv = false;
+          scanFolgen(0, 0);
+        } else {
+          phase.current = "wartet";
+          t.current = 0;
+        }
+      }
+      weiter = true;
+    } else if (phase.current === "wartet") {
+      // Laden sichtbar machen: Scan atmet ruhig am Boden, bis das Modell bereit ist
+      t.current += d;
+      const hu = huelle.current;
+      const puls = 0.5 + 0.5 * Math.sin(t.current * 4.2);
+      scanFolgen(hu.aktiv ? hu.unten : 0.02, 0.35 + 0.35 * puls);
+      if (licht.current)
+        licht.current.opacity = RUHE_SCHEIN + 0.15 + 0.2 * puls;
+      if (naechstes.current) tauschen();
+      else if (leeren.current) {
         leeren.current = false;
-        setGezeigt((alt) => {
-          if (alt) freigeben(alt);
-          return null;
-        });
         phase.current = "steht";
-        h.scale.setScalar(1);
-        huelle.current.aktiv = false;
         scanFolgen(0, 0);
-      } else if (x >= 1 && naechstes.current) {
-        const neu = naechstes.current;
-        naechstes.current = null;
-        setGezeigt((alt) => {
-          if (alt) freigeben(alt);
-          return neu;
-        });
-        phase.current = "auf";
-        t.current = 0;
-        huelle.current.aktiv = false;
       }
       weiter = true;
     } else if (phase.current === "auf") {
-      t.current = Math.min(1, t.current + d / 0.75);
+      t.current = Math.min(1, t.current + d / 0.8);
       const x = t.current;
       // ease-out mit leichtem Überschwingen: der Champion setzt auf
       const e = 1 - Math.pow(1 - x, 3);
       const ueber = Math.sin(Math.PI * Math.min(1, x * 1.15)) * 0.04;
       const hu = huelle.current;
-      if (!hu.aktiv && gezeigt) {
-        h.position.y = 0;
-        h.scale.setScalar(1);
-        h.updateMatrixWorld(true);
-        vermessen(gezeigt);
-        setzeSchnitt(gezeigt, [schnitt]);
-        hu.aktiv = true;
-      }
       // Waben-Scan fährt von unten nach oben, darunter steht das Produkt schon fertig
       schnitt.constant = hu.unten + (hu.oben - hu.unten) * e * 1.02;
       h.position.y = ueber * 0.5;
-      h.scale.setScalar(1);
+      h.scale.setScalar(0.96 + 0.04 * e);
       scanFolgen(schnitt.constant, Math.sin(Math.PI * Math.min(1, x * 1.05)));
       if (licht.current) licht.current.opacity = RUHE_SCHEIN + (1 - e) * 0.6;
       if (x >= 1) {
         phase.current = "steht";
         h.position.y = 0;
         h.scale.setScalar(1);
-        if (gezeigt) setzeSchnitt(gezeigt, null);
+        if (aktuell.current) setzeSchnitt(aktuell.current, null);
         huelle.current.aktiv = false;
         scanFolgen(0, 0);
       }
