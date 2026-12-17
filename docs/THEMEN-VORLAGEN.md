@@ -68,3 +68,28 @@ Neue Ideen kommen erst hierher, wenn sie auf Handy und Desktop ohne Fehler laufe
 - **Regeln:** Gleiches Prinzip wie vorher: Deckkraft folgt der Aktivität (Wechsel/Wischen),
   in Ruhe unsichtbar und ohne Rechenarbeit; Bewegung des Gyroskops bleibt, rastet bei
   Fortschritt 1 exakt ein. Feste Zufallssaat je Ring (kein Flackern beim Neuaufbau).
+
+## 7. Schaufensterpuppen-Anprobe (Kleidung an Figur, 360°) – VERWORFEN
+
+- **Wo:** `lib/anprobe.ts`, `Puppe` in `app/components/Shirt3D.tsx`, Umschalter in
+  `app/components/GlbStudio.tsx`; Erzeugung `scripts/anprobe/baue.sh` → `public/models/anprobe/`.
+- **Idee:** Kunde wählt „Anprobe: Frau / Mann / Junge / Mädchen“ und sieht sein Kleidungsstück mit
+  seinem Motiv an einer neutralen Figur in echter Größe, 360° drehbar. Kein Selfie (kostenlos nicht
+  realistisch, Jonny 17.12.2026), bewusst Schaufensterpuppe: glatter Kopf, mattes Bronze-Graphit
+  (`#4b4038`, Goldschimmer) – das weiße Produkt hebt sich ab, nie unheimlich.
+- **Körper:** MakeHuman-Basismodell + Macro-Targets (CC0 1.0, auch Exporte frei), Dezimeter → Meter,
+  Füße auf y = 0, Kopf per Taubin-Glättung (schrumpft nicht) zur Puppenform.
+- **Passung (das Wichtige):** Nicht den Körper ins starre Kleid biegen, sondern **Stoff an den Körper
+  legen**: Kleid-Punkte im/zu nah am Körper (< 12 mm, Kinder 9 mm) entlang der Körpernormale nach
+  außen schieben, Verschiebung **räumlich** glätten (Radius 4 cm) – so bewegen sich Innen- und
+  Außenlage von Kragen/Saum/Ärmel gemeinsam, keine Risse. Tiefe des Kleids an den Brustkorb anpassen.
+  Geschlossene Bodenflächen der Tripo-Hüllen (002, 004) erkennen und entfernen, sonst entsteht eine
+  „Unterhose“. Vom Stoff verdeckte Körperflächen als Bitmaske je Paar (≈ 4,5 KB) → im Browser nicht
+  gezeichnet, nichts kann durchstechen.
+- **Regeln:** Puppen-GLB nie mit Draco/weld/reorder (Bitmaske hängt an der Dreiecksreihenfolge) –
+  nur quantisieren. Kleid-GLB darf Draco (UV/Textur bleiben, Motiv-Decal funktioniert).
+  Prüfen mit three.js-Render aus 0/40/90/180°, nicht mit Matplotlib (Painter-Fehler täuschen).
+- **Status: verworfen** (Jonny 17.12.2026 nach Handy-Test: „auf keinen Fall, das machen wir nicht“).
+  Nicht im Shop. Code, Pipeline und fertige Dateien liegen nur auf Zweig `feat/anprobe-puppen`
+  (PR #114 geschlossen). Beim Handy-Test: Kamera zoomte aufs Shirt statt auf die Figur, Upload-Feld
+  verdeckte die Puppe – wer es je wieder aufgreift, zuerst Kamera und Layout lösen.
