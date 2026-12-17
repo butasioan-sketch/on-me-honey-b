@@ -30,6 +30,14 @@ import {
   getProductByShopId,
 } from "@/lib/catalog/families";
 import { useSparmodus } from "@/lib/use-leistung";
+import {
+  istVerdeckt,
+  kleidPfad,
+  passungPfad,
+  puppePfad,
+  verdeckteDreiecke,
+  type Figur,
+} from "@/lib/anprobe";
 import { rendererIstSchwach, rendererName, stufeHerab } from "@/lib/leistung";
 
 interface PrintData {
@@ -56,6 +64,8 @@ interface Shirt3DProps {
   onPrintCount?: (n: number) => void;
   /** Motiv direkt auf dem Modell ziehen (nur Motive der zugewandten Seite, Prozent wie die Regler) */
   onPrintMove?: (id: string, pos: { x: number; y: number }) => void;
+  /** Schaufensterpuppen-Anprobe: Kleidungsstück an einer Figur (lib/anprobe.ts) */
+  anprobe?: { sku: string; figur: Figur } | null;
 }
 
 /** „Bewegung reduzieren“ des Systems (WCAG 2.3.3) */
@@ -613,6 +623,68 @@ function GarmentModel({
   );
 }
 
+/** Schaufensterpuppe: matte Bronze-Graphit-Figur, vom Stoff verdeckte Flächen werden nicht
+ *  gezeichnet (Bitmaske je Kleidungsstück) – so kann nichts durch den Stoff stechen. */
+function Puppe({ sku, figur }: { sku: string; figur: Figur }) {
+  const { scene: quelle } = useGLTF(puppePfad(figur), "/draco/gltf/");
+  const [maske, setMaske] = useState<Uint8Array | null>(null);
+  useEffect(() => {
+    let aktiv = true;
+    fetch(passungPfad(sku, figur))
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((p: { verdeckt: string }) => {
+        if (aktiv) setMaske(verdeckteDreiecke(p.verdeckt));
+      })
+      .catch(() => aktiv && setMaske(new Uint8Array(0)));
+    return () => {
+      aktiv = false;
+    };
+  }, [sku, figur]);
+  const material = useMemo(
+    () =>
+      new THREE.MeshPhysicalMaterial({
+        color: "#4b4038",
+        roughness: 0.38,
+        metalness: 0.15,
+        clearcoat: 0.4,
+        clearcoatRoughness: 0.35,
+        sheen: 0.4,
+        sheenColor: new THREE.Color("#e9b547"),
+        sheenRoughness: 0.5,
+      }),
+    [],
+  );
+  useEffect(() => () => material.dispose(), [material]);
+  const figurSzene = useMemo(() => {
+    if (!maske) return null;
+    const s = quelle.clone(true);
+    s.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || !m.geometry.index) return;
+      const g = m.geometry.clone();
+      const alt = g.index!.array;
+      const neu: number[] = [];
+      for (let f = 0; f < alt.length / 3; f++) {
+        if (!istVerdeckt(maske, f))
+          neu.push(alt[3 * f], alt[3 * f + 1], alt[3 * f + 2]);
+      }
+      g.setIndex(neu);
+      if (!g.attributes.normal) g.computeVertexNormals();
+      m.geometry = g;
+      m.material = material;
+      m.castShadow = true;
+      m.raycast = () => {}; // Motiv-Ziehen trifft nur das Kleidungsstück
+    });
+    return s;
+  }, [quelle, maske, material]);
+  useEffect(
+    () => () =>
+      figurSzene?.traverse((o) => (o as THREE.Mesh).geometry?.dispose?.()),
+    [figurSzene],
+  );
+  return figurSzene ? <primitive object={figurSzene} /> : null;
+}
+
 function ModelLoadingSkeleton({ productId }: { productId: string }) {
   return (
     <Html fullscreen>
@@ -808,9 +880,12 @@ export default function Shirt3D({
   const requestedId = props.productId;
   const record =
     requestedId && !modelOverride ? getProductByShopId(requestedId) : null;
-  const modelPath =
-    modelOverride ?? (record ? getAtelierModelPath(record) : null);
-  const preserveMaterials = !!modelOverride || !!record?.atelierModel;
+  const anprobe = props.anprobe ?? null;
+  const modelPath = anprobe
+    ? kleidPfad(anprobe.sku, anprobe.figur)
+    : (modelOverride ?? (record ? getAtelierModelPath(record) : null));
+  const preserveMaterials =
+    !!anprobe || !!modelOverride || !!record?.atelierModel;
   // setEnvReady ist stabil (useState) → StudioEnvironment-Effekt läuft nicht bei jedem Render neu
   const [envReady, setEnvReady] = useState(false);
   // Ohne GPU (Software-Rendering, schwache Geräte) kostet jedes Bild mit Schattenkarte +
@@ -889,8 +964,15 @@ export default function Shirt3D({
         />
 
         {preserveMaterials ? (
-          <Bounds fit clip margin={1.2}>
+          // Bei der Anprobe die ganze Figur einpassen (key: neu einpassen beim Figurwechsel)
+          <Bounds
+            key={anprobe ? `${anprobe.sku}-${anprobe.figur}` : "kleid"}
+            fit
+            clip
+            margin={anprobe ? 1.08 : 1.2}
+          >
             <SideGroup facing={facing} spinning={autoRotate} ruhig={ruhig}>
+              {anprobe && <Puppe sku={anprobe.sku} figur={anprobe.figur} />}
               <GarmentModel
                 {...props}
                 facing={facing}
@@ -899,7 +981,10 @@ export default function Shirt3D({
                 productId={productId}
                 preserveMaterials
                 ruhig={ruhig}
-                onBoden={setBoden}
+                // Figur steht auf dem Boden (y = 0), Schatten unter den Füßen
+                onBoden={
+                  anprobe ? () => setBoden({ y: 0, groesse: 1.7 }) : setBoden
+                }
               />
             </SideGroup>
           </Bounds>

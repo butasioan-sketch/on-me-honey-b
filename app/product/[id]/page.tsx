@@ -349,6 +349,7 @@ export default function ProductPage() {
       <main id="main-content" className="glb-product">
         <GlbStudio
           profileId={id}
+          sku={catalogProduct.sku}
           // Live-Produkte (1/2) nutzen ihr Atelier-Modell, Sortiment-Artikel ihr SKU-Modell
           modelPath={
             catalogProduct.shopId ? undefined : modellPfad(catalogProduct.sku)

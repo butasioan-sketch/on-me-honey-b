@@ -73,6 +73,7 @@ export default function CatalogProductView({
         <GlbStudio
           profileId={PREVIEW_PROFILE_ID}
           modelPath={modellPfad(product.sku)}
+          sku={product.sku}
           productName={product.name}
           previewOnly
           garmentColor={farbe === "schwarz" ? "#141414" : "#ffffff"}

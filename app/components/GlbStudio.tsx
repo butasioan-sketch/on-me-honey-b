@@ -13,6 +13,7 @@ import { PRINT_SPEC, formatSizeMm, getNoPrintNote } from "@/lib/print-spec";
 import { defaultPrintTransform } from "@/lib/print-position";
 import { useLocale } from "@/app/components/LocaleProvider";
 import type { DesignLayer, DesignState } from "@/lib/design-types";
+import { ANPROBE, anprobeSku, type Figur } from "@/lib/anprobe";
 
 /**
  * Produktansicht nur mit dem 3D-Modell (GLB) und dem Upload-Bereich (Jonny 21.11.2026).
@@ -35,6 +36,14 @@ const TXT = {
     front: "Vorderseite",
     back: "Rückseite",
     rotate: "360° drehen",
+    anprobe: "Anprobe",
+    ohne: "Nur Produkt",
+    figuren: {
+      frau: "Frau",
+      mann: "Mann",
+      junge: "Junge",
+      maedchen: "Mädchen",
+    },
     stop: "Drehen stoppen",
     gross: "Vollbild",
     klein: "Vollbild beenden",
@@ -71,6 +80,14 @@ const TXT = {
     front: "Față",
     back: "Spate",
     rotate: "Rotire 360°",
+    anprobe: "Probă",
+    ohne: "Doar produsul",
+    figuren: {
+      frau: "Femeie",
+      mann: "Bărbat",
+      junge: "Băiat",
+      maedchen: "Fată",
+    },
     stop: "Oprește rotirea",
     gross: "Ecran complet",
     klein: "Ieșire ecran complet",
@@ -106,6 +123,9 @@ const TXT = {
     front: "Front",
     back: "Back",
     rotate: "Rotate 360°",
+    anprobe: "Try-on",
+    ohne: "Product only",
+    figuren: { frau: "Woman", mann: "Man", junge: "Boy", maedchen: "Girl" },
     stop: "Stop rotation",
     gross: "Full screen",
     klein: "Exit full screen",
@@ -179,6 +199,8 @@ interface GlbStudioProps {
   profileId: string;
   /** Direkter GLB-Pfad; leer = Modell der Shop-ID */
   modelPath?: string;
+  /** SKU des Artikels (für die Schaufensterpuppen-Anprobe, lib/anprobe.ts) */
+  sku?: string;
   productName: string;
   previewOnly?: boolean;
   /** Rohlingfarbe als Hex (Schwarz/Weiß), Standard Weiß. */
@@ -189,6 +211,7 @@ interface GlbStudioProps {
 export default function GlbStudio({
   profileId,
   modelPath,
+  sku,
   productName,
   previewOnly,
   garmentColor,
@@ -200,6 +223,10 @@ export default function GlbStudio({
       (locale as keyof typeof TXT) in TXT ? (locale as keyof typeof TXT) : "de"
     ];
   const [side, setSide] = useState<"front" | "back">("front");
+  // Schaufensterpuppen-Anprobe: nur für Artikel mit vorbereiteten Figuren
+  const anprobeArtikel = anprobeSku(sku ?? profileId);
+  const figuren: Figur[] = anprobeArtikel ? ANPROBE[anprobeArtikel] : [];
+  const [figur, setFigur] = useState<Figur | null>(null);
   const [spinning, setSpinning] = useState(false);
   // Vollbild (Jonny 14.12.2026): Modell UND Menü zusammen, wie die Cryptex-Bühne der Startseite
   const [vollbild, setVollbild] = useState(false);
@@ -476,8 +503,31 @@ export default function GlbStudio({
             </button>
           )}
         </div>
+        {figuren.length > 0 && (
+          <div
+            className="glb-studio-tabs glb-studio-anprobe"
+            role="group"
+            aria-label={tx.anprobe}
+          >
+            <span className="glb-studio-anprobe-titel">{tx.anprobe}</span>
+            {[null, ...figuren].map((f) => (
+              <button
+                key={f ?? "ohne"}
+                type="button"
+                aria-pressed={figur === f}
+                className={`plt-tab${figur === f ? " plt-tab-active" : ""}`}
+                onClick={() => setFigur(f)}
+              >
+                {f ? tx.figuren[f] : tx.ohne}
+              </button>
+            ))}
+          </div>
+        )}
         <ViewerBoundary message={tx.viewerError}>
           <Shirt3D
+            anprobe={
+              figur && anprobeArtikel ? { sku: anprobeArtikel, figur } : null
+            }
             productId={profileId}
             modelPath={modelPath}
             shirtColor={garmentColor}

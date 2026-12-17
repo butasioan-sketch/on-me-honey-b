@@ -702,6 +702,25 @@ textarea {
   background: rgba(10, 10, 12, 0.72);
   backdrop-filter: blur(6px);
 }
+/* Schaufensterpuppen-Anprobe: Figurwahl unten im Viewer (lib/anprobe.ts) */
+.glb-studio-anprobe {
+  top: auto;
+  bottom: 0.6rem;
+  align-items: center;
+  right: 4.2rem; /* Platz für den Waben-Knopf rechts unten */
+}
+.glb-studio-anprobe .plt-tab {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.78rem;
+}
+.glb-studio-anprobe-titel {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #e9b547;
+  margin-right: 0.1rem;
+}
 .glb-studio-dot {
   display: inline-block;
   width: 7px;
