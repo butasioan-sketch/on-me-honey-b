@@ -1779,6 +1779,52 @@ button.galaxie-knopf {
   text-underline-offset: 2px;
 }
 /* Vertrauens-Kacheln: hatten kein Layout (Klasse ohne CSS) */
+/* Kaufversprechen am Kaufknopf (Jonny 18.12.2026) */
+.vertrauen-leiste {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.vertrauen-leiste li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.6rem;
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  border-radius: 10px;
+  background: rgba(20, 20, 20, 0.6);
+  text-align: left;
+}
+.vertrauen-icon {
+  flex: 0 0 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #141414;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vertrauen-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.vertrauen-leiste strong {
+  display: block;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.vertrauen-leiste small {
+  display: block;
+  color: #a0a0a0;
+  font-size: 0.68rem;
+  line-height: 1.3;
+}
 .trust-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
