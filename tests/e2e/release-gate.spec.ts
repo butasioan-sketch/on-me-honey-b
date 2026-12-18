@@ -15,6 +15,7 @@ import {
 } from "../../lib/products";
 import { PRODUCT_FLAT } from "../../lib/pricing";
 import { GARMENT_PROFILES } from "../../lib/print-spec";
+import { SOFORT_VERFUEGBAR } from "../../lib/catalog/freigaben";
 
 test.describe("Freigabe-Gate shop_live", () => {
   test("no SKU is flagged shop_live without a green gate @smoke", () => {
@@ -81,10 +82,21 @@ test.describe("Freigabe-Gate shop_live", () => {
 });
 
 test.describe("Sortiment verkaufsbereit (29.11.2026)", () => {
-  test("only released products are purchasable @smoke", () => {
-    // Heute nur die Live-Produkte; jede weitere Freischaltung braucht ein grünes Gate
+  test("purchasable set follows SOFORT_VERFUEGBAR @smoke", () => {
     const kaufbar = getAllProducts().map((p) => p.id);
-    expect(kaufbar).toEqual(["1", "2"]);
+    if (SOFORT_VERFUEGBAR.an) {
+      // Jonny 18.12.2026: alles sofort verfügbar – jede Sortiment-SKU außer 001/015 (laufen als 1/2)
+      const erwartet = Object.keys(SORTIMENT).filter(
+        (k) => k !== "001" && k !== "015",
+      );
+      expect(kaufbar.slice(0, 2)).toEqual(["1", "2"]);
+      expect(kaufbar.slice(2).sort()).toEqual(erwartet.sort());
+      // jedes kaufbare Produkt hat einen Serverpreis
+      for (const id of kaufbar) expect(PRODUCT_FLAT[id], id).toBeGreaterThan(0);
+    } else {
+      // Einzelfreigabe: nur die Live-Produkte, jede weitere braucht ein grünes Gate
+      expect(kaufbar).toEqual(["1", "2"]);
+    }
   });
 
   test("every sortiment SKU has price, profile and catalog entry @smoke", () => {

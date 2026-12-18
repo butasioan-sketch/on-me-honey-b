@@ -1,6 +1,6 @@
 import { Locale } from "./i18n";
 import { SORTIMENT, type SortimentEintrag } from "./catalog/sortiment";
-import { istFreigegeben } from "./catalog/freigaben";
+import { istFreigegeben, SOFORT_VERFUEGBAR } from "./catalog/freigaben";
 import { PRODUCTS_133 } from "./products-all-133";
 
 export interface ShirtColor {
@@ -165,7 +165,8 @@ function sortimentProdukt(e: SortimentEintrag): Product {
     tags: ["sortiment", ...e.technik],
     // Kaufbar erst nach Betreiberfreigabe + Testdruck (lib/catalog/freigaben.ts)
     // + eigenes Produktfoto nach dem Testdruck (hasPhoto), wie im Release-Gate
-    active: istFreigegeben(e.sku) && !!reg?.hasPhoto,
+    // Jonny 18.12.2026: alles sofort verfügbar (SOFORT_VERFUEGBAR in lib/catalog/freigaben.ts)
+    active: SOFORT_VERFUEGBAR.an || (istFreigegeben(e.sku) && !!reg?.hasPhoto),
     createdAt: "2026-11-29",
   };
 }

@@ -54,6 +54,18 @@ export const PRODUCTION_EVIDENCE: Record<string, ProductionEvidence> = {
   },
 };
 
+/**
+ * Jonnys Entscheidung 18.12.2026 (Chat): „bald verfügbar muss weg, alles ist ab sofort
+ * verfügbar“. Alle Sortiment-Artikel sind kaufbar, auch vor Testdruck/eigenem Foto.
+ * Preis, Rohling, Druckprofil und Katalog prüft das Release-Gate weiterhin hart.
+ * Zurück auf Einzelfreigabe: an = false.
+ */
+export const SOFORT_VERFUEGBAR = {
+  an: true,
+  date: "2026-12-18",
+  source: "Jonny Chat 18.12.2026: „alles ist ab sofort verfügbar“",
+} as const;
+
 /** Kaufbar nach Testdruck: Betreiberfreigabe und physischer Testdruck sind belegt. */
 export function istFreigegeben(sku: string): boolean {
   const ev = PRODUCTION_EVIDENCE[sku];

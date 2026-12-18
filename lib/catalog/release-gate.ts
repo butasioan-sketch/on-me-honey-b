@@ -53,6 +53,7 @@ import {
   RELEASE_APPROVALS,
   PRODUCTION_EVIDENCE,
   isBlockedSku,
+  SOFORT_VERFUEGBAR,
 } from "@/lib/catalog/freigaben";
 
 /**
@@ -200,11 +201,37 @@ export function checkReleaseGate(sku: string): GateResult {
   };
 }
 
+/**
+ * Von Jonnys Entscheidung „alles sofort verfügbar“ (SOFORT_VERFUEGBAR, 18.12.2026) gedeckt:
+ * alles, was erst der physische Testdruck bzw. die Einzelfreigabe belegt. NICHT gedeckt
+ * (bleibt Pflicht): Katalog, Rohling, Shop-ID, Preis und ein vorhandenes Druckprofil.
+ */
+const SOFORT_GEDECKT: GateCheckId[] = [
+  "photo",
+  "productionPath",
+  "physicalTestPrint",
+  "notBlocked",
+  "jonnyOk",
+];
+
 /** Offene Prüfungen, die nicht durch LIVE_EXCEPTIONS gedeckt sind. */
 export function uncoveredGaps(result: GateResult): GateCheckId[] {
-  const allowed = LIVE_EXCEPTIONS[result.sku]?.open ?? [];
+  const allowed: GateCheckId[] = [
+    ...(LIVE_EXCEPTIONS[result.sku]?.open ?? []),
+    ...(SOFORT_VERFUEGBAR.an ? SOFORT_GEDECKT : []),
+  ];
   return result.checks
-    .filter((c) => !c.ok && !allowed.includes(c.id))
+    .filter((c) => {
+      if (c.ok || allowed.includes(c.id)) return false;
+      // Druckprofil: vorhanden ist Pflicht, nur „noch nicht testgedruckt“ ist gedeckt
+      if (
+        SOFORT_VERFUEGBAR.an &&
+        c.id === "printProfile" &&
+        c.detail !== "kein GARMENT_PROFILE"
+      )
+        return false;
+      return true;
+    })
     .map((c) => c.id);
 }
 
