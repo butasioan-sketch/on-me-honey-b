@@ -35,7 +35,19 @@ const MODELL_VERSION: Record<string, number> = {
   "122": 2,
 };
 
+/**
+ * Neue Datei statt Überschreiben (fertige GLBs werden nie überschrieben): die alte -v1 bleibt
+ * liegen. 18.12.2026 Einzelprüfung: Proportionen auf Lieferantenmaße (scripts/glb-scale.mjs)
+ * – 052 Kissenbezug 40 × 40 cm, 059 Tischläufer 40 × 120 cm.
+ */
+const MODELL_DATEI: Record<string, string> = {
+  "052": "052-v2.glb",
+  "059": "059-v2.glb",
+};
+
 export function modellPfad(sku: string): string {
+  const datei = MODELL_DATEI[sku];
+  if (datei) return `/models/sku/${datei}`;
   const v = MODELL_VERSION[sku];
   return `/models/sku/${sku}-v1.glb${v ? `?v=${v}` : ""}`;
 }

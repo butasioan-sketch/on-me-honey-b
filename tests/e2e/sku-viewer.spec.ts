@@ -2,12 +2,16 @@ import { existsSync, readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 import { CATALOG } from "../../lib/catalog/families";
+import { modellPfad } from "../../lib/catalog/modell-pfad";
+
+// die Datei, die der Shop wirklich lädt (auch neue -v2 statt überschriebener -v1)
+const datei = (sku: string) => modellPfad(sku).split("?")[0];
 
 test.use({ serviceWorkers: "block" });
 
 test("every catalog SKU has a valid GLB header @smoke", () => {
   for (const sku of Object.keys(CATALOG)) {
-    const file = readFileSync(`public/models/sku/${sku}-v1.glb`);
+    const file = readFileSync(`public${datei(sku)}`);
     expect(file.toString("ascii", 0, 4), sku).toBe("glTF");
     expect(file.readUInt32LE(4), sku).toBe(2);
     expect(file.readUInt32LE(8), sku).toBe(file.length);
@@ -36,7 +40,7 @@ for (const [sku, name] of [
   test(`${sku} shows its own 3D model and the upload area, no photo`, async ({
     page,
   }) => {
-    const asset = `/models/sku/${sku}-v1.glb`;
+    const asset = datei(sku);
     const response = page.waitForResponse(
       (result) => new URL(result.url()).pathname === asset,
     );
