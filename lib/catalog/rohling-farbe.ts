@@ -8,8 +8,8 @@ import * as THREE from "three";
 const ERSTE_FARBE = new Map<string, string>();
 /** wie CatalogProductView: garmentColor für Schwarz */
 // etwas heller als auf der Produktseite (#141414): die Galaxie hat keine Umgebungsspiegelung,
-// mit #141414 blieben Stoffe dort reine Schattenrisse (Laptop-Foto 18.12.2026)
-const SCHWARZ = "#262422";
+// Modelle ohne Textur blieben mit #141414/#262422 reine Schattenrisse → Anthrazit (Foto 18.12.2026)
+const SCHWARZ = "#46423d";
 
 export function merkeErsteFarben(
   ringe: { produkte: { sku: string; farben: string[] }[] }[],
