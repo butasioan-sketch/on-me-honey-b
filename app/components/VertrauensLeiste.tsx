@@ -7,7 +7,7 @@ import TrustIcon from "@/app/components/TrustIcon";
 export default function VertrauensLeiste({
   punkte,
 }: {
-  punkte: { key: string; label: string; sub: string }[];
+  punkte: readonly { key: string; label: string; sub: string }[];
 }) {
   return (
     <ul className="vertrauen-leiste" aria-label="Kaufversprechen">
