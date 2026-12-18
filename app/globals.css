@@ -2794,7 +2794,16 @@ body:has(.glb-studio) .chat-toggle-button {
    Rahmen über ::after-Fläche (clip-path schneidet echte borders an den Schrägen ab).
    Druck federt wie ein Wabendeckel ein; Funken/Flug kommen aus KnopfFunken.tsx. */
 :root {
-  --wabe: polygon(
+  --feder: cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+/* Wabenform je Knopf: --wabe-k (Abschrägung) wird am Knopf selbst ausgewertet */
+.plt-btn-primary,
+.galaxie-knopf,
+.plt-btn-secondary,
+.plt-size-btn,
+.plt-btn-secondary::before,
+.plt-size-btn::before {
+  clip-path: polygon(
     var(--wabe-k, 12px) 0,
     calc(100% - var(--wabe-k, 12px)) 0,
     100% 50%,
@@ -2802,11 +2811,9 @@ body:has(.glb-studio) .chat-toggle-button {
     var(--wabe-k, 12px) 100%,
     0 50%
   );
-  --feder: cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 .plt-btn-primary,
 .galaxie-knopf {
-  clip-path: var(--wabe);
   border-radius: 0;
   --wabe-k: 16px;
   padding-left: 1.9rem;
@@ -2864,10 +2871,9 @@ body:has(.glb-studio) .chat-toggle-button {
 .plt-size-btn {
   position: relative;
   isolation: isolate;
-  clip-path: var(--wabe);
   border: none !important;
   border-radius: 0;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(212, 175, 55, 0.32);
   transition:
     background 0.25s ease,
     color 0.2s ease,
@@ -2889,7 +2895,6 @@ body:has(.glb-studio) .chat-toggle-button {
   position: absolute;
   inset: 1px;
   z-index: -1;
-  clip-path: var(--wabe);
   background: var(--plt-surface-raised);
   transition: background 0.25s ease;
 }
