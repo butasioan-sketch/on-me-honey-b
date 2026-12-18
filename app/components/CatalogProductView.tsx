@@ -1,5 +1,6 @@
 "use client";
 
+import Walze from "@/app/components/Walze";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import ProduktAnsicht from "./ProduktAnsicht";
@@ -129,7 +130,7 @@ export default function CatalogProductView({
                   onClick={() => setFarbe(f)}
                   className={`plt-size-btn${farbe === f ? " plt-size-btn-active" : ""}`}
                 >
-                  {FARBE[f] ?? f}
+                  <Walze>{FARBE[f] ?? f}</Walze>
                 </button>
               ))}
             </div>
@@ -184,7 +185,7 @@ export default function CatalogProductView({
             className="plt-btn-secondary"
             style={{ alignSelf: "flex-start", textDecoration: "none" }}
           >
-            ← Zurück zum Katalog
+            <Walze>← Zurück zum Katalog</Walze>
           </a>
         </div>
       </main>
