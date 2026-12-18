@@ -13,6 +13,7 @@ import { akzentFuer } from "@/lib/catalog/galaxie-farben";
 import { WALZE } from "@/lib/catalog/galaxie-texte";
 import { WabenCryptex } from "./WabenCryptex";
 import { modellPfad } from "@/lib/catalog/modell-pfad";
+import { merkeErsteFarben } from "@/lib/catalog/rohling-farbe";
 import type { Locale } from "@/lib/i18n";
 
 // Vorladen (16.12.2026): Modelle, die gleich gebraucht werden, schon in den Browser-Cache holen,
@@ -190,6 +191,8 @@ export default function ProduktGalaxie({
     }
   }, [produkt]);
   const T = WALZE[sprache];
+  // vor dem ersten Laden der Modelle: Rohlingfarbe je SKU (idempotent, keine Darstellung)
+  merkeErsteFarben(ringe);
   // nach dem Einhängen prüfen (SSR kennt kein WebGL)
   const [ohneWebGL, setOhneWebGL] = useState(false);
   useEffect(() => {

@@ -15,6 +15,7 @@ import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import * as THREE from "three";
 import { Pollen } from "./Pollen";
 import { modellPfad } from "@/lib/catalog/modell-pfad";
+import { faerbeRohling } from "@/lib/catalog/rohling-farbe";
 
 const PODEST_R = 0.78;
 const PODEST_H = 0.14;
@@ -264,6 +265,7 @@ export function Mittelbuehne({
             freigeben(gltf.scene);
             return;
           }
+          faerbeRohling(gltf.scene, sku);
           const neu = einpassen(gltf.scene);
           if (ruhig) {
             leeren.current = false;

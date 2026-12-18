@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { modellPfad } from "@/lib/catalog/modell-pfad";
+import { faerbeRohling } from "@/lib/catalog/rohling-farbe";
 import { freigeben, gltfLoader } from "./Mittelbuehne";
 
 /** Größte Kante eines Mini-Modells (Medaillon-Einheiten, Münze hat Radius 0,58) */
@@ -71,6 +72,7 @@ function lade(sku: string): Promise<THREE.Object3D | null> {
           modellPfad(sku),
           (gltf) => {
             const szene = gltf.scene;
+            faerbeRohling(szene, sku);
             const box = new THREE.Box3().setFromObject(szene);
             const g = new THREE.Vector3();
             const c = new THREE.Vector3();
