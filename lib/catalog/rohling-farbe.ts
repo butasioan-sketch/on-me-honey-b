@@ -6,6 +6,8 @@ import * as THREE from "three";
  * jetzt dieselbe Farbe wie die Produktseite (erste Rohlingfarbe, wie CatalogProductView).
  */
 const ERSTE_FARBE = new Map<string, string>();
+/** wie CatalogProductView: garmentColor für Schwarz */
+const SCHWARZ = "#141414";
 
 export function merkeErsteFarben(
   ringe: { produkte: { sku: string; farben: string[] }[] }[],
@@ -28,9 +30,27 @@ export function faerbeRohling(o: THREE.Object3D, sku: string): void {
         (s.metalness ?? 0) >= 0.5
       )
         return mat;
-      const c = s.clone();
-      c.color.set("#141414");
-      mat.dispose();
+      // gleiche Stoffwerte wie die Produktseite (lib/oberflaeche.ts, „stoff“): Glanzschimmer
+      // statt flachem Schattenriss (Jonny 16.12.2026: schwarze Rohlinge nur Schattenrisse)
+      const c = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(SCHWARZ),
+        map: s.map ?? null,
+        normalMap: s.normalMap ?? null,
+        roughnessMap: s.roughnessMap ?? null,
+        aoMap: s.aoMap ?? null,
+        roughness: 0.92,
+        metalness: 0,
+        sheen: 0.7,
+        sheenRoughness: 0.75,
+        sheenColor: new THREE.Color(SCHWARZ).lerp(
+          new THREE.Color("#ffffff"),
+          0.6,
+        ),
+        envMapIntensity: 0.7,
+        side: THREE.DoubleSide,
+      });
+      if (s.normalScale) c.normalScale.copy(s.normalScale);
+      mat.dispose(); // nur das Material – Texturen nutzt das neue weiter
       return c;
     };
     m.material = Array.isArray(m.material)
