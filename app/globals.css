@@ -1785,10 +1785,12 @@ button.galaxie-knopf {
   margin: 0.4rem 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0, 1fr): lange Wörter dürfen die Spalte nicht über 360 px hinaus dehnen */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
 }
 .vertrauen-leiste li {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 0.55rem;
@@ -1811,6 +1813,17 @@ button.galaxie-knopf {
 .vertrauen-icon svg {
   width: 18px;
   height: 18px;
+}
+.vertrauen-leiste li > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+/* schmale Handys: eine Spalte statt Wortbruch in „Qualitätsversprechen“ */
+@media (max-width: 400px) {
+  .vertrauen-leiste {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .vertrauen-leiste strong {
   display: block;
