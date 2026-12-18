@@ -125,6 +125,7 @@ export default function FloatingActionButtons() {
       {/* Cart Button */}
       <Link
         href="/cart"
+        data-warenkorb-ziel
         aria-label={`Warenkorb${cartCount > 0 ? ` (${cartCount} Artikel)` : ""}`}
         style={{
           position: "relative",

@@ -3,6 +3,7 @@
 // Produkt-Galaxie (Jonny 29.11.2026): Logo in der Mitte, Kategorien als drehbare goldene Bahnen.
 // Bedienung: ziehen (Maus/Finger), Pfeile, Kategorie-Knöpfe, Tastatur ←/→. Die Produktkarte und
 // alle Bedienelemente sind normales HTML (barrierefrei, ohne WebGL nutzbar).
+import Walze from "@/app/components/Walze";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Component, useCallback, useEffect, useRef, useState } from "react";
@@ -620,7 +621,7 @@ export default function ProduktGalaxie({
             >
               <p className="galaxie-karte-name">{produkt.name}</p>
               <Link href={produkt.href} className="galaxie-knopf">
-                {produkt.kaufbar ? T.gestalten : T.ansehen}
+                <Walze>{produkt.kaufbar ? T.gestalten : T.ansehen}</Walze>
               </Link>
             </div>
           )}
@@ -706,7 +707,7 @@ export default function ProduktGalaxie({
                   </p>
                 </div>
                 <Link href={ziel.href} className="galaxie-knopf">
-                  {ziel.text}
+                  <Walze>{ziel.text}</Walze>
                 </Link>
               </div>
               <button
