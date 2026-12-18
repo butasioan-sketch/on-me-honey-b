@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable */
 
+import VertrauensLeiste from "@/app/components/VertrauensLeiste";
 import { useState, useEffect } from "react";
 import { MAX_SHOP_QUANTITY, totalQuantity } from "@/lib/order-limits";
 import Link from "next/link";
@@ -818,6 +819,7 @@ export default function CartPage() {
                 ? t.cart.redirecting
                 : `${t.cart.checkout} — ${formatEuro(total, locale)}`}
             </button>
+            <VertrauensLeiste punkte={t.trust} />
             <p
               style={{
                 color: "var(--plt-text-muted)",

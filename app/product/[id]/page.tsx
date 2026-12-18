@@ -8,6 +8,7 @@ import { useLocale } from "@/app/components/LocaleProvider";
 import { PRINT_SPEC, getGarmentProfile } from "@/lib/print-spec";
 import { getProduct, getProductName, SHIRT_COLORS } from "@/lib/products";
 import { getProductById } from "@/lib/catalog/families";
+import VertrauensLeiste from "@/app/components/VertrauensLeiste";
 import CatalogProductView from "@/app/components/CatalogProductView";
 import ProduktAnsicht from "@/app/components/ProduktAnsicht";
 
@@ -569,6 +570,7 @@ export default function ProductPage() {
                 ? `✓ ${t.product.added}`
                 : `+ ${t.product.addCart}`}
           </button>
+          <VertrauensLeiste punkte={t.trust} />
           <p
             style={{
               color: "#a0a0a0",

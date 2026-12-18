@@ -22,7 +22,8 @@ test.describe("Smoke Tests", () => {
     }
     await expect(page.locator("#essential-set")).toHaveCount(0);
     // Bewertungen, Kacheln und Footer-Pflichtlinks bleiben
-    await expect(page.getByText("Sichere Kasse")).toBeVisible();
+    // Jonny 18.12.2026: Kaufversprechen stehen am Kaufknopf, nicht mehr unten auf der Startseite
+    await expect(page.getByText("Sichere Kasse")).toHaveCount(0);
     await expect(page.locator('footer a[href="/impressum"]')).toBeVisible();
   });
 
