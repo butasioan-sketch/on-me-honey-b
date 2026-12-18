@@ -7,7 +7,9 @@ import * as THREE from "three";
  */
 const ERSTE_FARBE = new Map<string, string>();
 /** wie CatalogProductView: garmentColor für Schwarz */
-const SCHWARZ = "#141414";
+// etwas heller als auf der Produktseite (#141414): die Galaxie hat keine Umgebungsspiegelung,
+// mit #141414 blieben Stoffe dort reine Schattenrisse (Laptop-Foto 18.12.2026)
+const SCHWARZ = "#262422";
 
 export function merkeErsteFarben(
   ringe: { produkte: { sku: string; farben: string[] }[] }[],
@@ -38,14 +40,11 @@ export function faerbeRohling(o: THREE.Object3D, sku: string): void {
         normalMap: s.normalMap ?? null,
         roughnessMap: s.roughnessMap ?? null,
         aoMap: s.aoMap ?? null,
-        roughness: 0.92,
+        roughness: 0.78,
         metalness: 0,
-        sheen: 0.7,
+        sheen: 1,
         sheenRoughness: 0.75,
-        sheenColor: new THREE.Color(SCHWARZ).lerp(
-          new THREE.Color("#ffffff"),
-          0.6,
-        ),
+        sheenColor: new THREE.Color("#d9d2c4"),
         envMapIntensity: 0.7,
         side: THREE.DoubleSide,
       });
