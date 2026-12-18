@@ -6,16 +6,14 @@ import { useEffect } from "react";
  * Kaufknöpfe geben einen kurzen Haptik-Tick. Beim Hinzufügen fliegt eine goldene Wabe
  * zum Warenkorb (Ereignis „wabe-flug“ mit der Herkunft als DOMRect).
  * Alles außerhalb des Knopfs im Dokument (clip-path der Waben schneidet sonst ab),
- * nur transform/opacity, aus bei „Bewegung reduzieren“ und im Sparmodus.
+ * nur transform/opacity, aus bei „Bewegung reduzieren“.
  */
 const KNOPF =
   "button:not(:disabled), .galaxie-knopf, a.plt-btn-primary, a.plt-btn-secondary";
 
 function ruhig() {
-  return (
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-    document.documentElement.dataset.leistung === "spar"
-  );
+  // Funken/Flug sind wenige DOM-Elemente mit transform/opacity: auch im Sparmodus an
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 function funken(x: number, y: number, gold: boolean) {

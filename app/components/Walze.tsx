@@ -26,9 +26,9 @@ export default function Walze({ children }: { children: string }) {
           <span>{jetzt}</span>
         </span>
       ) : (
-        <span className="walze-band">
+        // zweite Zeile als CSS-Inhalt (data-t), damit Text/Vorleser nicht doppelt lesen
+        <span className="walze-band" data-t={jetzt}>
           <span>{jetzt}</span>
-          <span aria-hidden="true">{jetzt}</span>
         </span>
       )}
     </span>

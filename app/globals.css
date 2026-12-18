@@ -3004,10 +3004,14 @@ body:has(.glb-studio) .chat-toggle-button {
   flex-direction: column;
   transition: transform 0.45s var(--feder, cubic-bezier(0.3, 1.45, 0.5, 1));
 }
-.walze-band > span {
+.walze-band > span,
+.walze-band[data-t]::after {
   display: block;
   height: 1.3em;
   white-space: nowrap;
+}
+.walze-band[data-t]::after {
+  content: attr(data-t);
 }
 :is(button, a):hover > .walze-fenster > .walze-band:not(.walze-dreht),
 :is(button, a):focus-visible > .walze-fenster > .walze-band:not(.walze-dreht),
