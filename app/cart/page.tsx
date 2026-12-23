@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable */
 
+import Walze from "@/app/components/Walze";
 import VertrauensLeiste from "@/app/components/VertrauensLeiste";
 import { useState, useEffect } from "react";
 import { MAX_SHOP_QUANTITY, totalQuantity } from "@/lib/order-limits";
@@ -815,9 +816,11 @@ export default function CartPage() {
                 cursor: missingDesign ? "not-allowed" : "pointer",
               }}
             >
-              {loading
-                ? t.cart.redirecting
-                : `${t.cart.checkout} — ${formatEuro(total, locale)}`}
+              <Walze>
+                {loading
+                  ? t.cart.redirecting
+                  : `${t.cart.checkout} — ${formatEuro(total, locale)}`}
+              </Walze>
             </button>
             <VertrauensLeiste punkte={t.trust} />
             <p

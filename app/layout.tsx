@@ -14,6 +14,7 @@ import RegisterSW from "./components/RegisterSW";
 import Footer from "./components/Footer";
 import Analytics from "./components/Analytics";
 import CookieBanner from "./components/CookieBanner";
+import KnopfFunken from "@/app/components/KnopfFunken";
 import FloatingActionButtons from "./components/FloatingActionButtons";
 
 import { siteUrl } from "@/lib/site-url";
@@ -104,6 +105,7 @@ export default function RootLayout({
           <RegisterSW />
           <ChatWidgetWrapper />
           <FloatingActionButtons />
+          <KnopfFunken />
           <CookieBanner />
           <Footer />
         </LocaleProvider>

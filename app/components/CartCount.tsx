@@ -58,6 +58,7 @@ export default function CartCount() {
   return (
     <Link
       href="/cart"
+      data-warenkorb-ziel
       style={{
         display: "inline-flex",
         alignItems: "center",

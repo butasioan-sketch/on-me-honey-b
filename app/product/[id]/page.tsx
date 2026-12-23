@@ -1,5 +1,6 @@
 "use client";
 
+import Walze from "@/app/components/Walze";
 import { useState, useEffect } from "react";
 import { useParams, notFound } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -303,10 +304,13 @@ export default function ProductPage() {
     return true;
   };
 
-  const addToCart = async () => {
+  const addToCart = async (e?: { currentTarget: HTMLElement }) => {
+    const von = e?.currentTarget.getBoundingClientRect();
     setAddLoading(true);
     try {
       if (await legeInWarenkorb()) {
+        if (von)
+          window.dispatchEvent(new CustomEvent("wabe-flug", { detail: von }));
         setAdded(true);
         setTimeout(() => setAdded(false), 2000);
       }
@@ -440,7 +444,7 @@ export default function ProductPage() {
                         verticalAlign: "-0.1rem",
                       }}
                     />
-                    {c.label[locale] || c.label.de}
+                    <Walze>{c.label[locale] || c.label.de}</Walze>
                   </button>
                 ))}
               </div>
@@ -460,7 +464,7 @@ export default function ProductPage() {
                   onClick={() => setSize(s)}
                   className={`plt-size-btn${size === s ? " plt-size-btn-active" : ""}`}
                 >
-                  {s}
+                  <Walze>{s}</Walze>
                 </button>
               ))}
             </div>
@@ -549,9 +553,11 @@ export default function ProductPage() {
             className="plt-btn-primary"
             style={{ width: "100%", fontSize: "1rem", padding: "1rem" }}
           >
-            {loading
-              ? t.cart.redirecting
-              : `${t.product.buyNow} — ${formatEuro(unitPrice, locale)}`}
+            <Walze>
+              {loading
+                ? t.cart.redirecting
+                : `${t.product.buyNow} — ${formatEuro(unitPrice, locale)}`}
+            </Walze>
           </button>
           <button
             type="button"
@@ -564,11 +570,13 @@ export default function ProductPage() {
               color: added ? "#4ade80" : "#fff",
             }}
           >
-            {addLoading
-              ? "..."
-              : added
-                ? `✓ ${t.product.added}`
-                : `+ ${t.product.addCart}`}
+            <Walze>
+              {addLoading
+                ? "…"
+                : added
+                  ? `✓ ${t.product.added}`
+                  : `+ ${t.product.addCart}`}
+            </Walze>
           </button>
           <VertrauensLeiste punkte={t.trust} />
           <p
